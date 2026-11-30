@@ -1,7 +1,7 @@
 import { readFileSync, readdirSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { INTEREST_PATH, JOIN_STEPS, MEMBER_INTAKE, isUnlistedPath } from './membership';
+import { INTEREST_PATH, JOIN_STEPS, MEMBER_INTAKE } from './membership';
 import { membershipCopyViolations, visibleSourceText } from './membership-copy';
 import { navItems } from './nav-items';
 
@@ -62,8 +62,8 @@ describe('membership copy invariant', () => {
 });
 
 describe('join path', () => {
-	it('keeps intake closed until the member app opens it', () => {
-		expect(MEMBER_INTAKE).toBe('closed');
+	it('says applications are open, as the member app does', () => {
+		expect(MEMBER_INTAKE).toBe('open');
 		expect(INTEREST_PATH).toBe('/contact');
 	});
 
@@ -75,7 +75,7 @@ describe('join path', () => {
 		expect(navItems.some((item) => item.label === 'Join' || item.label === 'Member sign in')).toBe(false);
 	});
 
-	it('keeps member-app addresses and /join links out of every public source file', () => {
+	it('pins every /join anchor and every member-app link in public source to its mark', () => {
 		const sources = [
 			'src/routes/+layout.svelte',
 			'src/routes/+page.svelte',
@@ -85,22 +85,53 @@ describe('join path', () => {
 			'src/lib/components/GatedSlot.svelte',
 			'src/lib/gated/surface.svelte.ts',
 		];
+		// Operator rulings 2026-11-14: the plain Join links sit in the header, the
+		// hero and the footer, and the members links sit in the header (Sign in)
+		// and the footer, each marked for its leak-scan rule.
+		const joinMarks: Record<string, string[]> = {
+			'src/routes/+layout.svelte': ['header', 'footer'],
+			'src/routes/+page.svelte': ['hero'],
+		};
+		const memberLinks: Record<string, Array<[string, string]>> = {
+			'src/routes/+layout.svelte': [
+				['sign-in', '/login'],
+				['sign-in', '/login'],
+				['membership', '/membership'],
+				['tools', '/scan'],
+				['contribution', '/contribution'],
+				['mailbox', '/membership'],
+			],
+		};
 		for (const source of sources) {
 			const text = read(source);
-			expect(text, source).not.toMatch(/members\.greatfallstoolbus\.org/u);
-			expect(text, source).not.toMatch(/href=\{?["'`]?\/join/u);
 			expect(text, source).not.toContain('membership-surface');
+			const joins = joinMarks[source] ?? [];
+			expect(text.match(/href=\{?["'`]?\/join/gu) ?? [], source).toHaveLength(joins.length);
+			expect(
+				[...text.matchAll(/data-public-join="(\w+)"\s+href="\/join\/"/gu)].map((m) => m[1]),
+				source,
+			).toEqual(joins);
+			expect(text.match(/data-public-join=/gu) ?? [], source).toHaveLength(joins.length);
+			const members = memberLinks[source] ?? [];
+			expect(text.match(/members\.greatfallstoolbus\.org/gu) ?? [], source).toHaveLength(members.length);
+			expect(
+				[
+					...text.matchAll(
+						/data-public-member="([\w-]+)"\s+href="https:\/\/members\.greatfallstoolbus\.org(\/[\w-]+)"/gu,
+					),
+				].map((m) => [m[1], m[2]]),
+				source,
+			).toEqual(members);
+			expect(text.match(/data-public-member=/gu) ?? [], source).toHaveLength(members.length);
 		}
-		// The manifest URL is the one place the member host appears in public code.
+		// The manifest URL is the one other place the member host appears in public code.
 		expect(read('src/lib/gated/manifest.ts').match(/members\.greatfallstoolbus\.org/gu)).toHaveLength(1);
 	});
 
-	it('keeps /join unlisted: out of the sitemap and the source map, noindex by path', () => {
-		expect(read('src/routes/sitemap.xml/+server.ts')).not.toContain("'/join/'");
+	it('lists /join: in the sitemap and indexed, but out of the source map', () => {
+		expect(read('src/routes/sitemap.xml/+server.ts')).toContain("'/join/'");
+		expect(read('src/routes/+layout.svelte')).not.toMatch(/isUnlistedPath/u);
+		expect(read('src/routes/+layout.svelte')).toMatch(/noindex=\{isErrorSurface\}/u);
 		expect(JSON.parse(read('src/lib/generated/source-map.json')).routes['/join']).toBeUndefined();
-		expect(isUnlistedPath('/join')).toBe(true);
-		expect(isUnlistedPath('/join/')).toBe(true);
-		expect(isUnlistedPath('/joinery')).toBe(false);
-		expect(isUnlistedPath('/')).toBe(false);
 	});
 });

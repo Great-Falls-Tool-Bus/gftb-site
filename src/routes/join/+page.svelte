@@ -2,19 +2,21 @@
 	import GatedSlot from '#lib/components/GatedSlot.svelte';
 	import { INTEREST_PATH, JOIN_STEPS, MEMBER_INTAKE } from '#lib/membership.js';
 
-	// How membership works, and the one place every Apply call to action
-	// lands while applications are closed (src/lib/membership.ts). The member
-	// app owns the application itself; this page only explains it and links
-	// out. The steps and the contribution answer follow the ratified
-	// membership rules: application, tour, keyholder approval, and a
-	// contribution that is optional, separate, and may be $0.
+	// How membership works. MEMBER_INTAKE (src/lib/membership.ts) picks the
+	// sentence under Applications; the member app owns the application itself,
+	// and this page only explains it and links out. The steps and the
+	// contribution answer follow the ratified membership rules: application,
+	// tour, keyholder approval, and a contribution that is optional, separate,
+	// and may be $0.
 	//
-	// This page stays prerendered and directly reachable but unlisted: the
-	// layout marks it noindex, and it is left out of the sitemap and the source
-	// map (so it carries no "Edit this page" link). Its own sign in (and the
-	// Apply button while intake is open) come from the gated manifest and mount
-	// only for a member (src/lib/gated/manifest.ts); the contact call to action
-	// stays public.
+	// The header and hero link here as plain links, and the page is indexed and
+	// in the sitemap (operator ruling 2026-11-14). It is still left out of the
+	// source map, so it carries no "Edit this page" link. Its Apply and sign in
+	// links come from the member app's manifest (src/lib/gated/manifest.ts).
+	// While intake is closed, the contact call to action takes Apply's place.
+	// While it is open, the manifest may still fail to load, and the member app
+	// may close intake before this site is rebuilt, so the open branch also
+	// names the contact page as the way forward.
 </script>
 
 <div class="page-shell">
@@ -36,6 +38,11 @@
 				<h2 id="applications-title">Applications</h2>
 				{#if MEMBER_INTAKE === 'open'}
 					<p>Applications are open. The application form is on the member app.</p>
+					<p>
+						If you see no Apply button, or the form says applications are closed, <a href={INTEREST_PATH}
+							>send us a message</a
+						> and a keyholder will reply.
+					</p>
 					<GatedSlot slot="join-sign-in" tag="div" class="join-actions" />
 				{:else}
 					<p>

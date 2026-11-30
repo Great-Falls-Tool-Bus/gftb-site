@@ -27,12 +27,16 @@ setup: hooks-install
 
 # Regenerate the Bazel module graph, including every declared extension.
 # Run from a clean checkout in the locked Nix shell; review MODULE.bazel.lock.
+# One-shot tooling call: --batch leaves no resident server behind (R472).
 module-lock:
-    cd {{ root }} && USE_BAZEL_VERSION="$(cat .bazelversion)" BAZELISK_SKIP_WRAPPER=1 bazelisk --nosystem_rc --nohome_rc mod deps --lockfile_mode=update
+    cd {{ root }} && USE_BAZEL_VERSION="$(cat .bazelversion)" BAZELISK_SKIP_WRAPPER=1 bazelisk --nosystem_rc --nohome_rc --batch mod deps --lockfile_mode=update
 
 flake-lock:
     cd {{ root }} && nix flake lock
 
+# Interactive dev server: a local Bazel server by design, not a check.
+# The server exits after the idle limit (120 s from .bazelrc unless a home rc
+# or the command line sets another); `bazelisk shutdown` ends it now.
 dev:
     cd {{ root }} && bazelisk run //:dev
 
@@ -174,7 +178,7 @@ conformance:
 
 # Git hooks (fork-first contribution; see CONTRIBUTING.md).
 # The hook files, byte-identical to the organization .github mirror.
-hook_files := "_lib.sh pre-commit commit-msg pre-push test.sh"
+hook_files := "_lib.sh pre-commit commit-msg pre-push test.sh tooling-paths.txt"
 hooks_mirror := "https://raw.githubusercontent.com/Great-Falls-Tool-Bus/.github/main/githooks"
 
 # Use .githooks for this clone, push to the fork by default, and disable pushes to upstream.
@@ -337,12 +341,14 @@ check: hooks-check
 
 # The merge gate (TIN-7477, operator direction 2026-10-28: CI runs only what
 # proves a deploy is safe). The same stamped suite and scanned build as
-# `check`, without the Chromium acceptance specs (tag browser-acceptance),
-# ESLint and Prettier (tag lint) and the hooks mirror. `check` stays the full
-# local suite. A test added to //:ci_validation_suite runs here unless it
-# carries one of those tags.
+# `check`, without the Chromium acceptance specs (tag browser-acceptance) and
+# the hooks mirror. ESLint and Prettier (tag lint) run here too, by operator
+# ruling TIN-8092 (2026-11-09), because the GF validate lane runs //:lint_suite
+# and a format drift otherwise surfaced only at the GF proof. `check` stays the
+# full local suite. A test added to //:ci_validation_suite runs here unless it
+# carries the browser-acceptance tag.
 gate-deploy:
-    cd {{ root }} && BUILD_COMMIT_SHA="${BUILD_COMMIT_SHA:-$(git rev-parse HEAD)}" bazelisk test //:ci_validation_suite --test_tag_filters=-browser-acceptance,-lint
+    cd {{ root }} && BUILD_COMMIT_SHA="${BUILD_COMMIT_SHA:-$(git rev-parse HEAD)}" bazelisk test //:ci_validation_suite --test_tag_filters=-browser-acceptance
     cd {{ root }} && BUILD_COMMIT_SHA="${BUILD_COMMIT_SHA:-$(git rev-parse HEAD)}" bazelisk build //:scanned_build
     @echo "Deploy gate passed."
 

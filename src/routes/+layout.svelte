@@ -9,10 +9,9 @@
 	import ContributeMenu from '#lib/components/ContributeMenu.svelte';
 	import { buildShaShort } from '#lib/build-info.js';
 	import { footerNavGroups, isActivePath, primaryNavItems } from '#lib/nav-items.js';
-	import GatedSlot from '#lib/components/GatedSlot.svelte';
 	import TailnetPrompt from '#lib/components/TailnetPrompt.svelte';
 	import { gatedSurface } from '#lib/gated/surface.svelte.js';
-	import { isUnlistedPath } from '#lib/membership.js';
+	import { pageTitle } from '#lib/page-title.js';
 	import BusMark from '#lib/components/BusMark.svelte';
 	import ToolBusMark from '#lib/components/ToolBusMark.svelte';
 	import { theme } from '#lib/theme.svelte.js';
@@ -155,8 +154,8 @@
 	const siteUrl = 'https://greatfallstoolbus.org';
 	// TODO(jess): document title. The tagline "— tools, skills, and shared
 	// work" was stripped (salvaged from restoration PR-5: em-dash AI-tell +
-	// triad); the interim title is the bare project name.
-	const title = 'Great Falls Tool Bus';
+	// triad); the interim title is the bare project name. Every other page
+	// adds its own name in front (src/lib/page-title.ts).
 	// TODO(jess): site description. "mobile" was stripped (the bus is
 	// permanently parked; salvaged from restoration PR-5). Must stay
 	// byte-identical with the <meta name="description"> in src/app.html (the
@@ -185,7 +184,7 @@
 	const isErrorSurface = $derived(page.url.pathname === '/404' || page.status >= 400);
 	// The "·" separator replaces an em-dash (salvaged from restoration PR-5;
 	// "·" is the separator the site already uses in the footer).
-	const headTitle = $derived(isErrorSurface ? 'Page not found · Great Falls Tool Bus' : title);
+	const headTitle = $derived(isErrorSurface ? 'Page not found · Great Falls Tool Bus' : pageTitle(page.url.pathname));
 	const headDescription = $derived(
 		isErrorSurface ? 'This address is not part of the Great Falls Tool Bus site.' : description,
 	);
@@ -198,7 +197,7 @@
 	description={headDescription}
 	siteName="Great Falls Tool Bus"
 	origin={siteUrl}
-	noindex={isErrorSurface || isUnlistedPath(currentPath)}
+	noindex={isErrorSurface}
 	canonical={isErrorSurface ? null : undefined}
 	jsonLd={isErrorSurface ? null : jsonLd}
 	image={`${siteUrl}/og/toolbus-1200x630.png`}
@@ -268,9 +267,19 @@
 						>
 					{/if}
 				{/each}
-				<!-- Join comes from the gated manifest and mounts only for a member;
-				     for everyone else there is no element and no gap. -->
-				<GatedSlot slot="header-join" />
+				<!-- Join and Sign in are plain links in the served HTML (operator
+				     rulings 2026-11-14, which narrow the 2026-10-04 gated-surface
+				     ruling). data-public-join and data-public-member mark the
+				     sanctioned anchors that the gated-join-link and
+				     gated-member-app-url leak-scan rules let through. Keep each mark
+				     before its href, and the members URLs exact. The manifest's
+				     header-join item is no longer rendered. -->
+				<a
+					data-public-join="header"
+					href="/join/"
+					aria-current={isActivePath(currentPath, ['/join']) ? 'page' : undefined}>Join</a
+				>
+				<a data-public-member="sign-in" href="https://members.greatfallstoolbus.org/login">Sign in</a>
 				<!-- D01 placement: the mode switch rides the third header column
 				     beside the anchors — the demo's AppBar.Trail position. -->
 				<ThemeSwitcher />
@@ -315,6 +324,45 @@
 				     newline, so the credit never runs into the next line's text. -->
 				<p class="site-footer__credit muted">Logo by Chris H.</p>
 			</div>
+			<!-- The members area's own footer links, on the main site (operator
+			     ruling 2026-11-14): the member-facing pages only, never the role
+			     pages. Each members URL is exact and carries its data-public-member
+			     mark before the href, which is what the gated-member-app-url
+			     leak-scan rule lets through. A signed-out visitor who follows
+			     Membership, Tools, Contribution or Mailbox name is sent to sign in
+			     by the members area. -->
+			<nav class="site-footer__group" aria-label="Members">
+				<h2>Members</h2>
+				<ul>
+					<li><a data-public-member="sign-in" href="https://members.greatfallstoolbus.org/login">Sign in</a></li>
+					<li><a data-public-join="footer" href="/join/">Join</a></li>
+					<li>
+						<a data-public-member="membership" href="https://members.greatfallstoolbus.org/membership">Membership</a>
+					</li>
+					<li><a data-public-member="tools" href="https://members.greatfallstoolbus.org/scan">Tools</a></li>
+					<li>
+						<a data-public-member="contribution" href="https://members.greatfallstoolbus.org/contribution"
+							>Contribution</a
+						>
+					</li>
+				</ul>
+			</nav>
+			<!-- Mail and lists says only what is live: the public discuss archive,
+			     and the members area page where a member chooses a mailbox name.
+			     No setup guide and no server name: mailboxes are not open yet. -->
+			<nav class="site-footer__group" aria-label="Mail and lists">
+				<h2>Mail and lists</h2>
+				<ul>
+					<li>
+						<ExternalLink href="https://lists.latoolb.us/hyperkitty/list/discuss@latoolb.us/"
+							>Discuss archive</ExternalLink
+						>
+					</li>
+					<li>
+						<a data-public-member="mailbox" href="https://members.greatfallstoolbus.org/membership">Mailbox name</a>
+					</li>
+				</ul>
+			</nav>
 			{#each footerNavGroups as group (group.heading)}
 				<nav class="site-footer__group" aria-label={group.heading}>
 					<h2>{group.heading}</h2>
@@ -328,10 +376,6 @@
 								{/if}
 							</li>
 						{/each}
-						{#if group.heading === 'Get involved'}
-							<GatedSlot slot="footer-join" tag="li" />
-							<GatedSlot slot="footer-sign-in" tag="li" />
-						{/if}
 					</ul>
 				</nav>
 			{/each}

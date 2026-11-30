@@ -1,9 +1,15 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from './support/fixtures';
-import { INTEREST_PATH, MEMBER_INTAKE } from '../src/lib/membership';
+import { MEMBER_INTAKE } from '../src/lib/membership';
 import { membershipCopyViolations } from '../src/lib/membership-copy';
 import { MANIFEST_URL } from '../src/lib/gated/manifest';
-import { MEMBER_MANIFEST, installExternalGuard, routeMemberManifest, stubChallenge } from './support/network';
+import {
+	MEMBER_MANIFEST,
+	OPEN_MEMBER_MANIFEST,
+	installExternalGuard,
+	routeMemberManifest,
+	stubChallenge,
+} from './support/network';
 import { skipHomeIntro } from './support/intro';
 
 // The public join path and the membership copy invariant, over the served
@@ -20,13 +26,24 @@ import { skipHomeIntro } from './support/intro';
 
 const MEMBERS_HOST = 'https://members.greatfallstoolbus.org';
 const SIGN_IN_URL = `${MEMBERS_HOST}/login`;
+/** The members URLs the served pages link, by mark (operator ruling 2026-11-14). */
+const PUBLIC_MEMBER_URLS = new Set([
+	SIGN_IN_URL,
+	`${MEMBERS_HOST}/membership`,
+	`${MEMBERS_HOST}/scan`,
+	`${MEMBERS_HOST}/contribution`,
+]);
 
-/** Every link into the member app or the /join explainer, however spelled. */
+/**
+ * Every link into the member app or the /join explainer, however spelled,
+ * except the plain Join links (data-public-join) and the members footer and
+ * header Sign in links (data-public-member), operator rulings 2026-11-14.
+ */
 const GATED_LINKS = [
-	'a[href*="members.greatfallstoolbus.org"]',
-	'a[href="/join"]',
-	'a[href^="/join/"]',
-	'a[href^="/join#"]',
+	'a[href*="members.greatfallstoolbus.org"]:not([data-public-member])',
+	'a[href="/join"]:not([data-public-join])',
+	'a[href^="/join/"]:not([data-public-join])',
+	'a[href^="/join#"]:not([data-public-join])',
 	'a[href^="https://greatfallstoolbus.org/join"]',
 ].join(', ');
 
@@ -65,8 +82,8 @@ test.beforeEach(async ({ page }) => {
 	await skipHomeIntro(page);
 });
 
-test('intake is closed in this build, so the rows below test the closed path', () => {
-	expect(MEMBER_INTAKE).toBe('closed');
+test('intake is open in this build, so the rows below test the open path', () => {
+	expect(MEMBER_INTAKE).toBe('open');
 });
 
 for (const { label, width } of widths) {
@@ -75,11 +92,11 @@ for (const { label, width } of widths) {
 			await page.setViewportSize({ width, height: 900 });
 		});
 
-		test('an anonymous visitor has no membership link or button anywhere, and no wrapper left behind', async ({
+		test('an anonymous visitor has only the plain Join and members links, and no wrapper left behind', async ({
 			guardedPage,
 		}) => {
 			const page = await guardedPage('/');
-			await expect(page.locator('#faq-membership + dd')).toContainText('Applications are not open yet.');
+			await expect(page.locator('#faq-membership + dd')).not.toContainText('Applications are not open yet.');
 			// Let the one manifest request come back as an anonymous visitor's does
 			// (Access's HTML, refused by content type) before reading the page.
 			await page.waitForLoadState('networkidle');
@@ -87,30 +104,29 @@ for (const { label, width } of widths) {
 			await expect(page.getByRole('link', { name: /^Member sign in/u })).toHaveCount(0);
 			await expect(page.getByRole('link', { name: 'Apply', exact: true })).toHaveCount(0);
 			await expect(page.getByRole('link', { name: 'How membership works' })).toHaveCount(0);
-			await expect(
-				page.getByRole('navigation', { name: 'Main navigation' }).getByRole('link', { name: 'Join' }),
-			).toHaveCount(0);
+			const navJoin = page.getByRole('navigation', { name: 'Main navigation' }).getByRole('link', { name: 'Join' });
+			await expect(navJoin).toHaveCount(1);
+			await expect(navJoin).toHaveAttribute('href', '/join/');
+			await expect(page.locator('a[data-public-join]')).toHaveCount(3);
+			await expect(page.locator('a[data-public-member]')).toHaveCount(6);
+			const navSignIn = page
+				.getByRole('navigation', { name: 'Main navigation' })
+				.getByRole('link', { name: 'Sign in' });
+			await expect(navSignIn).toHaveAttribute('href', SIGN_IN_URL);
 			// No reserved space: not even an empty actions row or footer item.
 			await expect(page.locator('#faq-membership + dd .join-actions')).toHaveCount(0);
 			await expect(page.locator('.site-footer li:empty')).toHaveCount(0);
 			expect(await horizontalOverflow(page)).toBeLessThanOrEqual(0);
-			// The contact route stays public.
-			await expect(
-				page.locator('#faq-membership + dd').getByRole('link', { name: 'send us a message' }),
-			).toHaveAttribute('href', INTEREST_PATH);
 		});
 
-		test('an anonymous visitor to /join sees the explanation and the contact route, no sign in', async ({
+		test('an anonymous visitor to /join sees the explanation that applications are open, no sign in', async ({
 			guardedPage,
 		}) => {
 			const page = await guardedPage('/join/');
 			await page.waitForLoadState('networkidle');
 			await expect(page.getByRole('heading', { level: 1 })).toHaveText('Join the Tool Bus');
-			await expect(page.locator('#applications')).toContainText('Applications are not open yet.');
+			await expect(page.locator('#applications')).toContainText('Applications are open.');
 			await expect(page.locator(GATED_LINKS)).toHaveCount(0);
-			await expect(
-				page.locator('#applications').getByRole('link', { name: "Tell us you're interested" }),
-			).toHaveAttribute('href', INTEREST_PATH);
 			await expect(page.locator('#steps ol li')).toHaveCount(6);
 			expect(await horizontalOverflow(page)).toBeLessThanOrEqual(0);
 		});
@@ -121,9 +137,9 @@ for (const { label, width } of widths) {
 		}) => {
 			await asMember(page, baseUrl);
 			const join = page.getByRole('navigation', { name: 'Main navigation' }).getByRole('link', { name: 'Join' });
-			await expect(join).toHaveAttribute('href', '/join');
+			await expect(join).toHaveAttribute('href', '/join/');
 			await expect(join).not.toHaveAttribute('target', '_blank');
-			await expectInsideViewport(page, '.site-nav a[href="/join"]', 24);
+			await expectInsideViewport(page, '.site-nav a[href="/join/"]', 24);
 			const answer = page.locator('#faq-membership + dd');
 			const apply = answer.getByRole('link', { name: 'Apply', exact: true });
 			await expect(apply).toHaveAttribute('href', '/join');
@@ -133,8 +149,7 @@ for (const { label, width } of widths) {
 			await expect(signIn).toHaveAttribute('target', '_blank');
 			await expect(signIn).toHaveAttribute('rel', /noopener/u);
 			await expect(answer.getByRole('link', { name: 'How membership works' })).toHaveAttribute('href', '/join');
-			await expect(answer).toContainText('Applications are not open yet.');
-			await expect(answer.getByRole('link', { name: 'send us a message' })).toHaveAttribute('href', INTEREST_PATH);
+			await expect(answer).not.toContainText('Applications are not open yet.');
 
 			await apply.scrollIntoViewIfNeeded();
 			await expectInsideViewport(page, '#faq-membership + dd .join-actions .button');
@@ -142,27 +157,57 @@ for (const { label, width } of widths) {
 			expect(await horizontalOverflow(page)).toBeLessThanOrEqual(0);
 		});
 
-		test('for a member, Apply leads to the explanation, where Sign in mounts beside the contact route', async ({
-			page,
-			baseUrl,
-		}) => {
+		test('for a member, Apply leads to the explanation, where Sign in mounts', async ({ page, baseUrl }) => {
 			await asMember(page, baseUrl);
 			await page.locator('#faq-membership + dd').getByRole('link', { name: 'Apply', exact: true }).click();
 			await expect(page).toHaveURL(/\/join\/?$/u);
 			await expect(page.getByRole('heading', { level: 1 })).toHaveText('Join the Tool Bus');
 			const applications = page.locator('#applications');
-			await expect(applications).toContainText('Applications are not open yet.');
-			await expect(applications.getByRole('link', { name: "Tell us you're interested" })).toHaveAttribute(
-				'href',
-				INTEREST_PATH,
-			);
+			await expect(applications).toContainText('Applications are open.');
 			await expect(applications.getByRole('link', { name: /^Member sign in/u })).toHaveAttribute('href', SIGN_IN_URL);
 			await expect(page.locator('#steps ol li')).toHaveCount(6);
-			await expectInsideViewport(page, '#applications .join-actions .button');
+			await expectInsideViewport(page, '#applications .join-actions a');
 			expect(await horizontalOverflow(page)).toBeLessThanOrEqual(0);
 		});
 	});
 }
+
+// The open manifest, as production serves it since the opening (TIN-3847): the
+// rows above use the closed fixture, where Apply leads to /join.
+test.describe('with the open manifest', () => {
+	const APPLY_URL = `${MEMBERS_HOST}/apply`;
+
+	test('the FAQ Apply on / goes to the application form', async ({ page, baseUrl }) => {
+		await asMember(page, baseUrl, '/', OPEN_MEMBER_MANIFEST);
+		const answer = page.locator('#faq-membership + dd');
+		// An off-site link's name carries its new-tab notice, so match the start.
+		await expect(answer.getByRole('link', { name: /^Apply\b/u })).toHaveAttribute('href', APPLY_URL);
+		await expect(answer.getByRole('link', { name: /^Member sign in/u })).toHaveAttribute('href', SIGN_IN_URL);
+	});
+
+	test('the hero leads with Join, and Contact comes second', async ({ page, baseUrl }) => {
+		await asMember(page, baseUrl, '/', OPEN_MEMBER_MANIFEST);
+		const actions = page.locator('.hero .button-row a');
+		await expect(actions).toHaveCount(2);
+		await expect(actions.nth(0)).toHaveText('Join');
+		await expect(actions.nth(0)).toHaveAttribute('href', '/join/');
+		await expect(actions.nth(0)).toHaveAttribute('data-public-join', 'hero');
+		await expect(actions.nth(0)).toHaveClass('button');
+		await expect(actions.nth(1)).toHaveText('Help build the bus');
+		await expect(actions.nth(1)).toHaveAttribute('href', '/contact');
+	});
+
+	test('/join shows that applications are open and links the application form', async ({ page, baseUrl }) => {
+		await asMember(page, baseUrl, '/join/', OPEN_MEMBER_MANIFEST);
+		const applications = page.locator('#applications');
+		await expect(applications).toContainText('Applications are open.');
+		await expect(applications.getByRole('link', { name: /^Apply\b/u })).toHaveAttribute('href', APPLY_URL);
+		await expect(applications.getByRole('link', { name: /^Member sign in/u })).toHaveAttribute('href', SIGN_IN_URL);
+		// The closed path's contact call to action is gone while intake is open.
+		await expect(applications.getByRole('link', { name: "Tell us you're interested" })).toHaveCount(0);
+		expect(await horizontalOverflow(page)).toBeLessThanOrEqual(0);
+	});
+});
 
 test('the layout shifts with the gated items: a member page is taller, an anonymous page leaves no gap', async ({
 	page,
@@ -175,8 +220,13 @@ test('the layout shifts with the gated items: a member page is taller, an anonym
 	const measure = (target: Page) =>
 		target.evaluate(() => ({
 			faq: document.querySelector('#faq-membership + dd')?.getBoundingClientRect().height ?? Number.NaN,
-			footer: document.querySelector('.site-footer')?.getBoundingClientRect().height ?? Number.NaN,
+			footer: Array.from(document.querySelectorAll('.site-footer a')).map((link) => link.textContent?.trim() ?? ''),
 		}));
+	// The footer's Join and Sign in are static since the members footer ruling
+	// (2026-11-14), so the manifest adds no footer link: only the FAQ answer
+	// grows. The footer's height can still change, because the tool bus
+	// network button shows only while the manifest has no items, so the row
+	// compares the footer's links, not its height.
 	const before = await measure(anonymous);
 
 	const memberPage = await page.context().newPage();
@@ -187,7 +237,7 @@ test('the layout shifts with the gated items: a member page is taller, an anonym
 	await expect(memberPage.locator('.site-footer').getByRole('link', { name: 'Join', exact: true })).toHaveCount(1);
 	const after = await measure(memberPage);
 	expect(after.faq, 'the FAQ answer grows by the actions row').toBeGreaterThan(before.faq);
-	expect(after.footer, 'the footer grows by its Join and Sign in rows').toBeGreaterThan(before.footer);
+	expect(after.footer, 'the manifest adds or removes no footer link').toEqual(before.footer);
 });
 
 test('the 320px header fits when Join mounts', async ({ page, baseUrl }) => {
@@ -227,7 +277,7 @@ test('a manifest that fails, or lies, mounts nothing', async ({ page, baseUrl })
 			status: 200,
 			type: 'application/json',
 			body: JSON.stringify({
-				items: [{ slot: 'header-join', kind: 'join', label: 'Join', href: 'https://evil.example/join' }],
+				items: [{ slot: 'how-membership', kind: 'how-membership', label: 'How', href: 'https://evil.example/join' }],
 			}),
 		},
 	];
@@ -251,17 +301,18 @@ test('a manifest that fails, or lies, mounts nothing', async ({ page, baseUrl })
 	}
 });
 
-test('while intake is closed no page links the member app application form', async ({ page, baseUrl }) => {
+test('no page links the member app application form directly', async ({ page, baseUrl }) => {
 	await asMember(page, baseUrl);
 	for (const path of ['/', '/join/', '/contact']) {
 		await page.goto(path);
-		await expect(page.locator('footer').getByRole('link', { name: /^Member sign in/u }), path).toHaveCount(1);
+		await expect(page.locator('footer').getByRole('link', { name: 'Sign in', exact: true }), path).toHaveCount(1);
 		await expect(page.locator(`a[href^="${MEMBERS_HOST}/apply"]`), path).toHaveCount(0);
-		// Every link into the member app is the sign-in entry.
+		// Every link into the member app is the sign-in entry or one of the
+		// members footer's member-area pages, never a role page.
 		const memberLinks = await page
 			.locator(`a[href^="${MEMBERS_HOST}"]`)
 			.evaluateAll((links) => links.map((link) => link.getAttribute('href')));
-		expect(new Set(memberLinks), path).toEqual(new Set([SIGN_IN_URL]));
+		for (const href of memberLinks) expect(PUBLIC_MEMBER_URLS.has(href ?? ''), `${path} ${href}`).toBe(true);
 	}
 });
 
@@ -278,17 +329,18 @@ test('rendered membership copy never conditions membership on money, gear or a p
 	await expect(home.locator('#contributions')).toContainText('Membership never depends on money, gear, or tools.');
 });
 
-test('/join is reachable but unlisted, and the footer rows and sharp edges hold for a member', async ({
+test('/join is indexed and in the sitemap, and the footer rows and sharp edges hold for a member', async ({
 	page,
 	baseUrl,
 	request,
 }) => {
 	await asMember(page, baseUrl, '/join/');
-	await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', /noindex/u);
+	// Operator ruling 2026-11-14: /join is indexed and listed. It still carries no edit link.
+	await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', /^index/u);
 	await expect(page.locator('a[href*="/edit/"][href*="join"]')).toHaveCount(0);
 	const footer = page.locator('footer');
-	await expect(footer.getByRole('link', { name: 'Join', exact: true })).toHaveAttribute('href', '/join');
-	await expect(footer.getByRole('link', { name: /^Member sign in/u })).toHaveAttribute('href', SIGN_IN_URL);
+	await expect(footer.getByRole('link', { name: 'Join', exact: true })).toHaveAttribute('href', '/join/');
+	await expect(footer.getByRole('link', { name: 'Sign in', exact: true })).toHaveAttribute('href', SIGN_IN_URL);
 	const rounded = await page.evaluate(() =>
 		[...document.querySelectorAll('main *')]
 			.filter((el) => getComputedStyle(el).borderRadius !== '0px')
@@ -296,7 +348,7 @@ test('/join is reachable but unlisted, and the footer rows and sharp edges hold 
 	);
 	expect(rounded).toEqual([]);
 	const sitemap = await request.get('/sitemap.xml');
-	expect(await sitemap.text()).not.toContain('/join/');
+	expect(await sitemap.text()).toContain('<loc>https://greatfallstoolbus.org/join/</loc>');
 
 	await page.goto('/');
 	await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', /^index/u);

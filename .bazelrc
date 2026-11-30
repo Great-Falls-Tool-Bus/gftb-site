@@ -3,12 +3,18 @@
 # Bazel 9.2 + Bzlmod. Canonical Just recipes execute finite Bazel targets. CI
 # resolves those targets through the v4 action fabric; this file contains no
 # cache, executor, provider, or fallback policy.
+# GF first real build proof push, TIN-5447 R700 (gen-13). Comment only.
 #
 # No registry is named here (R574, TIN-7477). MODULE.bazel binds the two
 # first-party modules to their immutable xoxd-ai/bazel-registry commit, and
 # every other module comes from Bazel's default registry, bcr.bazel.build.
 # A local run and the fabric's --ignore_all_rc_files run therefore resolve
 # the same graph against the same MODULE.bazel.lock.
+
+# A resident Bazel server exits after 120 s idle (R470). A home rc
+# (~/.bazelrc, read after this file) or a --max_idle_secs startup flag on the
+# command line overrides this.
+startup --max_idle_secs=120
 
 common --enable_bzlmod
 

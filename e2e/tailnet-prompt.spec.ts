@@ -55,7 +55,10 @@ async function open(page: Page, baseUrl: string, path = '/') {
 
 const button = (page: Page) => page.getByTestId('tailnet-open');
 const dialog = (page: Page) => page.getByTestId('tailnet-dialog');
-const member = (page: Page) => page.locator('footer').getByRole('link', { name: /^Member sign in/u });
+// The footer and header Sign in links are plain links for everyone (operator
+// ruling 2026-11-14), so the FAQ's gated Member sign in is the item that shows
+// the manifest's member links mounted.
+const member = (page: Page) => page.locator('#faq-membership + dd').getByRole('link', { name: /^Member sign in/u });
 
 // These rows exercise the footer prompt, not the home page's wiper scene. The
 // ladder is capped at none, so the page mounts no WebGL canvas and the click
@@ -108,9 +111,9 @@ test('yes: the member links mount, the button goes, and the answer holds for the
 	expect(run.probed).toEqual([`GET ${PROBE_URL}`, `GET ${SURFACE_URL}`]);
 	await dialog(page).getByRole('button', { name: 'Close' }).click();
 	await expect(member(page)).toHaveCount(1);
-	await expect(
-		page.getByRole('navigation', { name: 'Main navigation' }).getByRole('link', { name: 'Join' }),
-	).toHaveCount(1);
+	// The header and footer Join are plain links for everyone (operator rulings
+	// 2026-11-14), so the FAQ actions row is the gated item that shows the member links mounted.
+	await expect(page.locator('#faq-membership + dd .join-actions')).toHaveCount(1);
 	await expect(button(page)).toHaveCount(0);
 
 	// A reload in the same tab shows the links from the tab's cache and asks no probe.
@@ -179,9 +182,7 @@ for (const [label, answer] of [
 		);
 		await expect(dialog(page).getByTestId('tailnet-check')).toHaveText('Check again');
 		await expect(member(page)).toHaveCount(0);
-		await expect(
-			page.getByRole('navigation', { name: 'Main navigation' }).getByRole('link', { name: 'Join' }),
-		).toHaveCount(0);
+		await expect(page.locator('#faq-membership + dd .join-actions')).toHaveCount(0);
 		expect(run.probed.filter((entry) => entry.includes(SURFACE_URL))).toEqual([]);
 
 		// The "no" is remembered for the tab: a reload does not ask again.
@@ -213,7 +214,8 @@ for (const width of [320, 1280]) {
 			});
 		const before = await measure();
 		expect(before.overflow).toBeLessThanOrEqual(0);
-		expect(before.nav).not.toContain('Join');
+		// Only the plain header Join (operator ruling 2026-11-14), no gated one.
+		expect(before.nav.filter((label) => label === 'Join')).toHaveLength(1);
 		await button(page).click();
 		await dialog(page).getByTestId('tailnet-check').click();
 		await expect(dialog(page).getByTestId('tailnet-result')).toBeVisible();
