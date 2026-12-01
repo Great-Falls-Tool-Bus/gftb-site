@@ -52,6 +52,9 @@ describe('leak-scan rule set', () => {
 			'cache-or-executor-endpoint',
 			'private-personal-name',
 			'private-list-archive',
+			'gated-member-app-url',
+			'gated-join-link',
+			'gated-member-label',
 			'source-map-or-dev-artifact',
 			'internal-tracker-reference',
 		]) {
@@ -103,10 +106,14 @@ describe('leak-scan detections', () => {
 
 	it('sanctions only the SourceLink surfaces of the site repo, never its tracker pages', () => {
 		// The edit-this-page affordance (demo #94, addendum B1.2) publishes the
-		// repo root plus /edit/, /blob/ and /tree/ source links and the advisory form.
+		// repo root plus /edit/, /blob/ and /tree/ source links and the security policy page.
 		// Every OTHER repo, and this repo's PR/issue/commit surfaces, stay
 		// banned repository pointers.
 		expect(idsFiring('https://github.com/Great-Falls-Tool-Bus/gftb-site')).not.toContain('internal-tracker-reference');
+		// The footer Security link opens the repository's SECURITY.md policy page.
+		expect(idsFiring('https://github.com/Great-Falls-Tool-Bus/gftb-site/security/policy')).not.toContain(
+			'internal-tracker-reference',
+		);
 		expect(
 			idsFiring('https://github.com/Great-Falls-Tool-Bus/gftb-site/edit/main/src/content/log/x.svx'),
 		).not.toContain('internal-tracker-reference');
@@ -193,6 +200,121 @@ describe('leak-scan detections', () => {
 		);
 	});
 
+	// Operator interview 2026-10-04 (TIN-5371, TIN-5351): the gated membership
+	// links live in the member app's manifest, never in public HTML or JS. The
+	// manifest URL itself is the one member-app address the bundle may hold.
+	// Operator rulings 2026-11-14 narrow that: the header, hero and footer Join
+	// links, marked data-public-join, may be plain links, and so may the exact
+	// sign-in and member-area links of the members footer, each marked
+	// data-public-member with its paired value. Every other /join anchor and
+	// every other member-app address stays forbidden.
+	it('forbids member-app addresses and /join links in public output, but allows the manifest URL', () => {
+		const manifest = 'https://members.greatfallstoolbus.org/api/public-surface';
+		expect(idsFiring(`const u="${manifest}";`)).not.toContain('gated-member-app-url');
+		expect(idsFiring(`fetch('${manifest}',{credentials:'include'})`)).not.toContain('gated-member-app-url');
+		for (const leaked of [
+			'<a href="https://members.greatfallstoolbus.org/login">Sign in</a>',
+			'<a href="https://members.greatfallstoolbus.org/apply">Apply</a>',
+			'href:"https://members.greatfallstoolbus.org/"',
+			'https://members.greatfallstoolbus.org',
+			`${manifest}/extra`,
+			'https://members.greatfallstoolbus.org/api/public-surface-v2',
+		]) {
+			expect(idsFiring(leaked), leaked).toContain('gated-member-app-url');
+		}
+		for (const leaked of [
+			'<a href="/join">Join</a>',
+			'<a href="/join/">Join</a>',
+			"<a class=x href='/join'>Join</a>",
+			'<a href=/join>Join</a>',
+			'<a href="/join#applications">Join</a>',
+			'<a href="https://greatfallstoolbus.org/join">Join</a>',
+			'{href:"/join",label:"Join"}',
+			'$.set_attribute(a,"href","/join")',
+			// Only the header, hero and footer marks pass, and a mark covers its own anchor only.
+			'<a data-public-join="sidebar" href="/join/">Join</a>',
+			'<a data-public-join="heroic" href="/join/">Join</a>',
+			'<a data-public-join="" href="/join/">Join</a>',
+			'<a data-public-join="hero" href="/join/">Join</a><a href="/join/">Join</a>',
+			'<a class="button" href="/join/" title="data-public-join=hero">Join</a>',
+		]) {
+			expect(idsFiring(leaked), leaked).toContain('gated-join-link');
+		}
+		// The plain header and hero Join links (operator ruling 2026-11-14), as the
+		// prerendered HTML and the compiled client template carry them.
+		for (const sanctioned of [
+			'<a data-public-join="header" href="/join/">Join</a>',
+			'<a data-public-join="header" href="/join/" aria-current="page">Join</a>',
+			'<a class="button" data-public-join="hero" href="/join/">Join</a>',
+			'`<a data-public-join="header" href="/join/">Join</a>`',
+			'<a data-public-join=hero href=/join/>Join</a>',
+			'<a data-public-join="footer" href="/join/">Join</a>',
+		]) {
+			expect(idsFiring(sanctioned), sanctioned).not.toContain('gated-join-link');
+		}
+		// The members footer and header sign in (operator ruling 2026-11-14): each
+		// exact URL passes only on an anchor whose mark, before the href, is its pair.
+		const MEMBERS = 'https://members.greatfallstoolbus.org';
+		for (const sanctioned of [
+			`<a data-public-member="sign-in" href="${MEMBERS}/login">Sign in</a>`,
+			`<a data-public-member="membership" href="${MEMBERS}/membership">Membership</a>`,
+			`<a data-public-member="tools" href="${MEMBERS}/tools">Tools</a>`,
+			`<a data-public-member="contribution" href="${MEMBERS}/contribution">Contribution</a>`,
+			`<a data-public-member="mailbox" href="${MEMBERS}/membership">Mailbox name</a>`,
+			`<a class="x" data-public-member="tools" href="${MEMBERS}/tools">Tools</a>`,
+			`\`<li><a data-public-member="sign-in" href="${MEMBERS}/login">Sign in</a></li>\``,
+		]) {
+			expect(idsFiring(sanctioned), sanctioned).not.toContain('gated-member-app-url');
+		}
+		for (const leaked of [
+			// a members URL with no mark, or the mark after the href
+			`<a href="${MEMBERS}/login">Sign in</a>`,
+			`<a href="${MEMBERS}/login" data-public-member="sign-in">Sign in</a>`,
+			// a mark on the wrong URL, or a mark value outside the fixed set
+			`<a data-public-member="tools" href="${MEMBERS}/login">x</a>`,
+			// the retired tools target and deeper tool paths (TIN-3814)
+			`<a data-public-member="tools" href="${MEMBERS}/scan">Tools</a>`,
+			`<a data-public-member="tools" href="${MEMBERS}/tools/drill">x</a>`,
+			`<a data-public-member="tools" href="${MEMBERS}/tools?q=drill">x</a>`,
+			`<a data-public-member="sign-in" href="${MEMBERS}/membership">x</a>`,
+			`<a data-public-member="keyholder" href="${MEMBERS}/review">Review</a>`,
+			`<a data-public-member="sign-in" href="${MEMBERS}/apply">Apply</a>`,
+			// anything beyond the exact URL: a query, a deeper path, http
+			`<a data-public-member="sign-in" href="${MEMBERS}/login?returnTo=/home">x</a>`,
+			`<a data-public-member="membership" href="${MEMBERS}/membership/leave">x</a>`,
+			`<a data-public-member="sign-in" href="http://members.greatfallstoolbus.org/login">x</a>`,
+			// a bare URL or a script form, even of an allowed path
+			`${MEMBERS}/login`,
+			`{href:"${MEMBERS}/login"}`,
+			`<a data-public-member="sign-in" href="/x">x</a> "${MEMBERS}/login"`,
+			// role pages stay forbidden whatever the mark
+			`<a data-public-member="membership" href="${MEMBERS}/review">x</a>`,
+			`<a data-public-member="contribution" href="${MEMBERS}/contributions">x</a>`,
+		]) {
+			expect(idsFiring(leaked), leaked).toContain('gated-member-app-url');
+		}
+		// The mark lifts nothing else: a marked anchor to the member host still fails.
+		for (const leaked of [
+			'<a data-public-join="header" href="https://members.greatfallstoolbus.org/apply">Apply</a>',
+			'<a data-public-join="hero" href="https://members.greatfallstoolbus.org/login">Sign in</a>',
+		]) {
+			expect(idsFiring(leaked), leaked).toContain('gated-member-app-url');
+		}
+		for (const fine of [
+			'<a href="/joinery">x</a>',
+			'<link rel="canonical" href="https://greatfallstoolbus.org/">',
+			'<link rel="canonical" href="https://greatfallstoolbus.org/join/">',
+			'<meta property="og:url" content="https://greatfallstoolbus.org/join/">',
+			'<a href="/contact">Tell us you are interested</a>',
+			'pathname === "/join"',
+			'<h2>How membership works</h2>',
+		]) {
+			expect(idsFiring(fine), fine).not.toContain('gated-join-link');
+		}
+		expect(idsFiring('<a>Member sign in</a>')).toContain('gated-member-label');
+		expect(idsFiring('<a>Sign in</a>')).not.toContain('gated-member-label');
+	});
+
 	it('flags any outbound host or mailbox that has not been reviewed', () => {
 		expect(idsFiring('<a href="https://analytics.example.com/x">x</a>')).toContain('unreviewed-outbound-host');
 		expect(idsFiring('<a href="https://greatfallstoolbus.org/">home</a>')).not.toContain('unreviewed-outbound-host');
@@ -260,8 +382,9 @@ describe('leak-scan over the checked-in public inputs', () => {
 		for (const host of ALLOWED_HOSTS) expect(host).not.toMatch(/^\*|\s/u);
 		expect(ALLOWED_HOSTS).toContain('greatfallstoolbus.org');
 		expect(ALLOWED_HOSTS).toContain('forms.latoolb.us');
-		// Member app sign-in and apply links behind the membership surface flag;
-		// the host is protected by Cloudflare Access (operator ruling 2026-10-03).
+		// The gated manifest's host, protected by Cloudflare Access (operator
+		// interview 2026-10-04). Only the manifest URL may name it: the
+		// gated-member-app-url rule refuses every other member-app address.
 		expect(ALLOWED_HOSTS).toContain('members.greatfallstoolbus.org');
 	});
 });
@@ -399,7 +522,7 @@ describe('the leak-scan gate has exactly one implementation', () => {
 
 describe('the credential ruleset stays unreachable from shipped code', () => {
 	// Belt and braces over the file location: scripts/lib is outside the SvelteKit
-	// library root, so $lib cannot resolve it, and eslint.config.ts adds a
+	// library root, so #lib cannot resolve it, and eslint.config.ts adds a
 	// no-restricted-imports guard. This proves the guard's premise still holds.
 	const routeFiles: string[] = [];
 	const walk = (directory: string) => {

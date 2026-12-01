@@ -1,20 +1,19 @@
-# greatfallstoolbus.org Bazel Configuration
+# Just recipes run finite Bazel 9.2 targets with Bzlmod.
+# CI resolves those targets through the v4 action fabric.
+# GF first real build proof push, TIN-5447 R700 (gen-13). Comment only.
 #
-# Bazel 9.2 + Bzlmod. Mirrors elders.tinyland.dev's two-registry chain:
-# tinyland-inc/bazel-registry first, then BCR. Canonical Just recipes execute
-# finite Bazel targets. CI resolves those targets through the v4 action fabric;
-# this file contains no cache, executor, provider, or fallback policy.
+# No registry is named here (R574, TIN-7477). MODULE.bazel binds the two
+# first-party modules to their immutable xoxd-ai/bazel-registry commit, and
+# every other module comes from Bazel's default registry, bcr.bazel.build.
+# A local run and the fabric's --ignore_all_rc_files run therefore resolve
+# the same graph against the same MODULE.bazel.lock.
+
+# A resident Bazel server exits after 120 s idle (R470). A home rc
+# (~/.bazelrc, read after this file) or a --max_idle_secs startup flag on the
+# command line overrides this.
+startup --max_idle_secs=120
 
 common --enable_bzlmod
-# Supply-chain hardening (mirrors MassageIthaca): pin tinyland-inc/bazel-registry
-# to an immutable commit SHA instead of the mutable `main` ref so module metadata
-# (MODULE.bazel + source.json) cannot silently change under us. Bump the SHA
-# deliberately and refresh MODULE.bazel.lock when the registry advances:
-#   sed -i '' "s|bazel-registry/[0-9a-f]\{40\}|bazel-registry/$(gh api repos/tinyland-inc/bazel-registry/commits/main --jq .sha)|" .bazelrc
-# bcr stays as a secondary registry; the Tinyland registry stays first so
-# in-house Bazel modules resolve before falling through to bcr.bazel.build.
-common --registry=https://raw.githubusercontent.com/tinyland-inc/bazel-registry/ef734c4a26045a7b396913e6cf410e50fbe16635
-common --registry=https://bcr.bazel.build
 
 # BASE_PATH and commit identity are stable Bazel inputs to stamped terminal
 # build actions, not undeclared ambient action environment.

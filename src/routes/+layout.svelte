@@ -2,22 +2,23 @@
 	import { onMount, untrack } from 'svelte';
 	import { page } from '$app/state';
 	import { TinyVectors } from '@tummycrypt/tinyvectors';
-	import { setDeviceTilt } from '$lib/motion/device-tilt.svelte';
-	import SEOHead from '$lib/components/SEOHead.svelte';
-	import ExternalLink from '$lib/components/ExternalLink.svelte';
-	import ThemeSwitcher from '$lib/components/ThemeSwitcher.svelte';
-	import ContributeMenu from '$lib/components/ContributeMenu.svelte';
-	import { buildShaShort } from '$lib/build-info';
-	import { footerNavGroups, isActivePath, primaryNavItems } from '$lib/nav-items';
-	import { applyMembershipSurface } from '$lib/flags/membership-surface';
-	import { isUnlistedPath } from '$lib/membership';
-	import BusMark from '$lib/components/BusMark.svelte';
-	import ToolBusMark from '$lib/components/ToolBusMark.svelte';
-	import { theme } from '$lib/theme.svelte';
-	import { createDeviceMotionHandshake, type DeviceMotionTarget } from '$lib/device-motion-permission';
-	import sourceMap from '$lib/generated/source-map.json';
-	import { SUBSCRIBE_CAPTURE_ENABLED } from '$lib/subscribe-capture-flag';
-	import { loadSubscribeCapture } from '$lib/subscribe-capture-load';
+	import { setDeviceTilt } from '#lib/motion/device-tilt.svelte.js';
+	import SEOHead from '#lib/components/SEOHead.svelte';
+	import ExternalLink from '#lib/components/ExternalLink.svelte';
+	import ThemeSwitcher from '#lib/components/ThemeSwitcher.svelte';
+	import ContributeMenu from '#lib/components/ContributeMenu.svelte';
+	import { buildShaShort } from '#lib/build-info.js';
+	import { footerNavGroups, isActivePath, primaryNavItems } from '#lib/nav-items.js';
+	import TailnetPrompt from '#lib/components/TailnetPrompt.svelte';
+	import { gatedSurface } from '#lib/gated/surface.svelte.js';
+	import { pageTitle } from '#lib/page-title.js';
+	import BusMark from '#lib/components/BusMark.svelte';
+	import ToolBusMark from '#lib/components/ToolBusMark.svelte';
+	import { theme } from '#lib/theme.svelte.js';
+	import { createDeviceMotionHandshake, type DeviceMotionTarget } from '#lib/device-motion-permission.js';
+	import sourceMap from '#lib/generated/source-map.json';
+	import { SUBSCRIBE_CAPTURE_ENABLED } from '#lib/subscribe-capture-flag.js';
+	import { loadSubscribeCapture } from '#lib/subscribe-capture-load.js';
 	import '../app.css';
 
 	let { children } = $props();
@@ -40,7 +41,9 @@
 	// it on browser idle, after the brand layer, so the first-load intro and
 	// every progressive enhancement keep their timeline. The component itself
 	// never arms while the intro is live; see SubscribeCapture.svelte.
-	let SubscribeCapture = $state<typeof import('$lib/components/SubscribeCapture.svelte').default>();
+	// Typed from the loader: under svelte-check --tsgo a `#lib/*.svelte` type
+	// import resolves to the ambient `*.svelte` declaration (patches/README.md).
+	let SubscribeCapture = $state<Awaited<ReturnType<typeof loadSubscribeCapture>>>();
 	const SUBSCRIBE_CAPTURE_IDLE_TIMEOUT_MS = 4000;
 	let motionHandshake = $state<ReturnType<typeof createDeviceMotionHandshake>>();
 
@@ -50,17 +53,6 @@
 		const handshake = motionHandshake;
 		const target = tinyVectorsRef;
 		untrack(() => handshake?.setTarget(target));
-	});
-
-	// Membership surface flag (operator rulings 2026-10-03): every membership
-	// link ships hidden; this turns them on for an Access session, a tailnet
-	// probe, or the ?flags=membership preview override. See
-	// src/lib/flags/membership-surface.ts.
-	onMount(() => {
-		void applyMembershipSurface(document.documentElement, {
-			search: window.location.search,
-			getStorage: () => window.localStorage,
-		});
 	});
 
 	onMount(() => {
@@ -147,7 +139,7 @@
 
 	// Header + footer structure is the demo site's +layout.svelte shape
 	// (greatfallstoolbus.org@origin/main): nav renders from the
-	// $lib/nav-items SSOT, and the footer is the intro-weighted five-group
+	// #lib/nav-items SSOT, and the footer is the intro-weighted five-group
 	// grid (intro / About / Get involved / Site / Meta), extended by the
 	// operator's 2026-09-19 fuller footer sitemap ruling. The old apex #103
 	// cell-nesting lesson holds: every line of the intro column — location,
@@ -162,8 +154,8 @@
 	const siteUrl = 'https://greatfallstoolbus.org';
 	// TODO(jess): document title. The tagline "— tools, skills, and shared
 	// work" was stripped (salvaged from restoration PR-5: em-dash AI-tell +
-	// triad); the interim title is the bare project name.
-	const title = 'Great Falls Tool Bus';
+	// triad); the interim title is the bare project name. Every other page
+	// adds its own name in front (src/lib/page-title.ts).
 	// TODO(jess): site description. "mobile" was stripped (the bus is
 	// permanently parked; salvaged from restoration PR-5). Must stay
 	// byte-identical with the <meta name="description"> in src/app.html (the
@@ -192,7 +184,7 @@
 	const isErrorSurface = $derived(page.url.pathname === '/404' || page.status >= 400);
 	// The "·" separator replaces an em-dash (salvaged from restoration PR-5;
 	// "·" is the separator the site already uses in the footer).
-	const headTitle = $derived(isErrorSurface ? 'Page not found · Great Falls Tool Bus' : title);
+	const headTitle = $derived(isErrorSurface ? 'Page not found · Great Falls Tool Bus' : pageTitle(page.url.pathname));
 	const headDescription = $derived(
 		isErrorSurface ? 'This address is not part of the Great Falls Tool Bus site.' : description,
 	);
@@ -205,7 +197,7 @@
 	description={headDescription}
 	siteName="Great Falls Tool Bus"
 	origin={siteUrl}
-	noindex={isErrorSurface || isUnlistedPath(currentPath)}
+	noindex={isErrorSurface}
 	canonical={isErrorSurface ? null : undefined}
 	jsonLd={isErrorSurface ? null : jsonLd}
 	image={`${siteUrl}/og/toolbus-1200x630.png`}
@@ -268,17 +260,26 @@
 			<nav class="site-nav" aria-label="Main navigation">
 				{#each primaryNavItems as item (item.href)}
 					{#if item.external}
-						<ExternalLink href={item.href} class={item.membership ? 'membership-surface' : ''}
-							>{item.label}</ExternalLink
-						>
+						<ExternalLink href={item.href}>{item.label}</ExternalLink>
 					{:else}
-						<a
-							href={item.href}
-							class={item.membership ? 'membership-surface' : undefined}
-							aria-current={isActivePath(currentPath, item.match) ? 'page' : undefined}>{item.label}</a
+						<a href={item.href} aria-current={isActivePath(currentPath, item.match) ? 'page' : undefined}
+							>{item.label}</a
 						>
 					{/if}
 				{/each}
+				<!-- Join and Sign in are plain links in the served HTML (operator
+				     rulings 2026-11-14, which narrow the 2026-10-04 gated-surface
+				     ruling). data-public-join and data-public-member mark the
+				     sanctioned anchors that the gated-join-link and
+				     gated-member-app-url leak-scan rules let through. Keep each mark
+				     before its href, and the members URLs exact. The manifest's
+				     header-join item is no longer rendered. -->
+				<a
+					data-public-join="header"
+					href="/join/"
+					aria-current={isActivePath(currentPath, ['/join']) ? 'page' : undefined}>Join</a
+				>
+				<a data-public-member="sign-in" href="https://members.greatfallstoolbus.org/login">Sign in</a>
 				<!-- D01 placement: the mode switch rides the third header column
 				     beside the anchors — the demo's AppBar.Trail position. -->
 				<ThemeSwitcher />
@@ -298,9 +299,8 @@
 				<!-- Build provenance (D10, demo #140 fe32de1): the short sha only.
 				     Degrade-to-nothing on
 				     local/unstamped builds is already the build-info contract.
-				     DELIBERATELY NO ANCHOR (review B1): the demo could link its
-				     /commit page because that repo is public; this carrier is
-				     private and the leak-scan internal-tracker-reference rule bans
+				     DELIBERATELY NO ANCHOR (review B1): this repository is public
+				     now, but the leak-scan internal-tracker-reference rule still bans
 				     the repo's pull/issues/commit path segments in the artifact by
 				     name (docs/operating-rules.md sanctions exactly one repository pointer, the
 				     SourceLink affordance) — no sha length escapes a path-segment
@@ -323,12 +323,52 @@
 				     newline, so the credit never runs into the next line's text. -->
 				<p class="site-footer__credit muted">Logo by Chris H.</p>
 			</div>
+			<!-- The members area's own footer links, on the main site (operator
+			     ruling 2026-11-14): the member-facing pages only, never the role
+			     pages. Each members URL is exact and carries its data-public-member
+			     mark before the href, which is what the gated-member-app-url
+			     leak-scan rule lets through. A signed-out visitor who follows
+			     Membership, Contribution or Mailbox name is sent to sign in by the
+			     members area. Tools opens the members Tools pages, which need no
+			     sign in. -->
+			<nav class="site-footer__group" aria-label="Members">
+				<h2>Members</h2>
+				<ul>
+					<li><a data-public-member="sign-in" href="https://members.greatfallstoolbus.org/login">Sign in</a></li>
+					<li><a data-public-join="footer" href="/join/">Join</a></li>
+					<li>
+						<a data-public-member="membership" href="https://members.greatfallstoolbus.org/membership">Membership</a>
+					</li>
+					<li><a data-public-member="tools" href="https://members.greatfallstoolbus.org/tools">Tools</a></li>
+					<li>
+						<a data-public-member="contribution" href="https://members.greatfallstoolbus.org/contribution"
+							>Contribution</a
+						>
+					</li>
+				</ul>
+			</nav>
+			<!-- Mail and lists says only what is live: the public discuss archive,
+			     and the members area page where a member chooses a mailbox name.
+			     No setup guide and no server name: mailboxes are not open yet. -->
+			<nav class="site-footer__group" aria-label="Mail and lists">
+				<h2>Mail and lists</h2>
+				<ul>
+					<li>
+						<ExternalLink href="https://lists.latoolb.us/hyperkitty/list/discuss@latoolb.us/"
+							>Discussion archive</ExternalLink
+						>
+					</li>
+					<li>
+						<a data-public-member="mailbox" href="https://members.greatfallstoolbus.org/membership">Mailbox name</a>
+					</li>
+				</ul>
+			</nav>
 			{#each footerNavGroups as group (group.heading)}
 				<nav class="site-footer__group" aria-label={group.heading}>
 					<h2>{group.heading}</h2>
 					<ul>
 						{#each group.items as item (item.label)}
-							<li class={item.membership ? 'membership-surface' : undefined}>
+							<li>
 								{#if item.external}
 									<ExternalLink href={item.href}>{item.label}</ExternalLink>
 								{:else}
@@ -343,12 +383,25 @@
 				<h2>Meta</h2>
 				<ul>
 					<!-- D11's AX/agent row was retired by operator ruling 2026-08-31.
-					     Source and Security still point at the private site repo (a
-					     404 for visitors, review E4); whether they should point at the
-					     organization root instead is a separate operator call. D06:
-					     outbound meta links ride ExternalLink. -->
+					     The site repository is public, so Source opens it. Security
+					     opens its SECURITY.md policy page, which says to report a
+					     problem by email. The advisory form is not linked: private
+					     vulnerability reporting is off on the repository, so the form
+					     does not open. D06: outbound meta links ride ExternalLink. -->
 					<li><ExternalLink href={repoUrl}>Source</ExternalLink></li>
-					<li><ExternalLink href={`${repoUrl}/security/advisories/new`}>Security</ExternalLink></li>
+					<li><ExternalLink href={`${repoUrl}/security/policy`}>Security</ExternalLink></li>
+					<!-- The tailnet button mounts in the browser only, with a stamped probe
+					     URL, and leaves no empty item behind for anyone else. -->
+					{#if gatedSurface.showTailnetButton}
+						<li>
+							<button
+								type="button"
+								class="site-footer__network"
+								data-testid="tailnet-open"
+								onclick={() => (gatedSurface.promptOpen = true)}>On the tool bus network?</button
+							>
+						</li>
+					{/if}
 				</ul>
 			</nav>
 		</div>
@@ -358,6 +411,8 @@
 	     finding C). Its absolute position is anchored to .app-shell's reserved
 	     footer rail, after the footer in both DOM and visual custody. -->
 	<ContributeMenu />
+
+	<TailnetPrompt />
 
 	<!-- Rehearsal-only list-signup capture: absent from an off build, mounted
 	     on idle after the footer and the Contribute rail on an on build. -->

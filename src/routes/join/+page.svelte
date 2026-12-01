@@ -1,22 +1,12 @@
 <script lang="ts">
-	import ExternalLink from '$lib/components/ExternalLink.svelte';
-	import { INTEREST_PATH, JOIN_STEPS, MEMBER_INTAKE, applyLink, signInLink } from '$lib/membership';
+	import GatedSlot from '#lib/components/GatedSlot.svelte';
+	import { INTEREST_PATH, JOIN_STEPS, MEMBER_INTAKE } from '#lib/membership.js';
 
-	// How membership works, and the one place every Apply call to action
-	// lands while applications are closed (src/lib/membership.ts). The member
-	// app owns the application itself; this page only explains it and links
-	// out. The steps and the contribution answer follow the ratified
-	// membership rules: application, tour, keyholder approval, and a
-	// contribution that is optional, separate, and may be $0.
-	//
-	// While the membership surface is behind its flag (operator rulings
-	// 2026-10-03, src/lib/flags/membership-surface.ts) this page stays
-	// prerendered and directly reachable but unlisted: the layout marks it
-	// noindex, and it is left out of the sitemap and the source map (so it
-	// carries no "Edit this page" link). Its own Apply and Sign in follow
-	// the flag; the contact call to action stays public.
-	const apply = applyLink();
-	const signIn = signInLink();
+	// MEMBER_INTAKE in src/lib/membership.ts selects the intake message. The member app owns
+	// applications and supplies Apply and sign-in links through src/lib/gated/manifest.ts.
+	// Keep contact available if the manifest fails or intake closes between builds. Membership
+	// requires an application, tour and keyholder approval. A separate contribution is
+	// optional and may be $0. The 2026-11-14 ruling includes this page in the sitemap.
 </script>
 
 <div class="page-shell">
@@ -38,10 +28,12 @@
 				<h2 id="applications-title">Applications</h2>
 				{#if MEMBER_INTAKE === 'open'}
 					<p>Applications are open. The application form is on the member app.</p>
-					<div class="join-actions membership-surface">
-						<ExternalLink href={apply.href} class="button">{apply.label}</ExternalLink>
-						<ExternalLink href={signIn.href} class="join-actions__sign-in">{signIn.label}</ExternalLink>
-					</div>
+					<p>
+						If you see no Apply button, or the form says applications are closed, <a href={INTEREST_PATH}
+							>send us a message</a
+						> and a keyholder will reply.
+					</p>
+					<GatedSlot slot="join-sign-in" tag="div" class="join-actions" />
 				{:else}
 					<p>
 						Applications are not open yet. Until they are, send a keyholder a message and we will let you know when they
@@ -49,9 +41,7 @@
 					</p>
 					<div class="join-actions">
 						<a class="button" href={INTEREST_PATH}>Tell us you're interested</a>
-						<ExternalLink href={signIn.href} class="join-actions__sign-in membership-surface"
-							>{signIn.label}</ExternalLink
-						>
+						<GatedSlot slot="join-sign-in" />
 					</div>
 				{/if}
 			</section>

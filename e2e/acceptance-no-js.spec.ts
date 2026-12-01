@@ -1,11 +1,24 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from './support/fixtures';
 
-import { publicPrimaryNavItems } from '../src/lib/nav-items';
-import { ACCESS_PROBE_URL } from '../src/lib/flags/membership-surface';
+import { primaryNavItems } from '../src/lib/nav-items';
+import { MANIFEST_URL } from '../src/lib/gated/manifest';
 import { HOME_LOG_COUNT, publicLogs } from '../src/lib/public-logs';
 import { CHALLENGE_URL, CONTACT_URL, FORM_ORIGIN, installExternalGuard, stubChallenge } from './support/network';
 import { forceTierMax } from './support/wiper-tier';
+
+/**
+ * Every link into the member app or the /join explainer, however spelled,
+ * except the plain Join links (data-public-join) and the members footer and
+ * header Sign in links (data-public-member), operator rulings 2026-11-14.
+ */
+const GATED_LINKS = [
+	'a[href*="members.greatfallstoolbus.org"]:not([data-public-member])',
+	'a[href="/join"]:not([data-public-join])',
+	'a[href^="/join/"]:not([data-public-join])',
+	'a[href^="/join#"]:not([data-public-join])',
+	'a[href^="https://greatfallstoolbus.org/join"]',
+].join(', ');
 
 async function unresolvedHomeHashes(page: Page): Promise<string[]> {
 	return page.evaluate(() => {
@@ -110,12 +123,24 @@ test.describe('JavaScript disabled', () => {
 		// The nav SSOT's primary items (Log, Contact, FAQ since the operator
 		// ruling of 2026-09-19, GitHub since 2026-08-31, Discussion archive since
 		// 2026-09-01); the count derives from the SSOT so it cannot drift. Join
-		// (operator rulings 2026-10-03) is a membership item: without scripts the
-		// flag never turns on, so it stays hidden and out of the accessibility tree.
+		// and Sign in are not in the SSOT: they are plain links after the SSOT
+		// items in the served HTML (operator rulings 2026-11-14), so they are
+		// there without scripts.
 		const headerLinks = page.getByRole('navigation', { name: 'Main navigation' }).getByRole('link');
-		await expect(headerLinks).toHaveCount(publicPrimaryNavItems.length);
-		await expect(page.locator('.site-nav a[href="/join"]')).toBeHidden();
-		await expect(headerLinks).toHaveText(['Log', 'Contact', 'FAQ', /^GitHub/u, /^Discussion archive/u]);
+		await expect(headerLinks).toHaveCount(primaryNavItems.length + 2);
+		await expect(page.locator('.site-nav a[data-public-join="header"][href="/join/"]')).toHaveCount(1);
+		await expect(
+			page.locator('.site-nav a[data-public-member="sign-in"][href="https://members.greatfallstoolbus.org/login"]'),
+		).toHaveCount(1);
+		await expect(headerLinks).toHaveText([
+			'Log',
+			'Contact',
+			'FAQ',
+			/^GitHub/u,
+			/^Discussion archive/u,
+			'Join',
+			'Sign in',
+		]);
 
 		expect(await unresolvedHomeHashes(page), 'scriptless home hash targets without matching elements').toEqual([]);
 
@@ -123,6 +148,55 @@ test.describe('JavaScript disabled', () => {
 		await page.goto('/contact');
 		await expect(page.locator('img.qr')).toHaveAttribute('src', '/qr/greatfallstoolbus-apex.svg');
 		await expect(page.getByText('greatfallstoolbus.org')).toBeVisible();
+	});
+
+	// Operator interview 2026-10-04 (TIN-5371, TIN-5351): the gated membership
+	// links are not in the served HTML at all. Operator rulings 2026-11-14 lift
+	// that for the Join links in the header, the footer and the home hero, and
+	// for the members footer and header Sign in. Everything else stays absent,
+	// and the raw markup carries no other member-app address.
+	test('only the marked Join and members links are in the HTML without scripts', async ({ page, request }) => {
+		for (const path of ['/', '/join/', '/contact']) {
+			await page.goto(path);
+			await expect(page.locator(GATED_LINKS), path).toHaveCount(0);
+			await expect(page.getByRole('link', { name: /^Member sign in/u }), path).toHaveCount(0);
+			await expect(page.locator('.site-nav a[data-public-join="header"][href="/join/"]'), path).toHaveCount(1);
+			await expect(page.locator('a[data-public-join="hero"]'), path).toHaveCount(path === '/' ? 1 : 0);
+			await expect(page.locator('#faq-membership + dd .join-actions'), path).toHaveCount(0);
+			const html = await (await request.get(path)).text();
+			// Every members address is a marked anchor to its exact paired URL.
+			const memberUrls = html.match(/https?:\/\/members\.greatfallstoolbus\.org[^"'\s<>]*/gu) ?? [];
+			const memberAnchors = [
+				...html.matchAll(
+					/<a\b[^>]*\sdata-public-member="([\w-]+)"[^>]*\shref="https:\/\/members\.greatfallstoolbus\.org(\/[\w-]+)"/gu,
+				),
+			].map((m) => `${m[1]} ${m[2]}`);
+			expect(memberAnchors, path).toEqual([
+				'sign-in /login',
+				'sign-in /login',
+				'membership /membership',
+				'tools /tools',
+				'contribution /contribution',
+				'mailbox /membership',
+			]);
+			expect(memberUrls.length, path).toBe(memberAnchors.length);
+			const joinAnchors = html.match(/<a\b[^>]*\shref=["']?(?:https:\/\/greatfallstoolbus\.org)?\/join[^>]*>/gu) ?? [];
+			expect(joinAnchors.length, path).toBe(path === '/' ? 3 : 2);
+			for (const anchor of joinAnchors) expect(anchor, path).toMatch(/\sdata-public-join="(?:header|hero|footer)"/u);
+			expect(html, path).not.toContain('Member sign in');
+		}
+		// The hero leads with Join and Contact follows, already in the served HTML,
+		// so nothing in the row moves when the manifest arrives.
+		await page.goto('/');
+		const actions = page.locator('.hero .button-row a');
+		await expect(actions).toHaveCount(2);
+		await expect(actions.nth(0)).toHaveText('Join');
+		await expect(actions.nth(1)).toHaveText('Help build the bus');
+		// The explainer page stays reachable by its own address, with its prose.
+		await page.goto('/join/');
+		await expect(page.getByRole('heading', { level: 1 })).toHaveText('Join the Tool Bus');
+		await expect(page.locator('#steps ol li')).toHaveCount(6);
+		await expect(page.locator('#applications')).toContainText('Applications are open.');
 	});
 
 	test('the contact form degrades to a plain POST plus an email fallback', async ({ page }) => {
@@ -211,10 +285,10 @@ test.describe('JavaScript enabled', () => {
 		expect(pageErrors, 'uncaught page errors').toEqual([]);
 		expect(consoleErrors, 'console errors and warnings').toEqual([]);
 		// The only third parties the page may talk to are the contact API origin
-		// and the membership surface's one Access probe (operator rulings
-		// 2026-10-03, src/lib/flags/membership-surface.ts).
+		// and the gated membership manifest, one credentialed fetch (operator
+		// interview 2026-10-04, src/lib/gated/manifest.ts).
 		for (const url of guard.attempted) {
-			expect(url.startsWith(FORM_ORIGIN) || url.startsWith(`${ACCESS_PROBE_URL}?`), url).toBe(true);
+			expect(url.startsWith(FORM_ORIGIN) || url === MANIFEST_URL, url).toBe(true);
 		}
 	};
 
@@ -236,11 +310,9 @@ test.describe('JavaScript enabled', () => {
 		// fetch) moved to /contact (B1.4).
 		await page.goto('/');
 		await page.waitForLoadState('networkidle');
-		// The membership surface's one Access probe is the sole exception
-		// (src/lib/flags/membership-surface.ts).
-		const rootOrigins = new Set(
-			requested.filter((url) => !url.startsWith(`${ACCESS_PROBE_URL}?`)).map((url) => new URL(url).origin),
-		);
+		// The gated membership manifest is the sole exception
+		// (src/lib/gated/manifest.ts).
+		const rootOrigins = new Set(requested.filter((url) => url !== MANIFEST_URL).map((url) => new URL(url).origin));
 		rootOrigins.delete(new URL(baseUrl).origin);
 		expect([...rootOrigins]).toEqual([]);
 
@@ -250,9 +322,7 @@ test.describe('JavaScript enabled', () => {
 		const challenge = page.waitForRequest((request) => request.url() === CHALLENGE_URL && request.method() === 'GET');
 		await Promise.all([challenge, page.goto('/contact')]);
 		await page.waitForLoadState('networkidle');
-		const contactOrigins = new Set(
-			requested.filter((url) => !url.startsWith(`${ACCESS_PROBE_URL}?`)).map((url) => new URL(url).origin),
-		);
+		const contactOrigins = new Set(requested.filter((url) => url !== MANIFEST_URL).map((url) => new URL(url).origin));
 		contactOrigins.delete(new URL(baseUrl).origin);
 		expect([...contactOrigins]).toEqual([FORM_ORIGIN]);
 	});

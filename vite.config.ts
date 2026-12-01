@@ -2,6 +2,7 @@ import { sveltekit } from '@sveltejs/kit/vite';
 import tailwindcss from '@tailwindcss/vite';
 import { accessibilityPlugin } from '@tummycrypt/vite-plugin-a11y';
 import { defineConfig, type Plugin, type PluginOption } from 'vite';
+import kitConfig from './kit.config.js';
 import pkg from './package.json';
 
 // Stamped Bazel build actions set BUILD_COMMIT_SHA from their stable-status
@@ -74,7 +75,9 @@ export default defineConfig({
 			wcagLevel: 'AA',
 			failOnError: false,
 		}),
-		sveltekit(),
+		// SvelteKit 3: the former svelte.config.js options live in kit.config.js
+		// and are passed to the plugin here.
+		sveltekit(kitConfig),
 		...analyzePlugins,
 	],
 
@@ -88,10 +91,18 @@ export default defineConfig({
 		// PUBLIC_SUBSCRIBE_CAPTURE=1 (or true); off means the component is
 		// neither imported nor mounted (src/lib/subscribe-capture-flag.ts).
 		__SUBSCRIBE_CAPTURE__: JSON.stringify(subscribeCaptureEnabled),
-		// Membership surface tailnet probe (src/lib/flags/membership-surface.ts).
-		// Empty unless the build sets PUBLIC_TAILNET_PROBE_URL; empty skips the
-		// probe, so a public build carries no tailnet hostname or address.
+		// Gated membership surface tailnet source (src/lib/gated/manifest.ts).
+		// Empty unless the build sets PUBLIC_TAILNET_PROBE_URL; empty skips it,
+		// so a public build carries no tailnet hostname or address.
 		__TAILNET_PROBE_URL__: JSON.stringify(process.env.PUBLIC_TAILNET_PROBE_URL ?? ''),
+		// Reviewer and dev builds only: PUBLIC_MEMBERSHIP_FIXTURE=1 (or true)
+		// lets ?flags=membership serve a fixture manifest. Any other build
+		// dead-code-eliminates the fixture module and its links.
+		// Public opening (O-M6, TIN-3847): PUBLIC_MEMBERSHIP_PUBLIC=1 fetches the
+		// manifest with no cookie, because every visitor may read it then. Off by
+		// default, exactly 1 turns it on.
+		__MEMBERSHIP_PUBLIC__: JSON.stringify(process.env.PUBLIC_MEMBERSHIP_PUBLIC === '1'),
+		__MEMBERSHIP_FIXTURE__: JSON.stringify(['1', 'true'].includes(process.env.PUBLIC_MEMBERSHIP_FIXTURE ?? '')),
 	},
 
 	build: {

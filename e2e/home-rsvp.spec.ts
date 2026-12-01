@@ -1,5 +1,6 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { skipHomeIntro } from './support/intro';
+import { forceTierMax } from './support/wiper-tier';
 import {
 	CONTACT_URL,
 	installExternalGuard,
@@ -54,6 +55,7 @@ async function openRsvp(
 	options: { challenge?: 'ok' | 'down'; relay?: ContactStubOptions } = {},
 ): Promise<Opened> {
 	await skipHomeIntro(page);
+	await forceTierMax(page, 'none');
 	await page.clock.setFixedTime(NOW);
 	await page.addInitScript(
 		({ name, fixture }) => {
@@ -140,8 +142,7 @@ test.describe('the RSVP dialog', () => {
 		expect(String(payload.message)).toContain(`Slot: ${SLOT}`);
 		expect(capture.headers[0]['content-type']).toBe('application/json');
 
-		// Closing hands focus back to the trigger, which stays enabled; the
-		// same slot then says it was already sent, from memory only.
+		// Closing restores focus to the trigger. In-memory state marks the slot as already sent.
 		await dialog.getByRole('button', { name: 'Close' }).click();
 		await expect(page.getByRole('dialog')).toHaveCount(0);
 		await expect(trigger).toBeFocused();
@@ -284,6 +285,7 @@ test.describe('the RSVP dialog on the published content', () => {
 		// Decision 0032: both slots are published, so the real band rows carry
 		// the RSVP on the fixed clock, without the test hook.
 		await skipHomeIntro(page);
+		await forceTierMax(page, 'none');
 		await page.clock.setFixedTime(NOW);
 		await page.emulateMedia({ reducedMotion: 'reduce' });
 		await installExternalGuard(page, baseURL ?? 'http://localhost:3000');

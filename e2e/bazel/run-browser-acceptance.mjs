@@ -1,34 +1,66 @@
-// Finite browser acceptance over Bazel's declared //:build, using GF's
-// provisioned Chromium authority (TIN-1131). No download, preview rebuild,
-// ambient server, or installed-browser search. This is not a deployed LOOK.
+// Run browser acceptance against Bazel's declared //:build. The enclosing action supplies
+// Chromium.
+//
+//   run-browser-acceptance.mjs --config <file in e2e/bazel> --chromium-env <VAR>
+//       [--label <words>] [--deadline-ms <n>] [--revision-env <VAR>]
+//
+// //:browser_smoke_test uses browser-acceptance.config.ts with GF's /bin/chromium under
+// TIN-1131. //:e2e_test uses e2e.config.ts with //tools/chromium under R583 and TIN-7477.
+// --revision-env checks that Chromium matches the linked playwright-core.
 import { spawn } from 'node:child_process';
 import { createServer } from 'node:http';
-import { accessSync, constants, createReadStream, existsSync, mkdirSync, mkdtempSync, rmSync, statSync } from 'node:fs';
+import {
+	accessSync,
+	constants,
+	createReadStream,
+	existsSync,
+	mkdirSync,
+	mkdtempSync,
+	readFileSync,
+	rmSync,
+	statSync,
+} from 'node:fs';
 import { createRequire } from 'node:module';
 import { dirname, extname, isAbsolute, join, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const require = createRequire(import.meta.url);
 const harnessDir = dirname(fileURLToPath(import.meta.url));
+const options = parseArguments(process.argv.slice(2));
 const buildInput = process.env.GF_BROWSER_SMOKE_BUILD_DIR;
 const scratchRoot = process.env.TEST_TMPDIR;
-const chromiumPath = process.env.GF_RBE_CHROMIUM_EXECUTABLE;
+const chromiumPath = process.env[options.chromiumEnv];
 if (!buildInput || !scratchRoot || !isAbsolute(scratchRoot)) {
 	throw new Error('the Bazel-declared build and absolute TEST_TMPDIR are required');
 }
-if (chromiumPath !== '/bin/chromium') {
+if (!chromiumPath || !isAbsolute(chromiumPath)) {
+	throw new Error(`${options.chromiumEnv} must name an absolute Chromium executable`);
+}
+if (options.chromiumEnv === 'GF_RBE_CHROMIUM_EXECUTABLE' && chromiumPath !== '/bin/chromium') {
 	throw new Error('GF_RBE_CHROMIUM_EXECUTABLE must name the provisioned /bin/chromium runtime');
 }
 accessSync(chromiumPath, constants.X_OK);
+if (options.revisionEnv) {
+	// Resolve the Chromium revision through @playwright/test's own playwright dependency.
+	const playwright = createRequire(require.resolve('@playwright/test/package.json'));
+	const core = createRequire(playwright.resolve('playwright/package.json'));
+	// playwright-core's exports map omits browsers.json, so go through package.json.
+	const coreDir = dirname(core.resolve('playwright-core/package.json'));
+	const browsers = JSON.parse(readFileSync(join(coreDir, 'browsers.json'), 'utf8'));
+	const locked = browsers.browsers.find((browser) => browser.name === 'chromium')?.revision;
+	const supplied = process.env[options.revisionEnv];
+	if (!locked || supplied !== locked) {
+		throw new Error(`the Chromium toolchain is revision ${supplied}, but playwright-core drives ${locked}`);
+	}
+}
 const buildDir = resolve(buildInput);
 if (!statSync(join(buildDir, 'index.html')).isFile() || !statSync(join(buildDir, '404.html')).isFile()) {
 	throw new Error('the declared static build must contain index.html and 404.html');
 }
 
 const scratch = mkdtempSync(join(scratchRoot, 'gftb-browser-'));
-// Discard browser-debug/remote-connect steering before either Playwright
-// import. The enclosing action supplies execution authority, not an ambient
-// browser connection or a user profile. Every writable directory is ours.
+// Clear browser-debug and remote-connect settings before importing Playwright. The enclosing
+// action supplies the browser and its writable directories.
 for (const name of Object.keys(process.env)) {
 	if (name.startsWith('PW_') || name.startsWith('PWTEST_') || name.startsWith('PLAYWRIGHT_') || name === 'PWDEBUG') {
 		delete process.env[name];
@@ -47,11 +79,9 @@ for (const [name, leaf] of [
 }
 process.env.PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD = '1';
 
-// Chromium binds its process-singleton Unix socket inside a fresh directory
-// under its own TMPDIR, and a socket path is capped at 108 bytes. The private
-// scratch above sits deep in the Bazel test tree, so the browser process alone
-// gets a short owner-only directory under /tmp (per-action and hermetic under
-// Bazel's sandbox). The profile, cache and results stay in the scratch.
+// Chromium creates its process-singleton Unix socket beneath TMPDIR. The 108-byte limit
+// requires a short private directory under /tmp. The profile, cache and results stay in the
+// Bazel scratch directory.
 const chromiumTmp = mkdtempSync('/tmp/gftb-chromium-');
 const singletonSocket = join(chromiumTmp, '.org.chromium.Chromium.XXXXXX', 'SingletonSocket');
 if (Buffer.byteLength(singletonSocket) >= 100) {
@@ -109,9 +139,27 @@ try {
 		args: ['--disable-dev-shm-usage', '--disable-gpu', '--no-sandbox'],
 	});
 	const page = await browser.newPage();
+	// The loopback smoke test must work offline. Under TIN-3847, the manifest accepts only the
+	// real site origin. Match the anonymous login HTML from e2e/support/network.ts and abort other
+	// off-origin requests.
+	await page.route('**/*', async (route) => {
+		const url = route.request().url();
+		if (url.startsWith('data:') || url.startsWith('blob:') || new URL(url).origin === baseURL) return route.continue();
+		// MANIFEST_URL in src/lib/gated/manifest.ts:30, spelled out because this
+		// runner imports nothing from the site source.
+		if (url === 'https://members.greatfallstoolbus.org/api/public-surface') {
+			return route.fulfill({
+				status: 200,
+				contentType: 'text/html',
+				headers: { 'access-control-allow-origin': baseURL, 'access-control-allow-credentials': 'true' },
+				body: '<!doctype html><title>Sign in</title>',
+			});
+		}
+		return route.abort('blockedbyclient');
+	});
 	const errors = [];
 	page.on('console', (message) => {
-		if (message.type() === 'error') errors.push(message.text());
+		if (message.type() === 'error') errors.push(`${message.text()} (${message.location().url || 'no url'})`);
 	});
 	page.on('pageerror', (error) => errors.push(String(error)));
 	await page.goto(baseURL, { waitUntil: 'networkidle', timeout: 15_000 });
@@ -126,14 +174,13 @@ try {
 	browser = undefined;
 
 	await runAcceptance(baseURL);
-	console.log(`declared-build Chromium smoke and eight acceptance specs passed via ${chromiumPath}`);
+	console.log(`declared-build Chromium smoke and ${options.label} passed via ${chromiumPath}`);
 } finally {
 	try {
 		await browser?.close();
 	} finally {
 		server.closeAllConnections();
 		await new Promise((resolveClose) => server.close(resolveClose));
-		// Only the exact nonempty directories created above are removed.
 		rmSync(chromiumTmp, { recursive: true, force: true });
 		rmSync(scratch, { recursive: true, force: true });
 	}
@@ -143,14 +190,7 @@ async function runAcceptance(baseURL) {
 	const cli = require.resolve('@playwright/test/cli');
 	const child = spawn(
 		process.execPath,
-		[
-			cli,
-			'test',
-			'--config',
-			join(harnessDir, 'browser-acceptance.config.ts'),
-			'--tsconfig',
-			join(harnessDir, 'tsconfig.json'),
-		],
+		[cli, 'test', '--config', join(harnessDir, options.config), '--tsconfig', join(harnessDir, 'tsconfig.json')],
 		{
 			cwd: resolve(harnessDir, '../..'),
 			stdio: ['ignore', 'inherit', 'inherit'],
@@ -185,20 +225,48 @@ async function runAcceptance(baseURL) {
 		const code = await new Promise((resolveExit, rejectExit) => {
 			child.once('error', rejectExit);
 			child.once('close', (exitCode) => resolveExit(exitCode));
-			// Playwright owns the ordinary 1080s suite deadline and browser
-			// teardown. This outer bound also terminates a wedged CLI/process
-			// group, without touching another action's browser or server.
+			// Playwright owns globalTimeout and ordinary teardown. This deadline also stops a wedged CLI
+			// and its own process group.
 			killTimer = setTimeout(() => {
 				timedOut = true;
 				stop();
-			}, 1_140_000);
+			}, options.deadlineMs);
 		});
-		if (timedOut || code !== 0) throw new Error('the eight-spec browser acceptance suite failed');
+		if (timedOut || code !== 0) throw new Error(`${options.label} failed`);
 	} finally {
 		clearTimeout(killTimer);
 		process.removeListener('SIGINT', onSignal);
 		process.removeListener('SIGTERM', onSignal);
 	}
+}
+
+function parseArguments(argv) {
+	const parsed = {
+		config: '',
+		chromiumEnv: '',
+		label: 'the browser acceptance specs',
+		deadlineMs: 1_140_000,
+		revisionEnv: '',
+	};
+	const names = {
+		'--config': 'config',
+		'--chromium-env': 'chromiumEnv',
+		'--label': 'label',
+		'--deadline-ms': 'deadlineMs',
+		'--revision-env': 'revisionEnv',
+	};
+	for (let index = 0; index < argv.length; index += 2) {
+		const key = names[argv[index]];
+		const value = argv[index + 1];
+		if (!key || value === undefined) throw new Error(`unknown or incomplete harness argument ${argv[index]}`);
+		parsed[key] = key === 'deadlineMs' ? Number.parseInt(value, 10) : value;
+	}
+	if (!/^[a-z0-9-]+\.config\.ts$/u.test(parsed.config)) throw new Error('--config must name a config in e2e/bazel');
+	if (!/^[A-Z][A-Z0-9_]*$/u.test(parsed.chromiumEnv))
+		throw new Error('--chromium-env must name an environment variable');
+	if (!Number.isSafeInteger(parsed.deadlineMs) || parsed.deadlineMs <= 0)
+		throw new Error('--deadline-ms must be positive');
+	return parsed;
 }
 
 function resolvePath(pathname) {
@@ -222,6 +290,7 @@ function contentType(path) {
 			'.jpeg': 'image/jpeg',
 			'.webp': 'image/webp',
 			'.txt': 'text/plain; charset=utf-8',
+			'.xml': 'application/xml; charset=utf-8',
 			'.webmanifest': 'application/manifest+json; charset=utf-8',
 			'.pdf': 'application/pdf',
 			'.woff2': 'font/woff2',

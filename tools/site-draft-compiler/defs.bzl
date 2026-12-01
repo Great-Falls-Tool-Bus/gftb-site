@@ -78,6 +78,15 @@ def site_draft_compiler_targets():
         out_dir = "site-draft-compiler-js",
         root_dir = input_root,
         transpiler = "tsc",
+        # R575 (TIN-7477): TypeScript 7 from the P1 payload module, not rules_ts's
+        # registry.npmjs.org repository. Named by label string only (C9): this
+        # file never loads from //tools/ts. A custom tsc has no worker, and the
+        # inline tsconfig needs no validator run.
+        tsc = "//tools/ts:tsc",
+        tsc_worker = "//tools/ts:tsc",
+        supports_workers = 0,
+        validate = False,
+        validator = "//tools/ts:tsc",
         tsconfig = {
             "compilerOptions": {
                 "target": "ES2022",
@@ -104,7 +113,9 @@ def site_draft_compiler_targets():
             ".prettierrc",
             "MODULE.bazel",
             "package.json",
-            "pnpm-lock.yaml",
+            # R577: the lock lives in the P0 payload module; MODULE.bazel.lock
+            # pins that module (and P1) by the sha256 in their source.json.
+            "MODULE.bazel.lock",
             "scripts/lib/leak-scan-rules.json",
         ],
         root_paths = ["."],
@@ -121,10 +132,10 @@ def site_draft_compiler_targets():
     _runtime_dependencies(
         name = "site_draft_compiler_runtime_dependencies",
         srcs = [
-            ":.aspect_rules_js/node_modules/mdsvex@0.12.8_1444401686",
+            ":.aspect_rules_js/node_modules/mdsvex@0.12.8_2027803013",
             ":.aspect_rules_js/node_modules/prettier@3.9.6",
-            ":.aspect_rules_js/node_modules/prettier-plugin-svelte@4.1.1_724068210",
-            ":.aspect_rules_js/node_modules/svelte@5.57.0_2144752473",
+            ":.aspect_rules_js/node_modules/prettier-plugin-svelte@4.1.1_98694387",
+            ":.aspect_rules_js/node_modules/svelte@5.57.2_2145437728",
         ],
     )
     npm_package(
@@ -139,7 +150,7 @@ def site_draft_compiler_targets():
         # npm_link_package consumers receive this complete dependency closure.
         data = [":site_draft_compiler_runtime_dependencies"],
         package = "@gftb/site-draft-compiler",
-        version = "0.3.0",
+        version = "1.0.0",
         root_paths = ["."],
         replace_prefixes = {
             "site-draft-compiler-runtime/": "",

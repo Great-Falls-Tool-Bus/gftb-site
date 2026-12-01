@@ -70,9 +70,26 @@ whose archive is not public.
 
 ## Entrypoints and stack
 
-- Use `just <recipe>` for every operation. Do not invoke pnpm, Vite, or Bazel
+- Use `just <recipe>` for every operation. Do not invoke Vite or Bazel
   directly outside the Justfile. Enter through `nix develop` or direnv.
-- `just setup` installs dependencies and the shared git hooks.
+- No host package manager runs (R577, TIN-7477). The pnpm lock, its readPackage
+  hook and the shared patches live in the `xoxd_npm_gftb_site_lock` payload
+  module in `xoxd-ai/bazel-payloads`, and a lock change is a pull request
+  there (its `lock-update` workflow), never here. The `//:lint_suite` packages
+  come from the `xoxd_npm_gftb_site_lint` payload module through
+  `npm_payload.MODULE.bazel`, a verbatim copy of that module's file; Node
+  comes from the same repository's commit-pinned mirror. `just lint-closure`
+  proves the lint closure fetches nothing from npm or nodejs.org. The other
+  packages stay npm-fetched until the P2 payloads land after push B (R582).
+- `just setup` installs the shared git hooks and runs `//:ide_setup`, which
+  gives editors a `node_modules/` linked into the Bazel package store and
+  copies of the SvelteKit `$app` and `.svelte-kit` trees.
+- `just test-e2e` runs `//:e2e_test`: every `e2e/*.spec.ts` over the declared
+  `//:build`, with the Nix store Chromium that `//tools/chromium` resolves
+  (`tools/chromium/nix-paths.json`, refreshed by `just chromium-pin`). Its
+  Chromium revision must equal the one the locked `@playwright/test` drives.
+  A new spec must be added to `e2e/bazel/e2e.config.ts`; the repository
+  contract test fails otherwise.
 - `just build` materializes `//:scanned_build`: the adapter-static `//:build`
   output copied and leak-scanned inside one Bazel action. A scan failure
   yields no declared output, and `//:deployment_bundle` can package only that
@@ -94,6 +111,10 @@ whose archive is not public.
 - No GitHub Actions workflow runs on push or pull request (operator ruling
   2026-09-28). The pre-merge gate is a `just check` receipt from a Linux lab
   host, posted on the PR. `just ci` is a local convenience, not CI evidence.
+- Operator direction 2026-10-28 (TIN-7477): the lab-host merge gate is
+  `just gate-deploy`. It runs the same stamped suite and scanned build as
+  `just check` but leaves out the Chromium acceptance specs, ESLint, Prettier
+  and the hooks mirror. Those run in `just check`, the full local suite.
 - `just conformance` enters the registered `//:bazel_output_contract_test`.
 - `just qr-verify` cross-checks the pinned payload URL against
   `package.json`'s `homepage`, then regenerates the printed apex QR with the
@@ -105,8 +126,20 @@ whose archive is not public.
   directory, or a file whose extension is in neither `TEXT_EXTENSIONS` nor
   `SKIP_EXTENSIONS`, is a failure. Set `GFTB_LEAK_SCAN_DENY` to add
   operator-held literals; never commit them.
-- `PUBLIC_TAILNET_PROBE_URL` (the membership surface tailnet probe) is never
-  committed. A caller that exports it is the only source:
+- `PUBLIC_MEMBERSHIP_PUBLIC`, exactly `1` (O-M6, TIN-3847, default off), builds
+  the site for the public opening: it fetches the membership manifest with no
+  cookie. It reveals nothing itself. The links show to every visitor as soon as
+  the member host's edge lets everyone read the manifest, with this flag on or
+  off. Set the repository variable only after the edge readback.
+- `PUBLIC_TAILNET_PROBE_URL` (the footer button's tailnet probe) ships in the
+  public bundle; it is a name, not a secret. Operator ruling 2026-10-05
+  ("Set, gated by a footer button that opens a modal to ask for permission
+  using the skeleton v5 pattern") sets it to
+  `https://gftb-probe.taila4c78d.ts.net/v1/tailnet`: that is the Justfile's
+  default for the variable and the publish workflow's fallback when the
+  repository variable is unset. The site never probes on page load; only the
+  modal's own button does. The stamping below is unchanged, and a caller that
+  exports a different value (or an empty one) overrides the default:
   `scripts/bazel/workspace-status.sh` validates it (under `LC_ALL=C`, so
   `[a-z]` is ASCII only) as exactly `https://<node>.<tailnet>.ts.net/<path>`
   and stamps it as `STABLE_BUILD_TAILNET_PROBE_URL`; the Vite build reads it
@@ -120,21 +153,38 @@ whose archive is not public.
   `//:build` and `//:scanned_build` fail until the value is fixed or unset. A
   direct `just leak-scan` reads the caller's variable instead of a stamp and,
   when it finds a tailnet name, says the tree may have been built with a
-  different value. Do not set the variable anywhere until the lab runbook's
-  live Chrome Local Network Access check passes (operator ruling 2026-10-03,
-  "Verify live first").
+  different value. The 2026-10-03 "Verify live first" hold on setting the
+  variable is superseded by the 2026-10-05 ruling above.
 - `scripts/lib/*` is acceptance-test-only and deliberately outside `src/lib`:
   the leak ruleset carries credential-detection regexes and must never be
   reachable from a client bundle. `eslint.config.ts` forbids `src/**` from
   importing it and `src/lib/leak-scan.test.ts` asserts the same from the other
   side.
+- The frontend stack is exact-pinned (RU1/RU5): SvelteKit 3.0.1, Svelte
+  5.57.2, Vite 8.3.3, TypeScript 7.0.2, Vitest 5.0.3, Playwright 1.64.0.
+  SvelteKit 3 reads its options from `kit.config.js` through the `sveltekit()`
+  Vite plugin; never add a `svelte.config.js`. Library imports use `#lib/...`
+  with an explicit extension (`$lib` no longer exists). Type checking is
+  `svelte-check --tsgo` on TypeScript 7; `patches/README.md` in the
+  `xoxd_npm_gftb_site_lock` payload module explains the TypeScript 6 parser
+  companion and the shared patch set, which is copied from
+  `xoxd-ai/site.scaffold` and never edited here alone. rules_ts compiles with
+  `//tools/ts:tsc`, the linked TypeScript 7.0.2 package, not a rules_ts
+  download.
 - Skeleton and Skeleton Svelte are exact-pinned at `5.0.1`. Do not restore the
   Skeleton 4 compatibility shim.
 - `.github/lanes.json` is the source-only ActionPlan/v4 schema-3 plan: finite
   Bazel targets, one abstract REAPI capability demand, and one closed result
-  disposition per action. `validate` requests `test //:ci_validation_suite`;
-  `site-build` requests `build //:deployment_bundle`, which depends on
-  `//:scanned_build`, never directly on `//:build`.
+  disposition per action. Its one action, `validate`, requests
+  `test //:lint_suite` (ESLint and Prettier), per operator ruling 2026-10-29
+  (TIN-7477). `//:eslint_test` reads sources only, so no spawn in the suite
+  has an input tree above the remote worker's 2,097,152,000 byte limit. It is
+  unstamped, so a later commit that leaves the lint inputs unchanged repeats
+  the same action digests and is served from the action cache.
+  `//:ci_validation_suite` (Chromium acceptance specs, `svelte-check`) and
+  the stamped `//:deployment_bundle` stay on the lab-host `just check` and
+  `just gate-deploy` lane until they are ported; `//:deployment_bundle`
+  depends on `//:scanned_build`, never directly on `//:build`.
 - `tinyland.repo.json` is the schema-v2 consumer instance. The house schema in
   `docs/schemas/tinyland-repo-manifest.v2.schema.json` is vendored
   byte-for-byte from the signed `site.scaffold` schema at commit

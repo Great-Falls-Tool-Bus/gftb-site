@@ -1,15 +1,16 @@
 <script lang="ts">
-	import { publicLogs, formatLogDate, summaryDiffersFromTitle, HOME_LOG_COUNT } from '$lib/public-logs';
-	import { publicGoals, publicHelpAsks, memberBenefits } from '$lib/public-goals';
-	import FeaturedImage from '$lib/components/FeaturedImage.svelte';
-	import NotesAndGoals from '$lib/components/NotesAndGoals.svelte';
-	import SourceLink from '$lib/components/SourceLink.svelte';
-	import HomeIntro from '$lib/components/HomeIntro.svelte';
-	import HoursBand from '$lib/components/HoursBand.svelte';
-	import RsvpDialog from '$lib/components/RsvpDialog.svelte';
-	import ExternalLink from '$lib/components/ExternalLink.svelte';
-	import { reveal } from '$lib/motion.svelte';
-	import { INTEREST_PATH, JOIN_PATH, MEMBER_INTAKE, applyLink, signInLink } from '$lib/membership';
+	import { publicLogs, formatLogDate, summaryDiffersFromTitle, HOME_LOG_COUNT } from '#lib/public-logs.js';
+	import { publicGoals, publicHelpAsks, memberBenefits, type PublicGoal } from '#lib/public-goals.js';
+	import FeaturedImage from '#lib/components/FeaturedImage.svelte';
+	import NotesAndGoals from '#lib/components/NotesAndGoals.svelte';
+	import SourceLink from '#lib/components/SourceLink.svelte';
+	import HomeIntro from '#lib/components/HomeIntro.svelte';
+	import HoursBand from '#lib/components/HoursBand.svelte';
+	import RsvpDialog from '#lib/components/RsvpDialog.svelte';
+	import ExternalLink from '#lib/components/ExternalLink.svelte';
+	import { reveal } from '#lib/motion.svelte.js';
+	import GatedSlot from '#lib/components/GatedSlot.svelte';
+	import { INTEREST_PATH, MEMBER_INTAKE } from '#lib/membership.js';
 
 	// Scroll-reveal (D04): each below-hero section arms with a per-item
 	// 70ms stagger. The hidden start state only exists under
@@ -28,8 +29,6 @@
 
 	// The public join path (src/lib/membership.ts): Apply follows the one
 	// intake switch, and Sign in always points at the member app.
-	const apply = applyLink();
-	const signIn = signInLink();
 
 	// Notes & Goals, help asks, and member benefits render from
 	// src/content/goals/*.md through the drift-checked manifest
@@ -116,12 +115,17 @@
 				</li>
 				<li>Try out a new winter sport this season by joining the Great Falls Tool Bus</li>
 			</ul>
-			<!-- Row 3 (spec §3 :87): the one primary interest/help CTA, pointing
-			     at the contact page (B1.4: the form lives on its own page).
+			<!-- Row 3 (spec §3 :87): the join path leads, the contact page
+			     follows (operator approval 2026-11-14). Join is a plain link in the
+			     served HTML (operator ruling 2026-11-14, narrowing the 2026-10-04
+			     gated-surface ruling for /join only), so it is there without
+			     JavaScript and nothing shifts when the manifest arrives. The
+			     data-public-join mark is what the gated-join-link leak-scan rule
+			     lets through, in the header and here only.
 			     TODO(jess): CTA wording (interim label salvaged from PR-5). -->
 			<div class="button-row">
-				<a class="button" href="/contact">Help build the bus</a>
-				<a class="button button--secondary" href="/log">Read the log</a>
+				<a class="button" data-public-join="hero" href="/join/">Join</a>
+				<a class="button button--secondary" href="/contact">Help build the bus</a>
 			</div>
 		</div>
 
@@ -173,7 +177,7 @@
 			     before any bytes arrive, so lazy-loading cannot shift layout; a goal's
 			     own image_aspect overrides the default crop inline. -->
 			<NotesAndGoals goals={publicGoals} labelledby="goals-title">
-				{#snippet media(goal)}
+				{#snippet media(goal: PublicGoal)}
 					{#if goal.metadata.image}
 						<figure class="goal-media">
 							<img
@@ -196,13 +200,20 @@
 				{#if memberBenefits.length > 0}
 					<div class="goal-aside" id="benefits">
 						<h3>What members get</h3>
-						<p class="muted">Member accounts are not live yet. Membership is being built to include:</p>
+						<!-- What is live today and what is still coming, in the benefit
+						     rows themselves (src/content/goals/8x-benefit-*.md). A row
+						     that is not live says so in its own words. -->
+						<p class="muted">
+							{MEMBER_INTAKE === 'open'
+								? 'Applications are open. Members get:'
+								: 'Applications are not open yet. Members get:'}
+						</p>
 						<ul class="plain-list">
 							{#each memberBenefits as benefit (benefit.slug)}
 								<li>{benefit.text ? `${benefit.metadata.title} ${benefit.text}` : benefit.metadata.title}</li>
 							{/each}
 						</ul>
-						<p class="membership-surface"><a href={JOIN_PATH}>How membership works</a></p>
+						<GatedSlot slot="how-membership" tag="p" />
 					</div>
 				{/if}
 				{#if publicHelpAsks.length > 0}
@@ -248,9 +259,9 @@
 				     is optional, separate, and may be $0. The opening line is still
 				     Katherine T.'s. src/lib/membership-copy.ts holds the invariant
 				     both test suites apply to this copy. The links and buttons into
-				     /join and the member app carry .membership-surface and stay hidden
-				     until the membership surface flag is on (operator rulings
-				     2026-10-03, src/lib/flags/membership-surface.ts); the prose
+				     /join and the member app are not in this markup at all: they come
+				     from the gated manifest (operator interview 2026-10-04,
+				     src/lib/gated/manifest.ts) and mount only for a member; the prose
 				     itself is public. -->
 				<dt id="faq-membership">This sounds awesome! How do I become a member?</dt>
 				<dd>
@@ -258,7 +269,7 @@
 						I'm glad you asked, we're always looking for more people to join the club! Members are adults 18 and older.
 						To join, you apply, take an in-person tour of the bus with a keyholder, and a keyholder approves your
 						application.
-						<span class="membership-surface"><a href={JOIN_PATH}>How membership works</a>.</span>
+						<GatedSlot slot="how-membership" tag="span" after="." />
 					</p>
 					{#if MEMBER_INTAKE === 'closed'}
 						<p>
@@ -266,14 +277,7 @@
 							you know when they open.
 						</p>
 					{/if}
-					<div class="join-actions membership-surface">
-						{#if apply.external}
-							<ExternalLink href={apply.href} class="button">{apply.label}</ExternalLink>
-						{:else}
-							<a class="button" href={apply.href}>{apply.label}</a>
-						{/if}
-						<ExternalLink href={signIn.href} class="join-actions__sign-in">{signIn.label}</ExternalLink>
-					</div>
+					<GatedSlot slot="faq-actions" tag="div" class="join-actions" />
 				</dd>
 				<dt id="faq-contributions">Do I need to contribute money or tools to join?</dt>
 				<dd>

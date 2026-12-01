@@ -2,7 +2,7 @@
 
 module(
     name = "gftb_site",
-    version = "0.3.0",
+    version = "1.0.0",
     compatibility_level = 1,
 )
 
@@ -17,16 +17,39 @@ bazel_dep(name = "rules_multitool", version = "1.11.1")
 bazel_dep(name = "rules_python", version = "1.0.0")
 bazel_dep(name = "rules_nodejs", version = "6.7.3")
 bazel_dep(name = "aspect_rules_js", version = "2.9.1")
-bazel_dep(name = "aspect_rules_ts", version = "3.8.4")
+bazel_dep(name = "aspect_rules_ts", version = "3.10.1")
 
 # First-party Vite plugin, graph-linked in BUILD.bazel rather than through npm.
-bazel_dep(name = "tummycrypt_vite_plugin_a11y", version = "0.2.4")
+# 1.0.0 (RU1/RU9): exact peers svelte 5.57.2 and vite 8.3.3 plus magic-string,
+# all supplied by this app's own lock; the module links no packages itself.
+bazel_dep(name = "tummycrypt_vite_plugin_a11y", version = "1.0.0")
 
 # First-party brand-blob background (TinyVectors), graph-linked in BUILD.bazel
 # rather than through npm. 0.3.7 is the idle-drift floor: the first release
 # whose physics loop cruises the blobs on every idle desktop by default
-# (src/lib/brand-vectors-motion-contract.test.ts pins it).
-bazel_dep(name = "tummycrypt_tinyvectors", version = "0.3.7")
+# (src/lib/brand-vectors-motion-contract.test.ts pins it). 1.0.0 is the RU1
+# re-cut of 0.3.7 (same API and physics, exact svelte 5.57.2 peer).
+bazel_dep(name = "tummycrypt_tinyvectors", version = "1.0.0")
+
+# Both first-party modules resolve inside this module graph (R574, TIN-7477).
+# Bazel's default registry, bcr.bazel.build, serves every other module, so any
+# invocation finds the whole graph from MODULE.bazel and MODULE.bazel.lock
+# alone: no --registry flag, and nothing read from an rc file. That includes
+# the GloriousFlywheel source preparation, which runs Bazel with
+# --ignore_all_rc_files. Each override names an immutable commit of
+# xoxd-ai/bazel-registry (the canonical home of the former
+# tinyland-inc/bazel-registry), so module metadata cannot change under the
+# lock. Bump all four registry SHAs below together, deliberately, then run
+# `just module-lock`.
+single_version_override(
+    module_name = "tummycrypt_tinyvectors",
+    registry = "https://raw.githubusercontent.com/xoxd-ai/bazel-registry/2509c9079e0c17673e95af08c6e742e653bd4675",
+)
+
+single_version_override(
+    module_name = "tummycrypt_vite_plugin_a11y",
+    registry = "https://raw.githubusercontent.com/xoxd-ai/bazel-registry/2509c9079e0c17673e95af08c6e742e653bd4675",
+)
 
 python = use_extension("@rules_python//python/extensions:python.bzl", "python")
 python.toolchain(
@@ -36,18 +59,72 @@ python.toolchain(
 )
 
 node = use_extension("@rules_nodejs//nodejs:extensions.bzl", "node")
-node.toolchain(node_version = "22.13.1")
+# Node 22.22.0: SvelteKit 3 requires Node >= 22.17 (engines in package.json);
+# 22.22.0 is the newest 22.x that rules_nodejs 6.7.3 knows.
+#
+# R576/R581 (TIN-7477): Node comes from one admitted origin only, the
+# xoxd-ai/bazel-payloads mirror served raw at a 40-hex commit. The sha256 of
+# each archive is rules_nodejs' own table entry, so the mirror changes the
+# URL and never the bytes. It must stay the only entry: the GFTB cell checks
+# every URL in the list before it tries any, so a nodejs.org fallback would
+# fail the whole download there.
+#
+# The commit is the xoxd-ai/bazel-payloads#6 merge commit, the publish that
+# carries P0, P1 and both Node archives. The one-payload-commit contract test
+# requires it to equal the commit in the P0 and P1 source.json URLs.
+node.toolchain(
+    node_urls = ["https://raw.githubusercontent.com/xoxd-ai/bazel-payloads/780632c4c7bf1cb1475c1dd7a59b079e1e7d44d3/node/v{version}/{filename}"],
+    node_version = "22.22.0",
+)
 
-pnpm = use_extension("@aspect_rules_js//npm:extensions.bzl", "pnpm")
-pnpm.pnpm(name = "pnpm", pnpm_version = "10.13.1")
-use_repo(pnpm, "pnpm")
+# R575/R577 (TIN-7477): the pnpm lock and its inputs live in the P0 payload
+# module, and the 160 packages of the //:lint_suite closure come from the P1
+# payload module. Both are sha256-pinned module archives in
+# xoxd-ai/bazel-payloads, resolved through xoxd-ai/bazel-registry like the two
+# tummycrypt modules, so npm is read once, at publish time, and never by a
+# build. Bump them only together with a new payload commit, then run
+# `just module-lock`.
+bazel_dep(name = "xoxd_npm_gftb_site_lock", version = "1.0.0")
+bazel_dep(name = "xoxd_npm_gftb_site_lint", version = "1.0.0")
+
+# The registry commit is the xoxd-ai/bazel-registry#212 merge commit, which
+# adds xoxd_npm_gftb_site_{lock,lint} 1.0.0. All four overrides name it, and
+# `just module-lock` records it.
+single_version_override(
+    module_name = "xoxd_npm_gftb_site_lock",
+    registry = "https://raw.githubusercontent.com/xoxd-ai/bazel-registry/2509c9079e0c17673e95af08c6e742e653bd4675",
+)
+
+# The patch adds one exports_files line to P1's generated BUILD.bazel, so the
+# contract test can name MANIFEST.json and npm_payload.MODULE.bazel (R619).
+# Payload bytes and registry pins stay as they are. The export moves into the
+# next payload cut: the packer emits the line there, and this patch goes away.
+single_version_override(
+    module_name = "xoxd_npm_gftb_site_lint",
+    patch_strip = 1,
+    patches = ["//tools/bazel:xoxd_npm_gftb_site_lint-exports.patch"],
+    registry = "https://raw.githubusercontent.com/xoxd-ai/bazel-registry/2509c9079e0c17673e95af08c6e742e653bd4675",
+)
 
 npm = use_extension("@aspect_rules_js//npm:extensions.bzl", "npm")
 npm.npm_translate_lock(
     name = "npm",
-    npmrc = "//:.npmrc",
-    pnpm_lock = "//:pnpm-lock.yaml",
-    data = ["//:package.json", "//:pnpm-workspace.yaml"],
+    pnpm_lock = "@xoxd_npm_gftb_site_lock//:pnpm-lock.yaml",
+    # The lock module is not the root package, so the importer "." of its
+    # lock is linked into this repository's root package.
+    root_package = "",
+    link_workspace = "@",
+    # RU13: npm_translate_lock applies the pnpm `patchedDependencies` recorded
+    # in pnpm-lock.yaml; the readPackage hook and every patch file must be
+    # declared inputs (patches/README.md in the lock module).
+    data = [
+        "@xoxd_npm_gftb_site_lock//:.pnpmfile.cjs",
+        "@xoxd_npm_gftb_site_lock//:package.json",
+        "@xoxd_npm_gftb_site_lock//:patches/@sveltejs__kit@3.0.1.patch",
+        "@xoxd_npm_gftb_site_lock//:patches/devalue@5.9.4.patch",
+        "@xoxd_npm_gftb_site_lock//:patches/svelte-check@4.7.6.patch",
+        "@xoxd_npm_gftb_site_lock//:pnpm-workspace.yaml",
+    ],
     # Browser packages must never fetch browser binaries at npm lifecycle time
     # (GloriousFlywheel browser-rbe-candidate-guide, lifecycle download
     # policy): //:browser_smoke_test launches the pre-provisioned worker
@@ -56,6 +133,12 @@ npm.npm_translate_lock(
         "playwright": {"PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD": "1"},
     },
 )
+
+# The 160 npm_replace_package tags of the P1 module, a verbatim copy of
+# @xoxd_npm_gftb_site_lint//:npm_payload.MODULE.bazel (a contract test
+# compares the two). Every replaced package links from P1, so no npm
+# sources repository exists for the lint closure.
+include("//:npm_payload.MODULE.bazel")
 use_repo(npm, "npm")
 
 # Hermetic source validators for the v4 validate ActionPlan (TIN-4251), ported
@@ -68,12 +151,18 @@ use_repo(multitool, "multitool")
 
 register_toolchains("@multitool//toolchains:all")
 
-rules_ts_ext = use_extension("@aspect_rules_ts//ts:extensions.bzl", "ext")
-rules_ts_ext.deps(
-    ts_version = "6.0.3",
-    ts_integrity = "sha512-y2TvuxSZPDyQakkFRPZHKFm+KKVqIisdg9/CZwm9ftvKXLP8NRWj38/ODjNbr43SsoXqNuAisEf1GdCxqWcdBw==",
+# Browser e2e (R583, TIN-7477): a Chromium from the Nix store, chosen through
+# toolchain resolution. The toolchain() targets live in //tools/chromium, so
+# resolving any other toolchain never fetches @chromium_nix; only a target
+# that resolves the Chromium toolchain (//:e2e_test) does.
+chromium_nix = use_repo_rule("//tools/chromium:repo.bzl", "chromium_nix")
+
+chromium_nix(
+    name = "chromium_nix",
+    paths = "//tools/chromium:nix-paths.json",
 )
-use_repo(rules_ts_ext, "npm_typescript")
+
+register_toolchains("//tools/chromium:all")
 
 # The club's agreements, compiled in the private meta repository by its
 # tectonic pipeline and published as releases in the public meta-public

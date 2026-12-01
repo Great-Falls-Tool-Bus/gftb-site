@@ -4,24 +4,39 @@ set shell := ["bash", "-euo", "pipefail", "-c"]
 
 root := justfile_directory()
 
+# The tailnet probe the footer button asks (operator ruling 2026-10-05). The
+# URL is not a secret: it ships in the public bundle and the leak scan allows
+# exactly this host (scripts/bazel/workspace-status.sh stamps it). A caller may
+# override it, or set it empty for a build that carries no tailnet name.
+export PUBLIC_TAILNET_PROBE_URL := env_var_or_default("PUBLIC_TAILNET_PROBE_URL", "https://gftb-probe.taila4c78d.ts.net/v1/tailnet")
+
+# C8 (TIN-7477): aspect_tools_telemetry otherwise runs a host curl to
+# telemetry.aspect.build from every lane that evaluates the rules_js graph.
+export ASPECT_TOOLS_TELEMETRY := "off"
+
 _default:
     @just --list --unsorted
 
-# Install the git hooks, then the locked dependencies.
+# Install the git hooks, then give editors a node_modules/ and the SvelteKit
+# types (R577, R583, TIN-7477). No host package manager runs: //:ide_setup
+# links node_modules/ into the Bazel-built package store and copies $app and
+# .svelte-kit from //:sveltekit_types. The lock itself changes only in
+# xoxd-ai/bazel-payloads (its lock-update workflow), never here.
 setup: hooks-install
-    cd {{ root }} && pnpm install --frozen-lockfile
-
-deps-lock:
-    cd {{ root }} && pnpm install --lockfile-only
+    cd {{ root }} && bazelisk run //:ide_setup
 
 # Regenerate the Bazel module graph, including every declared extension.
 # Run from a clean checkout in the locked Nix shell; review MODULE.bazel.lock.
+# One-shot tooling call: --batch leaves no resident server behind (R472).
 module-lock:
-    cd {{ root }} && USE_BAZEL_VERSION="$(cat .bazelversion)" BAZELISK_SKIP_WRAPPER=1 bazelisk --nosystem_rc --nohome_rc mod deps --lockfile_mode=update
+    cd {{ root }} && USE_BAZEL_VERSION="$(cat .bazelversion)" BAZELISK_SKIP_WRAPPER=1 bazelisk --nosystem_rc --nohome_rc --batch mod deps --lockfile_mode=update
 
 flake-lock:
     cd {{ root }} && nix flake lock
 
+# Interactive dev server: a local Bazel server by design, not a check.
+# The server exits after the idle limit (120 s from .bazelrc unless a home rc
+# or the command line sets another); `bazelisk shutdown` ends it now.
 dev:
     cd {{ root }} && bazelisk run //:dev
 
@@ -44,11 +59,6 @@ build:
 preview port="4173": build
     cd {{ root }} && python3 scripts/bazel_output.py preview --port {{ port }}
 
-# Release the build JVM before Chromium starts inside the bounded ARC runner.
-preview-e2e port="4173": build
-    cd {{ root }} && bazelisk shutdown
-    cd {{ root }} && python3 scripts/bazel_output.py preview --port {{ port }}
-
 preview-only port="4173":
     cd {{ root }} && python3 scripts/bazel_output.py preview --port {{ port }}
 
@@ -58,7 +68,10 @@ clean:
 typecheck:
     cd {{ root }} && bazelisk test //:svelte_check_test
 
+# svelte_check_bin runs in BUILD_WORKSPACE_DIRECTORY under --watch, so it
+# watches the checkout, not the runfiles.
 typecheck-watch:
+    cd {{ root }} && bazelisk run //:ide_setup
     cd {{ root }} && bazelisk run //:svelte_check_bin -- --watch
 
 lint:
@@ -66,7 +79,7 @@ lint:
 
 [positional-arguments]
 format *paths=".": format-nix
-    cd {{ root }} && pnpm exec prettier --write -- "$@"
+    cd {{ root }} && bazelisk run //:prettier_write -- "$@"
 
 format-nix:
     cd {{ root }} && nixfmt flake.nix
@@ -84,46 +97,27 @@ test-coverage:
     cd {{ root }} && bazelisk build //:unit_test_coverage
     cd {{ root }} && python3 scripts/bazel_output.py materialize --source bazel-bin/coverage --destination coverage --required-path index.html
 
+# All 27 e2e specs (R583, TIN-7477) against the declared //:build, with the
+# Chromium that tools/chromium resolves from the Nix store
+# (tools/chromium/nix-paths.json, refreshed by `just chromium-pin`). No CDN
+# browser, no patchelf, no preview server.
 test-e2e:
-    cd {{ root }} && if command -v nix >/dev/null 2>&1; then \
-      nix develop .#playwright --command just _playwright-run; \
-    else \
-      just _playwright-run; \
-    fi
+    cd {{ root }} && BUILD_COMMIT_SHA="${BUILD_COMMIT_SHA:-$(git rev-parse HEAD)}" bazelisk test //:e2e_test
 
-playwright-ensure:
-    cd {{ root }} && pnpm exec playwright install chromium
-    cd {{ root }} && if [[ "$(uname -s)" == "Linux" ]]; then \
-      command -v auto-patchelf >/dev/null; \
-      test -x "${PLAYWRIGHT_NIX_PATCHELF:?Playwright Nix patchelf contract is required}"; \
-      chromium_executable="$(node -e 'const { chromium } = require("@playwright/test"); process.stdout.write(chromium.executablePath())')"; \
-      chromium_dir="$(dirname "$(dirname "$chromium_executable")")"; \
-      cache_root="$(dirname "$chromium_dir")"; \
-      revision="${chromium_dir##*-}"; \
-      headless_dir="${cache_root}/chromium_headless_shell-${revision}"; \
-      test -d "$headless_dir"; \
-      IFS=: read -r -a playwright_libraries <<<"${PLAYWRIGHT_NIX_LIBRARY_PATH:?Playwright Nix library contract is required}"; \
-      PATH="$(dirname "$PLAYWRIGHT_NIX_PATCHELF"):$PATH" auto-patchelf --preserve-origin --paths "$headless_dir" --libs "${playwright_libraries[@]}"; \
-      mapfile -d '' -t headless_executables < <(find "$headless_dir" -type f \( -name chrome-headless-shell -o -name headless_shell \) -perm -0100 -print0); \
-      test "${#headless_executables[@]}" -eq 1; \
-      patched_interpreter="$("$PLAYWRIGHT_NIX_PATCHELF" --print-interpreter "${headless_executables[0]}")"; \
-      test "$patched_interpreter" = "${PLAYWRIGHT_NIX_DYNAMIC_LINKER:?Playwright Nix loader contract is required}"; \
-      browser_version="$(env -u LD_LIBRARY_PATH "${headless_executables[0]}" --version)"; \
-      test -n "$browser_version"; \
-      printf 'Playwright browser ABI contract: %s via %s\n' "$browser_version" "$patched_interpreter"; \
-    fi
+# Refresh tools/chromium/nix-paths.json from the flake's e2e-chromium output
+# and realise it for this host. The Chromium revision must equal the one the
+# locked @playwright/test drives; tools/chromium/pin.py refuses otherwise.
+chromium-pin:
+    cd {{ root }} && python3 tools/chromium/pin.py --write
 
-_playwright-run: playwright-ensure
-    cd {{ root }} && just _playwright-test
-
-_playwright-test:
-    cd {{ root }} && if [[ "$(uname -s)" == "Linux" ]]; then \
-      test -r "${FONTCONFIG_FILE:?Playwright Linux requires the Nix font contract}"; \
-      family="$(fc-match --format='%{family}' sans-serif)"; \
-      grep -qi 'DejaVu' <<<"$family"; \
-      printf 'Playwright font contract: %s via %s\n' "$family" "$FONTCONFIG_FILE"; \
-    fi
-    cd {{ root }} && env -u LD_LIBRARY_PATH pnpm exec playwright test
+# R575 closure test (TIN-7477, contract test 2): vendor //:lint_suite into a
+# fresh directory with a fresh repository cache and fail unless (a) no npm
+# sources repository exists beside the __links repositories, (b) no fetch
+# event names registry.npmjs.org or nodejs.org, (c) every lint-closure entry
+# of the P0 lock has a replacement tag, and (d) no chromium_nix repository was
+# fetched (critique N1).
+lint-closure:
+    cd {{ root }} && python3 scripts/bazel/lint_closure.py
 
 secrets-scan-dir:
     cd {{ root }} && gitleaks dir --config .gitleaks.toml --redact --verbose .
@@ -144,7 +138,7 @@ endpoint-check:
 # scripts/lib/leak-scan-rules.json (source-map-or-dev-artifact) and
 # test_public_agent_artifacts_are_absent in scripts/test-bazel-cutover-contracts.py.
 source-map-build:
-    cd {{ root }} && node scripts/build-source-map.mjs
+    cd {{ root }} && bazelisk run //:source_map_write
 
 source-map-check:
     cd {{ root }} && bazelisk test //:source_map_drift_test
@@ -156,7 +150,7 @@ source-map-check:
 # so an unpublished draft has no path into the client bundle. Mirrors
 # source-map-build/-check exactly.
 log-manifest-build:
-    cd {{ root }} && node scripts/build-log-manifest.mjs
+    cd {{ root }} && bazelisk run //:log_manifest_write
 
 log-manifest-check:
     cd {{ root }} && bazelisk test //:log_manifest_drift_test
@@ -165,7 +159,7 @@ log-manifest-check:
 # PUBLISHED entries only: the log-manifest pattern for the home page's
 # near-term goals, help asks, and member benefits (operator ruling 2026-08-31).
 goals-manifest-build:
-    cd {{ root }} && node scripts/build-goals-manifest.mjs
+    cd {{ root }} && bazelisk run //:goals_manifest_write
 
 goals-manifest-check:
     cd {{ root }} && bazelisk test //:goals_manifest_drift_test
@@ -174,7 +168,7 @@ goals-manifest-check:
 # PUBLISHED entries only and clock-free: the goals-manifest pattern for the
 # staffed work sessions on the bus (operator interview 2026-10-02).
 hours-manifest-build:
-    cd {{ root }} && node scripts/build-hours-manifest.mjs
+    cd {{ root }} && bazelisk run //:hours_manifest_write
 
 hours-manifest-check:
     cd {{ root }} && bazelisk test //:hours_manifest_drift_test
@@ -184,7 +178,7 @@ conformance:
 
 # Git hooks (fork-first contribution; see CONTRIBUTING.md).
 # The hook files, byte-identical to the organization .github mirror.
-hook_files := "_lib.sh pre-commit commit-msg pre-push test.sh"
+hook_files := "_lib.sh pre-commit commit-msg pre-push test.sh tooling-paths.txt"
 hooks_mirror := "https://raw.githubusercontent.com/Great-Falls-Tool-Bus/.github/main/githooks"
 
 # Use .githooks for this clone, push to the fork by default, and disable pushes to upstream.
@@ -305,8 +299,8 @@ qr-verify:
 # runner over scripts/lib/leak-scan.mjs — the same module src/lib/leak-scan.test.ts
 # exercises, so the gate and its tests are one implementation, not two.
 #
-# Local artifact validation. The v4 build action requests //:deployment_bundle,
-# which can package only //:scanned_build, through the compiled client.
+# Local artifact validation. //:deployment_bundle, which can package only
+# //:scanned_build, stays on the lab-host gate (TIN-7477).
 #
 # Fails closed in three ways: a missing/empty directory is not a pass (exit 2), a
 # file whose extension the scanner has no verdict for is not a pass (exit 2), and
@@ -327,11 +321,12 @@ leak-scan-stamped:
     cd {{ root }} && grep -q "deadbee" bazel-bin/scanned-build/index.html
 
 leak-scan build_dir="build":
-    cd {{ root }} && node scripts/check-build-output.mjs {{ build_dir }}
+    cd {{ root }} && bazelisk run //:leak_scan_build_bin -- "$(realpath -- '{{ build_dir }}')"
 
-# Local entrypoint for the exact cacheable suite selected by the protected v4
-# `validate` action. //:deployment_bundle independently enforces the scanned
-# artifact boundary selected by `site-build`.
+# Local entrypoint for the full cacheable suite. The v4 `validate` action
+# selects only //:lint_suite (TIN-7477); this suite stays a lab-host gate until
+# it is ported. //:deployment_bundle independently enforces the scanned
+# artifact boundary.
 #
 # The suite is the merge gate, so it stamps the checked-out commit:
 # //:browser_smoke_test asserts the footer provenance that only a stamped
@@ -343,6 +338,19 @@ check: hooks-check
     # stamped like the suite above and the publish lane, so a stamped-only finding fails here.
     cd {{ root }} && BUILD_COMMIT_SHA="${BUILD_COMMIT_SHA:-$(git rev-parse HEAD)}" bazelisk build //:scanned_build
     @echo "All checks passed."
+
+# The merge gate (TIN-7477, operator direction 2026-10-28: CI runs only what
+# proves a deploy is safe). The same stamped suite and scanned build as
+# `check`, without the Chromium acceptance specs (tag browser-acceptance) and
+# the hooks mirror. ESLint and Prettier (tag lint) run here too, by operator
+# ruling TIN-8092 (2026-11-09), because the GF validate lane runs //:lint_suite
+# and a format drift otherwise surfaced only at the GF proof. `check` stays the
+# full local suite. A test added to //:ci_validation_suite runs here unless it
+# carries the browser-acceptance tag.
+gate-deploy:
+    cd {{ root }} && BUILD_COMMIT_SHA="${BUILD_COMMIT_SHA:-$(git rev-parse HEAD)}" bazelisk test //:ci_validation_suite --test_tag_filters=-browser-acceptance
+    cd {{ root }} && BUILD_COMMIT_SHA="${BUILD_COMMIT_SHA:-$(git rev-parse HEAD)}" bazelisk build //:scanned_build
+    @echo "Deploy gate passed."
 
 # Local convenience aggregate. The v4 dispatcher does not invoke it.
 ci: check test-e2e
@@ -376,9 +384,11 @@ container-image-publish: build container-image-context
     nix run --impure .#image.copyToRegistry -- --dest-creds "${GHCR_USER}:${GHCR_TOKEN}"
     echo "published ${IMAGE_REF}:sha-${BUILD_COMMIT_SHA} (resolve and consume by digest)"
 
+# Generate the SvelteKit types for editors and watch mode: //:ide_setup copies
+# node_modules/$app (the parent tsconfig that tsconfig.json extends, and
+# `$app/types`) and .svelte-kit from //:sveltekit_types.
 sync:
-    cd {{ root }} && bazelisk build //:sveltekit_types
-    cd {{ root }} && python3 scripts/bazel_output.py materialize --source bazel-bin/.svelte-kit --destination .svelte-kit --required-path tsconfig.json
+    cd {{ root }} && bazelisk run //:ide_setup
 
 analyze:
     cd {{ root }} && bazelisk build //:analyze
