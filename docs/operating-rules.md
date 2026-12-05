@@ -1,7 +1,7 @@
 # Operating rules
 
 These rules bind every change to this repository, whoever makes it. How to
-contribute (fork, signed commits, hooks, gate receipt) is in
+contribute (issue, fork, signed commits, hooks, `Linear:` line) is in
 [CONTRIBUTING.md](../CONTRIBUTING.md).
 
 ## Role and authority
