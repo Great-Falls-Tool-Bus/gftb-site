@@ -4,7 +4,7 @@ import { expect, test } from './support/fixtures';
 import { primaryNavItems } from '../src/lib/nav-items';
 import { MANIFEST_URL } from '../src/lib/gated/manifest';
 import { HOME_LOG_COUNT, publicLogs } from '../src/lib/public-logs';
-import { TOOLS_SECTION, TOOLS_SHOP } from '../src/lib/tools-copy';
+import { TOOLS_SECTION, TOOLS_SHOP, TOOLS_USES } from '../src/lib/tools-copy';
 import { CARDS_URL } from '../src/lib/tools/cards';
 import { CHALLENGE_URL, CONTACT_URL, FORM_ORIGIN, installExternalGuard, stubChallenge } from './support/network';
 import { forceTierMax } from './support/wiper-tier';
@@ -60,11 +60,17 @@ test.describe('JavaScript disabled', () => {
 		await expect(page.locator('#faq').getByText(/Thursdays, 3 to 4 PM ET/u)).toHaveCount(1);
 		await expect(page.getByRole('heading', { name: 'Notes & Goals' })).toBeVisible();
 		// The Tools carousel sits directly under the hero (operator direction of
-		// December 12, 2026). With scripts off it is the heading, the search form
-		// and one link to the members Tools pages: no card and no empty row.
+		// December 12, 2026). With scripts off it is the heading, the links by
+		// use, the search form and one link to the members Tools pages: no card
+		// and no empty row.
 		await expect(page.getByRole('heading', { name: TOOLS_SECTION.heading, level: 2 })).toBeVisible();
 		await expect(page.locator('.page-shell > #tools:first-child + #goals + #faq')).toHaveCount(1);
-		await expect(page.locator('#tools').getByRole('link')).toHaveCount(1);
+		await expect(page.locator('#tools').getByRole('link')).toHaveCount(1 + TOOLS_USES.length);
+		for (const use of TOOLS_USES)
+			await expect(page.locator('#tools').getByRole('link', { name: use.label })).toHaveAttribute(
+				'href',
+				`${TOOLS_URL}?use=${use.key}`,
+			);
 		await expect(page.locator('#tools').getByRole('link', { name: TOOLS_SECTION.linkLabel })).toHaveAttribute(
 			'href',
 			TOOLS_URL,
@@ -216,10 +222,17 @@ test.describe('JavaScript disabled', () => {
 				'contribution /contribution',
 				'mailbox /membership',
 			]);
+			// The carousel's links by use: marked anchors to the members Tools page at one use.
+			const useAnchors = [
+				...html.matchAll(
+					/<a\b[^>]*\sdata-public-member="tools"[^>]*\shref="https:\/\/members\.greatfallstoolbus\.org\/tools\?use=([a-z]+)"/gu,
+				),
+			].map((m) => m[1]);
+			expect(useAnchors, path).toEqual(path === '/contact' ? [] : TOOLS_USES.map((use) => use.key));
 			// The one members address that is not an anchor is the carousel's search form.
 			const searchForms = html.match(/<form\b[^>]*\saction="https:\/\/members\.greatfallstoolbus\.org\/tools"/gu) ?? [];
 			expect(searchForms.length, path).toBe(path === '/contact' ? 0 : 1);
-			expect(memberUrls.length, path).toBe(memberAnchors.length + searchForms.length);
+			expect(memberUrls.length, path).toBe(memberAnchors.length + useAnchors.length + searchForms.length);
 			const joinAnchors = html.match(/<a\b[^>]*\shref=["']?(?:https:\/\/greatfallstoolbus\.org)?\/join[^>]*>/gu) ?? [];
 			expect(joinAnchors.length, path).toBe(path === '/' ? 3 : 2);
 			for (const anchor of joinAnchors) expect(anchor, path).toMatch(/\sdata-public-join="(?:header|hero|footer)"/u);
@@ -245,7 +258,7 @@ test.describe('JavaScript disabled', () => {
 			'https://members.greatfallstoolbus.org/apply',
 		);
 		// The same carousel closes the page, again as a heading, a search form and one link.
-		await expect(page.locator('.page-shell > #tools').getByRole('link')).toHaveCount(1);
+		await expect(page.locator('.page-shell > #tools').getByRole('link')).toHaveCount(1 + TOOLS_USES.length);
 	});
 
 	test('the contact form degrades to a plain POST plus an email fallback', async ({ page }) => {

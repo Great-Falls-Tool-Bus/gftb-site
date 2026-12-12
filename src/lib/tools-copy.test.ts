@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { membershipCopyViolations, sentences } from './membership-copy';
-import { TOOLS_LINK_LABEL, TOOLS_SECTION, TOOLS_SHOP } from './tools-copy';
+import { TOOLS_LINK_LABEL, TOOLS_SECTION, TOOLS_SHOP, TOOLS_USES } from './tools-copy';
 
 const ROOT = path.resolve(import.meta.dirname, '..', '..');
 const read = (relative: string) => readFileSync(path.join(ROOT, relative), 'utf8');
@@ -13,6 +13,7 @@ const allCopy = [
 	...TOOLS_SECTION.paragraphs,
 	TOOLS_SECTION.linkLabel,
 	...Object.values(TOOLS_SHOP),
+	...TOOLS_USES.map((use) => use.label),
 ];
 
 // The Tools shop front (TIN-3814): the links into the members Tools pages and
@@ -76,6 +77,16 @@ describe('tools copy', () => {
 		// The search box is a plain GET form to the members Tools page.
 		expect(carousel).toContain('role="search" method="GET" action="https://members.greatfallstoolbus.org/tools"');
 		expect(carousel).toContain('name="q"');
+		// Links by use are plain links in the served HTML, to the members Tools page at that use.
+		expect(carousel).toContain(
+			'<li><a data-public-member="tools" href="{TOOLS_URL}?use={use.key}">{use.label}</a></li>',
+		);
+		for (const use of TOOLS_USES) expect(use.key).toMatch(/^[a-z]+$/u);
+		// A tool with no photo is its name on a block, with a drawn mark. No "No photo yet" tile.
+		expect(carousel).toContain('class:tools-shop__card--named={!card.photo}');
+		expect(carousel).not.toMatch(/no-photo|noPhoto/u);
+		// A tile names its status only when the tool cannot go out today.
+		expect(carousel).toContain("{#if card.status !== '' && card.status !== 'available'}");
 		// Nothing moves by itself: no timer and no animation frame loop.
 		expect(carousel).not.toMatch(/setInterval|setTimeout|requestAnimationFrame|autoplay/u);
 	});

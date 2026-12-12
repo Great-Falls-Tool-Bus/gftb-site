@@ -85,9 +85,12 @@ only from marked anchors.
   from the members app (`src/lib/tools/cards.ts`). The served HTML and this
   repository still hold no tool data.
 - A card shows only what the public members Tools page shows a signed-out
-  visitor: public name, category, the status line and the photo, or the "No
-  photo yet" tile. Never a Tool ID, an owner, donor, borrower or recorder, a
-  home address, a place line, a late mark, a price or a money word.
+  visitor: public name, its use, the status line and the photo. A tool with no
+  photo is its own name on a block in the colour of its use (TIN-9181). Never
+  a Tool ID, an owner, donor, borrower or recorder, a home address, a place
+  line, a late mark, a price or a money word.
+- Under the heading, plain links by use open the members Tools page at that
+  use (`?use=<key>`). They are in the served HTML and carry no tool data.
 - The `gated-member-app-url` leak-scan rule passes the public members Tools
   pages, `/tools` and every address under it, and the application form
   `/apply`, in markup and in script. It still refuses every other members

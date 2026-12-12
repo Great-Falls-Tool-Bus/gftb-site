@@ -3,7 +3,7 @@ import { expect, test } from './support/fixtures';
 import { MEMBER_INTAKE } from '../src/lib/membership';
 import { membershipCopyViolations } from '../src/lib/membership-copy';
 import { MANIFEST_URL } from '../src/lib/gated/manifest';
-import { TOOLS_SECTION, TOOLS_SHOP } from '../src/lib/tools-copy';
+import { TOOLS_SECTION, TOOLS_SHOP, TOOLS_USES } from '../src/lib/tools-copy';
 import {
 	MEMBER_MANIFEST,
 	OPEN_MEMBER_MANIFEST,
@@ -37,6 +37,8 @@ const PUBLIC_MEMBER_URLS = new Set([
 	`${MEMBERS_HOST}/contribution`,
 	// The application form, a plain link on /join (operator direction of December 12, 2026).
 	`${MEMBERS_HOST}/apply`,
+	// The Tools carousel's links by use (TIN-9181): the members Tools page at one use.
+	...TOOLS_USES.map((use) => `${MEMBERS_HOST}/tools?use=${use.key}`),
 ]);
 
 /**
@@ -115,8 +117,9 @@ for (const { label, width } of widths) {
 			await expect(page.locator('a[data-public-join]')).toHaveCount(3);
 			// The six members links of 2026-11-14 plus the header Tools link
 			// (TIN-3814), the hero's Browse tools button and the carousel's "See
-			// every tool" link (operator direction of December 12, 2026).
-			await expect(page.locator('a[data-public-member]')).toHaveCount(9);
+			// every tool" link (operator direction of December 12, 2026), and the
+			// carousel's links by use (TIN-9181).
+			await expect(page.locator('a[data-public-member]')).toHaveCount(9 + TOOLS_USES.length);
 			const navSignIn = page
 				.getByRole('navigation', { name: 'Main navigation' })
 				.getByRole('link', { name: 'Sign in' });
@@ -403,10 +406,7 @@ test.describe('the Tools carousel', () => {
 	}
 
 	for (const path of ['/', '/join/', '/log/']) {
-		test(`shows each tool as one real link with its photo or the "No photo yet" tile on ${path}`, async ({
-			page,
-			baseUrl,
-		}) => {
+		test(`shows each tool as one real link with its photo or its name block on ${path}`, async ({ page, baseUrl }) => {
 			await page.setViewportSize({ width: 375, height: 900 });
 			await withCards(page, baseUrl, path);
 			const shop = page.locator('#tools');
@@ -420,14 +420,22 @@ test.describe('the Tools carousel', () => {
 				`${TOOLS}/cordless-drill`,
 			);
 			await expect(drill.getByRole('img', { name: 'A yellow cordless drill on a bench' })).toBeVisible();
-			await expect(drill).toContainText('Available');
+			// "Available" is the normal state: a tile names its status only when the tool cannot go out.
+			await expect(drill).not.toContainText('Available');
 			const saw = cards.nth(1);
 			await expect(saw.getByRole('link', { name: 'Hand saw' })).toHaveAttribute('href', `${TOOLS}/hand-saw`);
 			await expect(saw.locator('img')).toHaveCount(0);
-			await expect(saw.locator('.tools-shop__no-photo')).toHaveText(TOOLS_SHOP.noPhoto);
+			// No photo: the name is the tile, on a block in the colour of its use.
+			await expect(saw).toHaveClass(/tools-shop__card--named/u);
+			await expect(saw).toHaveAttribute('data-use', 'build');
+			await expect(saw).not.toContainText('No photo yet');
 			await expect(saw).toContainText('On loan, due back Sat, Dec 19, 2026');
-			// One link to a card, plus the link to every tool. Nothing else leaves the section.
-			await expect(shop.getByRole('link')).toHaveCount(3);
+			// One link to a tool, one to each use, plus the link to every tool. Nothing else leaves the section.
+			await expect(shop.getByRole('link')).toHaveCount(3 + TOOLS_USES.length);
+			await expect(shop.getByRole('link', { name: TOOLS_USES[0].label })).toHaveAttribute(
+				'href',
+				`${TOOLS}?use=${TOOLS_USES[0].key}`,
+			);
 			await expect(shop.getByRole('link', { name: TOOLS_SECTION.linkLabel })).toHaveAttribute('href', TOOLS);
 			await expect(shop.locator('form[role="search"]')).toHaveAttribute('action', TOOLS);
 			expect(await horizontalOverflow(page)).toBeLessThanOrEqual(0);
@@ -474,7 +482,8 @@ test.describe('the Tools carousel', () => {
 			const shop = page.locator('#tools');
 			await expect(shop).toHaveAttribute('data-tools-shop', 'failed');
 			await expect(shop.locator('.tools-shop__card')).toHaveCount(0);
-			await expect(shop.getByRole('link')).toHaveCount(1);
+			// The links by use and the link to every tool stay: they are in the served HTML.
+			await expect(shop.getByRole('link')).toHaveCount(1 + TOOLS_USES.length);
 			await expect(shop.getByRole('link', { name: TOOLS_SECTION.linkLabel })).toHaveAttribute('href', TOOLS);
 			await expect(shop.getByLabel(TOOLS_SHOP.searchLabel)).toBeVisible();
 			const rail = await shop.locator('.tools-shop__rail').boundingBox();

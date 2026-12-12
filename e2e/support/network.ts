@@ -73,6 +73,7 @@ export const TOOL_CARDS = {
 			name: 'Cordless drill',
 			category: 'power_tools',
 			categoryLabel: 'Power tools',
+			use: 'build',
 			availability: { status: 'available', text: 'Available' },
 			photo: {
 				src: `https://members.greatfallstoolbus.org/tools/photo/${'a'.repeat(64)}/480.jpg`,
@@ -87,6 +88,7 @@ export const TOOL_CARDS = {
 			name: 'Hand saw',
 			category: 'hand_tools',
 			categoryLabel: 'Hand tools',
+			use: 'build',
 			availability: { status: 'on_loan', text: 'On loan, due back Sat, Dec 19, 2026' },
 			photo: null,
 		},
