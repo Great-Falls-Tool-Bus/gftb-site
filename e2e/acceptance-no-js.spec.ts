@@ -362,7 +362,9 @@ test.describe('JavaScript enabled', () => {
 		await page.waitForLoadState('networkidle');
 		// The gated membership manifest (src/lib/gated/manifest.ts) and the Tools
 		// carousel's read (src/lib/tools/cards.ts) are the exceptions.
-		const rootOrigins = new Set(requested.filter((url) => url !== MANIFEST_URL && url !== CARDS_URL).map((url) => new URL(url).origin));
+		const rootOrigins = new Set(
+			requested.filter((url) => url !== MANIFEST_URL && url !== CARDS_URL).map((url) => new URL(url).origin),
+		);
 		rootOrigins.delete(new URL(baseUrl).origin);
 		expect([...rootOrigins]).toEqual([]);
 
@@ -372,7 +374,9 @@ test.describe('JavaScript enabled', () => {
 		const challenge = page.waitForRequest((request) => request.url() === CHALLENGE_URL && request.method() === 'GET');
 		await Promise.all([challenge, page.goto('/contact')]);
 		await page.waitForLoadState('networkidle');
-		const contactOrigins = new Set(requested.filter((url) => url !== MANIFEST_URL && url !== CARDS_URL).map((url) => new URL(url).origin));
+		const contactOrigins = new Set(
+			requested.filter((url) => url !== MANIFEST_URL && url !== CARDS_URL).map((url) => new URL(url).origin),
+		);
 		contactOrigins.delete(new URL(baseUrl).origin);
 		expect([...contactOrigins]).toEqual([FORM_ORIGIN]);
 	});

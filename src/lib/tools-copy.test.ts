@@ -42,7 +42,8 @@ describe('tools copy', () => {
 	});
 
 	it('uses no money word, since a members loan is not a sale', () => {
-		for (const text of allCopy) expect(text, text).not.toMatch(/\$|\b(?:free|price|fee|fine|charge|penalty|owe|buy)\b/iu);
+		for (const text of allCopy)
+			expect(text, text).not.toMatch(/\$|\b(?:free|price|fee|fine|charge|penalty|owe|buy)\b/iu);
 	});
 
 	it('renders through the layout, the home hero and the one shared carousel', () => {

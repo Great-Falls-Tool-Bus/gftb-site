@@ -104,7 +104,14 @@ describe('join path', () => {
 				['contribution', '/contribution'],
 				['mailbox', '/membership'],
 			],
+			// The hero's Browse tools button (operator direction of December 12, 2026).
 			'src/routes/+page.svelte': [['tools', '/tools']],
+			// Plain Apply and Sign in while intake is open, Sign in alone while closed.
+			'src/routes/join/+page.svelte': [
+				['apply', '/apply'],
+				['sign-in', '/login'],
+				['sign-in', '/login'],
+			],
 		};
 		for (const source of sources) {
 			const text = read(source);

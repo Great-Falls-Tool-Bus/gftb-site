@@ -439,10 +439,7 @@ test.describe('the Tools carousel', () => {
 		await expect(page.locator('.page-shell > #tools:first-child + #goals')).toHaveCount(1);
 	});
 
-	test('shows only what a card may show: no place, no person, no Tool ID, no money word', async ({
-		page,
-		baseUrl,
-	}) => {
+	test('shows only what a card may show: no place, no person, no Tool ID, no money word', async ({ page, baseUrl }) => {
 		const extra = {
 			tools: [
 				{
@@ -465,7 +462,11 @@ test.describe('the Tools carousel', () => {
 			tools: [
 				{ ...TOOL_CARDS.tools[0], slug: '../login' },
 				{ ...TOOL_CARDS.tools[1], slug: 'javascript:alert(1)' },
-				{ ...TOOL_CARDS.tools[0], slug: 'ok-tool', photo: { ...TOOL_CARDS.tools[0].photo, src: 'https://evil.example/x.jpg' } },
+				{
+					...TOOL_CARDS.tools[0],
+					slug: 'ok-tool',
+					photo: { ...TOOL_CARDS.tools[0].photo, src: 'https://evil.example/x.jpg' },
+				},
 			],
 		};
 		for (const body of [null, { tools: [] }, { nope: true }]) {

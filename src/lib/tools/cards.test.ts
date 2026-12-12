@@ -42,7 +42,13 @@ describe('tool cards', () => {
 			tools: [{ ...drill, livesAt: 'PLACE', summary: 'SUMMARY', owner: 'PERSON', shortId: 'ID', condition: 'NOTE' }],
 		});
 		expect(cards).toEqual([
-			{ slug: 'cordless-drill', name: 'Cordless drill', categoryLabel: 'Power tools', availability: 'Available', photo },
+			{
+				slug: 'cordless-drill',
+				name: 'Cordless drill',
+				categoryLabel: 'Power tools',
+				availability: 'Available',
+				photo,
+			},
 		]);
 		expect(Object.keys(cards[0]).sort()).toEqual(['availability', 'categoryLabel', 'name', 'photo', 'slug']);
 		expect(JSON.stringify(cards)).not.toMatch(/PLACE|SUMMARY|PERSON|"ID"|NOTE/u);
@@ -109,8 +115,7 @@ describe('tool cards', () => {
 				throw new TypeError('network');
 			},
 		];
-		for (const answer of answers)
-			expect(await fetchCards({ fetchImpl: answer as unknown as typeof fetch })).toBeNull();
+		for (const answer of answers) expect(await fetchCards({ fetchImpl: answer as unknown as typeof fetch })).toBeNull();
 	});
 
 	it('gives up after the timeout', async () => {

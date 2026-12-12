@@ -30,8 +30,7 @@
 				{#if MEMBER_INTAKE === 'open'}
 					<p>Applications are open. The application form is on the member app.</p>
 					<p>
-						If the form says applications are closed, <a href={INTEREST_PATH}>send us a message</a> and a keyholder will
-						reply.
+						If the form says applications are closed, <a href={INTEREST_PATH}>send us a message</a> and a keyholder will reply.
 					</p>
 					<div class="join-actions">
 						<a class="button" data-public-member="apply" href="https://members.greatfallstoolbus.org/apply">Apply</a>
