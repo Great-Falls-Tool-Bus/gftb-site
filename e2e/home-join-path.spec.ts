@@ -482,7 +482,8 @@ test.describe('the Tools carousel', () => {
 			const shop = page.locator('#tools');
 			await expect(shop).toHaveAttribute('data-tools-shop', 'failed');
 			await expect(shop.locator('.tools-shop__card')).toHaveCount(0);
-			await expect(shop.getByRole('link')).toHaveCount(1);
+			// The links by use and the link to every tool stay: they are in the served HTML.
+			await expect(shop.getByRole('link')).toHaveCount(1 + TOOLS_USES.length);
 			await expect(shop.getByRole('link', { name: TOOLS_SECTION.linkLabel })).toHaveAttribute('href', TOOLS);
 			await expect(shop.getByLabel(TOOLS_SHOP.searchLabel)).toBeVisible();
 			const rail = await shop.locator('.tools-shop__rail').boundingBox();
