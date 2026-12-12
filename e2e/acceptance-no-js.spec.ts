@@ -4,7 +4,8 @@ import { expect, test } from './support/fixtures';
 import { primaryNavItems } from '../src/lib/nav-items';
 import { MANIFEST_URL } from '../src/lib/gated/manifest';
 import { HOME_LOG_COUNT, publicLogs } from '../src/lib/public-logs';
-import { TOOLS_SECTION } from '../src/lib/tools-copy';
+import { TOOLS_SECTION, TOOLS_SHOP } from '../src/lib/tools-copy';
+import { CARDS_URL } from '../src/lib/tools/cards';
 import { CHALLENGE_URL, CONTACT_URL, FORM_ORIGIN, installExternalGuard, stubChallenge } from './support/network';
 import { forceTierMax } from './support/wiper-tier';
 
@@ -58,15 +59,24 @@ test.describe('JavaScript disabled', () => {
 		await expect(page.locator('#faq')).toContainText('Thursdays, 3 to 4 PM ET');
 		await expect(page.locator('#faq').getByText(/Thursdays, 3 to 4 PM ET/u)).toHaveCount(1);
 		await expect(page.getByRole('heading', { name: 'Notes & Goals' })).toBeVisible();
-		// TIN-3814: the Tools section, fixed copy and one link to the members
-		// Tools pages, right after Notes & Goals.
+		// The Tools carousel sits directly under the hero (operator direction of
+		// December 12, 2026). With scripts off it is the heading, the search form
+		// and one link to the members Tools pages: no card and no empty row.
 		await expect(page.getByRole('heading', { name: TOOLS_SECTION.heading, level: 2 })).toBeVisible();
-		await expect(page.locator('.page-shell > #goals + #tools + #faq')).toHaveCount(1);
+		await expect(page.locator('.page-shell > #tools:first-child + #goals + #faq')).toHaveCount(1);
 		await expect(page.locator('#tools').getByRole('link')).toHaveCount(1);
 		await expect(page.locator('#tools').getByRole('link', { name: TOOLS_SECTION.linkLabel })).toHaveAttribute(
 			'href',
 			TOOLS_URL,
 		);
+		const search = page.locator('#tools form[role="search"]');
+		await expect(search).toHaveAttribute('action', TOOLS_URL);
+		await expect(search).toHaveAttribute('method', 'GET');
+		await expect(search.getByLabel(TOOLS_SHOP.searchLabel)).toHaveAttribute('name', 'q');
+		await expect(search.getByRole('button', { name: TOOLS_SHOP.searchButton })).toBeVisible();
+		await expect(page.locator('#tools .tools-shop__card')).toHaveCount(0);
+		const rail = await page.locator('#tools .tools-shop__rail').boundingBox();
+		expect(rail?.height ?? 0, 'the card row takes no room with scripts off').toBe(0);
 		// exact: the log entry's own title ("First public log entry") would
 		// otherwise substring-match this heading query.
 		await expect(page.getByRole('heading', { name: 'Public log', exact: true })).toBeVisible();
@@ -187,36 +197,55 @@ test.describe('JavaScript disabled', () => {
 					/<a\b[^>]*\sdata-public-member="([\w-]+)"[^>]*\shref="https:\/\/members\.greatfallstoolbus\.org(\/[\w-]+)"/gu,
 				),
 			].map((m) => `${m[1]} ${m[2]}`);
-			// Header Tools and Sign in, the home Tools button on / only, then the
-			// members footer, whose Tools link moved from /scan to /tools (TIN-3814).
+			// Header Tools and Sign in. On / the hero's Browse tools button and the
+			// carousel's "See every tool" link. On /join the plain Apply and Sign in
+			// and the carousel's link (operator direction of December 12, 2026).
+			// Then the members footer, whose Tools link opens /tools (TIN-3814).
+			const page_ = {
+				'/': ['tools /tools', 'tools /tools'],
+				'/join/': ['apply /apply', 'sign-in /login', 'tools /tools'],
+				'/contact': [],
+			}[path];
 			expect(memberAnchors, path).toEqual([
 				'tools /tools',
 				'sign-in /login',
-				...(path === '/' ? ['tools /tools'] : []),
+				...(page_ ?? []),
 				'sign-in /login',
 				'membership /membership',
 				'tools /tools',
 				'contribution /contribution',
 				'mailbox /membership',
 			]);
-			expect(memberUrls.length, path).toBe(memberAnchors.length);
+			// The one members address that is not an anchor is the carousel's search form.
+			const searchForms = html.match(/<form\b[^>]*\saction="https:\/\/members\.greatfallstoolbus\.org\/tools"/gu) ?? [];
+			expect(searchForms.length, path).toBe(path === '/contact' ? 0 : 1);
+			expect(memberUrls.length, path).toBe(memberAnchors.length + searchForms.length);
 			const joinAnchors = html.match(/<a\b[^>]*\shref=["']?(?:https:\/\/greatfallstoolbus\.org)?\/join[^>]*>/gu) ?? [];
 			expect(joinAnchors.length, path).toBe(path === '/' ? 3 : 2);
 			for (const anchor of joinAnchors) expect(anchor, path).toMatch(/\sdata-public-join="(?:header|hero|footer)"/u);
 			expect(html, path).not.toContain('Member sign in');
 		}
-		// The hero leads with Join and Contact follows, already in the served HTML,
-		// so nothing in the row moves when the manifest arrives.
+		// The hero leads with Browse tools, then Join and Contact, already in the
+		// served HTML, so nothing in the row moves when the manifest arrives.
 		await page.goto('/');
 		const actions = page.locator('.hero .button-row a');
-		await expect(actions).toHaveCount(2);
-		await expect(actions.nth(0)).toHaveText('Join');
-		await expect(actions.nth(1)).toHaveText('Help build the bus');
+		await expect(actions).toHaveCount(3);
+		await expect(actions.nth(0)).toHaveText(TOOLS_SHOP.heroLabel);
+		await expect(actions.nth(0)).toHaveAttribute('href', TOOLS_URL);
+		await expect(actions.nth(1)).toHaveText('Join');
+		await expect(actions.nth(2)).toHaveText('Help build the bus');
 		// The explainer page stays reachable by its own address, with its prose.
 		await page.goto('/join/');
 		await expect(page.getByRole('heading', { level: 1 })).toHaveText('Join the Tool Bus');
 		await expect(page.locator('#steps ol li')).toHaveCount(6);
 		await expect(page.locator('#applications')).toContainText('Applications are open.');
+		// Apply is a plain link to the application form, so it needs no script.
+		await expect(page.locator('#applications').getByRole('link', { name: 'Apply', exact: true })).toHaveAttribute(
+			'href',
+			'https://members.greatfallstoolbus.org/apply',
+		);
+		// The same carousel closes the page, again as a heading, a search form and one link.
+		await expect(page.locator('.page-shell > #tools').getByRole('link')).toHaveCount(1);
 	});
 
 	test('the contact form degrades to a plain POST plus an email fallback', async ({ page }) => {
@@ -304,11 +333,12 @@ test.describe('JavaScript enabled', () => {
 		expect(await unresolvedHomeHashes(page), 'hydrated home hash targets without matching elements').toEqual([]);
 		expect(pageErrors, 'uncaught page errors').toEqual([]);
 		expect(consoleErrors, 'console errors and warnings').toEqual([]);
-		// The only third parties the page may talk to are the contact API origin
-		// and the gated membership manifest, one credentialed fetch (operator
-		// interview 2026-10-04, src/lib/gated/manifest.ts).
+		// The only third parties the page may talk to are the contact API origin,
+		// the gated membership manifest, one credentialed fetch (operator
+		// interview 2026-10-04, src/lib/gated/manifest.ts), and the Tools
+		// carousel's one read with no cookie (src/lib/tools/cards.ts).
 		for (const url of guard.attempted) {
-			expect(url.startsWith(FORM_ORIGIN) || url === MANIFEST_URL, url).toBe(true);
+			expect(url.startsWith(FORM_ORIGIN) || url === MANIFEST_URL || url === CARDS_URL, url).toBe(true);
 		}
 	};
 
@@ -330,9 +360,9 @@ test.describe('JavaScript enabled', () => {
 		// fetch) moved to /contact (B1.4).
 		await page.goto('/');
 		await page.waitForLoadState('networkidle');
-		// The gated membership manifest is the sole exception
-		// (src/lib/gated/manifest.ts).
-		const rootOrigins = new Set(requested.filter((url) => url !== MANIFEST_URL).map((url) => new URL(url).origin));
+		// The gated membership manifest (src/lib/gated/manifest.ts) and the Tools
+		// carousel's read (src/lib/tools/cards.ts) are the exceptions.
+		const rootOrigins = new Set(requested.filter((url) => url !== MANIFEST_URL && url !== CARDS_URL).map((url) => new URL(url).origin));
 		rootOrigins.delete(new URL(baseUrl).origin);
 		expect([...rootOrigins]).toEqual([]);
 
@@ -342,7 +372,7 @@ test.describe('JavaScript enabled', () => {
 		const challenge = page.waitForRequest((request) => request.url() === CHALLENGE_URL && request.method() === 'GET');
 		await Promise.all([challenge, page.goto('/contact')]);
 		await page.waitForLoadState('networkidle');
-		const contactOrigins = new Set(requested.filter((url) => url !== MANIFEST_URL).map((url) => new URL(url).origin));
+		const contactOrigins = new Set(requested.filter((url) => url !== MANIFEST_URL && url !== CARDS_URL).map((url) => new URL(url).origin));
 		contactOrigins.delete(new URL(baseUrl).origin);
 		expect([...contactOrigins]).toEqual([FORM_ORIGIN]);
 	});

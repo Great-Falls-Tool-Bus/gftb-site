@@ -1,10 +1,11 @@
 <script lang="ts">
-	import GatedSlot from '#lib/components/GatedSlot.svelte';
+	import ToolsCarousel from '#lib/components/ToolsCarousel.svelte';
 	import { INTEREST_PATH, JOIN_STEPS, MEMBER_INTAKE } from '#lib/membership.js';
 
 	// MEMBER_INTAKE in src/lib/membership.ts selects the intake message. The member app owns
-	// applications and supplies Apply and sign-in links through src/lib/gated/manifest.ts.
-	// Keep contact available if the manifest fails or intake closes between builds. Membership
+	// applications. Apply and Sign in are plain links to it in the served HTML (operator
+	// direction of December 12, 2026), so the button needs no script.
+	// Keep contact available if intake closes between builds. Membership
 	// requires an application, tour and keyholder approval. A separate contribution is
 	// optional and may be $0. The 2026-11-14 ruling includes this page in the sitemap.
 </script>
@@ -29,11 +30,17 @@
 				{#if MEMBER_INTAKE === 'open'}
 					<p>Applications are open. The application form is on the member app.</p>
 					<p>
-						If you see no Apply button, or the form says applications are closed, <a href={INTEREST_PATH}
-							>send us a message</a
-						> and a keyholder will reply.
+						If the form says applications are closed, <a href={INTEREST_PATH}>send us a message</a> and a keyholder will
+						reply.
 					</p>
-					<GatedSlot slot="join-sign-in" tag="div" class="join-actions" />
+					<div class="join-actions">
+						<a class="button" data-public-member="apply" href="https://members.greatfallstoolbus.org/apply">Apply</a>
+						<a
+							class="join-actions__sign-in"
+							data-public-member="sign-in"
+							href="https://members.greatfallstoolbus.org/login">Sign in</a
+						>
+					</div>
 				{:else}
 					<p>
 						Applications are not open yet. Until they are, send a keyholder a message and we will let you know when they
@@ -41,7 +48,11 @@
 					</p>
 					<div class="join-actions">
 						<a class="button" href={INTEREST_PATH}>Tell us you're interested</a>
-						<GatedSlot slot="join-sign-in" />
+						<a
+							class="join-actions__sign-in"
+							data-public-member="sign-in"
+							href="https://members.greatfallstoolbus.org/login">Sign in</a
+						>
 					</div>
 				{/if}
 			</section>
@@ -67,4 +78,8 @@
 			</section>
 		</div>
 	</article>
+
+	<!-- The shared Tools carousel at the foot of the page, so a reader who came
+	     here to join can see what there is to borrow. -->
+	<ToolsCarousel />
 </div>

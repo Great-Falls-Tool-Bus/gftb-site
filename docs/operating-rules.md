@@ -74,6 +74,31 @@ The repo's PR, issue and commit surfaces stay banned
 discussion list and archive; `keyholders@latoolb.us` is a private role list
 whose archive is not public.
 
+Tools on this site (operator direction of December 12, 2026: tools "featured /
+listed like a shop in the carusel, on the home page, throughout", easy to
+find, search and try to borrow "even as a guest"). This replaces the earlier
+rule that the public site shows no tool data and links the members Tools pages
+only from marked anchors.
+
+- The Tools carousel (`src/lib/components/ToolsCarousel.svelte`) is the one
+  place tool data appears. It reads public tool cards in the visitor's browser
+  from the members app (`src/lib/tools/cards.ts`). The served HTML and this
+  repository still hold no tool data.
+- A card shows only what the public members Tools page shows a signed-out
+  visitor: public name, category, the status line and the photo, or the "No
+  photo yet" tile. Never a Tool ID, an owner, donor, borrower or recorder, a
+  home address, a place line, a late mark, a price or a money word.
+- The `gated-member-app-url` leak-scan rule passes the public members Tools
+  pages, `/tools` and every address under it, and the application form
+  `/apply`, in markup and in script. It still refuses every other members
+  address, except the exact marked sign-in and member-area anchors of the
+  2026-11-14 ruling.
+- Apply and Sign in on `/join` are plain links in the served HTML, so a
+  person who lands there needs no script to reach the application form. The
+  gated manifest (`src/lib/gated/manifest.ts`) still supplies the home FAQ's
+  Apply and sign-in row, the "How membership works" links and the tailnet
+  prompt.
+
 ## Entrypoints and stack
 
 - Use `just <recipe>` for every operation. Do not invoke Vite or Bazel
@@ -236,9 +261,9 @@ that is complete without them.
   `src/lib/altcha-loader.ts`.
 - The first-load intro (`src/lib/intro/**`,
   `src/lib/components/{HomeIntro,BusMark}.svelte`, the sync script in
-  `src/app.html`, the "Home intro" block in `src/app.css`) lands the work
-  sessions band under the header once the Notes & Goals canvases are ready,
-  and uses no storage.
+  `src/app.html`, the "Home intro" block in `src/app.css`) lands the Tools
+  carousel, the first section under the hero, under the header once the Notes
+  & Goals canvases are ready, and uses no storage.
   Any input, a hidden tab, a URL fragment, reduced motion, forced colours, or
   any scroll that is not its own cancels it; focus is never moved. Pins in
   `src/lib/intro/contract.test.ts`; rows in `e2e/home-intro.spec.ts`.

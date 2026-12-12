@@ -1,6 +1,7 @@
 import type { Page, Route } from '@playwright/test';
 import { MANIFEST_URL } from '../../src/lib/gated/manifest';
 import { FIXTURE_ITEMS } from '../../src/lib/gated/fixture';
+import { CARDS_URL } from '../../src/lib/tools/cards';
 
 /**
  * Shared network harness for the acceptance specs.
@@ -62,6 +63,64 @@ export async function stubAnonymousManifest(page: Page): Promise<void> {
 	await page.route(MANIFEST_URL, fulfillAnonymousManifest);
 }
 
+/** Two public tool cards as the members app serves them: one with a photo, one with none yet. */
+export const TOOL_CARDS = {
+	tools: [
+		{
+			slug: 'cordless-drill',
+			name: 'Cordless drill',
+			category: 'power_tools',
+			categoryLabel: 'Power tools',
+			availability: { status: 'available', text: 'Available' },
+			photo: {
+				src: `https://members.greatfallstoolbus.org/tools/photo/${'a'.repeat(64)}/480.jpg`,
+				srcset: `https://members.greatfallstoolbus.org/tools/photo/${'a'.repeat(64)}/480.jpg 480w, https://members.greatfallstoolbus.org/tools/photo/${'a'.repeat(64)}/960.jpg 960w`,
+				width: 480,
+				height: 320,
+				alt: 'A yellow cordless drill on a bench',
+			},
+		},
+		{
+			slug: 'hand-saw',
+			name: 'Hand saw',
+			category: 'hand_tools',
+			categoryLabel: 'Hand tools',
+			availability: { status: 'on_loan', text: 'On loan, due back Sat, Dec 19, 2026' },
+			photo: null,
+		},
+	],
+};
+
+/** A one pixel JPEG stands in for every tool photo. */
+const PIXEL_JPEG = Buffer.from(
+	'/9j/4AAQSkZJRgABAQEASABIAAD/2wBDAP//////////////////////////////////////////////////////////////////////////////////////wgALCAABAAEBAREA/8QAFBABAAAAAAAAAAAAAAAAAAAAAP/aAAgBAQABPxA=',
+	'base64',
+);
+
+async function fulfillToolCards(route: Route, body: unknown): Promise<void> {
+	await route.fulfill({
+		status: 200,
+		contentType: 'application/json',
+		headers: { 'access-control-allow-origin': route.request().headers().origin ?? 'http://localhost' },
+		body: JSON.stringify(body),
+	});
+}
+
+/**
+ * Answers the Tools carousel's read (src/lib/tools/cards.ts) and every tool
+ * photo. Register after the external guard. Pass `null` for a members app that
+ * is down.
+ */
+export async function routeToolCards(page: Page, body: unknown = TOOL_CARDS): Promise<void> {
+	await page.route(CARDS_URL, async (route) => {
+		if (body === null) await route.fulfill({ status: 503, contentType: 'application/json', body: '{}' });
+		else await fulfillToolCards(route, body);
+	});
+	await page.route('https://members.greatfallstoolbus.org/tools/photo/**', (route) =>
+		route.fulfill({ status: 200, contentType: 'image/jpeg', body: PIXEL_JPEG }),
+	);
+}
+
 /** The member's manifest: every slot, as the member app serves it while intake is closed. */
 export const MEMBER_MANIFEST = { items: FIXTURE_ITEMS };
 
@@ -115,6 +174,13 @@ export async function installExternalGuard(page: Page, baseURL: string): Promise
 		// later win): see routeMemberManifest.
 		if (url === MANIFEST_URL) {
 			await fulfillAnonymousManifest(route);
+			return;
+		}
+		// The Tools carousel's read (src/lib/tools/cards.ts) gets an answer with
+		// no tools, so the row stays away and the console stays clean. A spec that
+		// needs cards routes them itself: see routeToolCards.
+		if (url === CARDS_URL) {
+			await fulfillToolCards(route, { tools: [] });
 			return;
 		}
 		await route.abort('blockedbyclient');

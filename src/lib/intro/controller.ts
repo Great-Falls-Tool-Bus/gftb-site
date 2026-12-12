@@ -34,11 +34,12 @@ export const INTRO_OFF_GLOBAL = '__gftbIntroOff';
 /**
  * Where the first-load scroll lands: the first section under the hero. The
  * work sessions band was the target while it sat under the hero (operator
- * interview 2026-10-02); it now sits between the FAQ and the log, so the
- * landing is Notes & Goals again. Readiness is read from the wiper canvases
- * under `#goals`; the target and the readiness source stay separate names.
+ * interview 2026-10-02). The Tools carousel is that section since the operator
+ * direction of December 12, 2026, so the landing is `#tools`. Readiness is
+ * still read from the wiper canvases under `#goals`; the target and the
+ * readiness source stay separate names.
  */
-export const INTRO_TARGET_ID = 'goals';
+export const INTRO_TARGET_ID = 'tools';
 export const INTRO_READINESS_ID = 'goals';
 
 const CANCEL_EVENTS = ['wheel', 'touchstart', 'pointerdown', 'keydown'] as const;

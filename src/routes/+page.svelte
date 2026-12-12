@@ -11,7 +11,8 @@
 	import { reveal } from '#lib/motion.svelte.js';
 	import GatedSlot from '#lib/components/GatedSlot.svelte';
 	import { INTEREST_PATH, MEMBER_INTAKE } from '#lib/membership.js';
-	import { TOOLS_SECTION } from '#lib/tools-copy.js';
+	import ToolsCarousel from '#lib/components/ToolsCarousel.svelte';
+	import { TOOLS_SHOP } from '#lib/tools-copy.js';
 
 	// Scroll-reveal (D04): each below-hero section arms with a per-item
 	// 70ms stagger. The hidden start state only exists under
@@ -123,9 +124,15 @@
 			     JavaScript and nothing shifts when the manifest arrives. The
 			     data-public-join mark is what the gated-join-link leak-scan rule
 			     lets through, in the header and here only.
+			     The main button opens the members Tools page (operator direction of
+			     December 12, 2026: tools should be easy to find, search and try to
+			     borrow, even as a guest). Join and the contact page follow.
 			     TODO(jess): CTA wording (interim label salvaged from PR-5). -->
 			<div class="button-row">
-				<a class="button" data-public-join="hero" href="/join/">Join</a>
+				<a class="button" data-public-member="tools" href="https://members.greatfallstoolbus.org/tools"
+					>{TOOLS_SHOP.heroLabel}</a
+				>
+				<a class="button button--secondary" data-public-join="hero" href="/join/">Join</a>
 				<a class="button button--secondary" href="/contact">Help build the bus</a>
 			</div>
 		</div>
@@ -152,6 +159,14 @@
 </section>
 
 <div class="page-shell">
+	<!-- Tools to borrow, directly under the hero (operator direction of December
+	     12, 2026): the shared Tools carousel, with a search box that opens the
+	     members Tools page. The served HTML holds the heading, the search form
+	     and the "See every tool" link. The cards arrive in the browser from the
+	     members app, so no tool data ships in this page and none can go stale.
+	     The first-load intro lands here (src/lib/intro/controller.ts). -->
+	<ToolsCarousel />
+
 	<!-- Row 4 (spec §3 :88): notes, goals and specific ways to help. -->
 	<section
 		class="section section--bare reveal-armed"
@@ -234,28 +249,6 @@
 				{/if}
 			</div>
 		{/if}
-	</section>
-
-	<!-- Tools to borrow (operator answers on the public Tools pages): fixed copy and
-	     one strong link to the members Tools pages, which carry every tool's
-	     name, photo, status and where it lives. No tool data ships here, so
-	     nothing on this site can go stale. The words live in
-	     src/lib/tools-copy.ts. The members URL stays a literal, its
-	     data-public-member mark before the href, for the gated-member-app-url
-	     leak-scan rule. It sits right under Notes & Goals because the first-load
-	     intro lands Notes & Goals under the header. -->
-	<section class="section tools-band reveal-armed" use:reveal={{ delay: 105 }} id="tools" aria-labelledby="tools-title">
-		<div class="tools-band__text">
-			<h2 id="tools-title">{TOOLS_SECTION.heading}</h2>
-			{#each TOOLS_SECTION.paragraphs as paragraph (paragraph)}
-				<p>{paragraph}</p>
-			{/each}
-		</div>
-		<div class="tools-band__action">
-			<a class="button" data-public-member="tools" href="https://members.greatfallstoolbus.org/tools"
-				>{TOOLS_SECTION.linkLabel}</a
-			>
-		</div>
 	</section>
 
 	<!-- Questions people ask (Katherine T.'s copy, 2026-09-19, verbatim except

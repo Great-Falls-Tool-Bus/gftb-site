@@ -2,14 +2,21 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { membershipCopyViolations, sentences } from './membership-copy';
-import { TOOLS_LINK_LABEL, TOOLS_SECTION } from './tools-copy';
+import { TOOLS_LINK_LABEL, TOOLS_SECTION, TOOLS_SHOP } from './tools-copy';
 
 const ROOT = path.resolve(import.meta.dirname, '..', '..');
 const read = (relative: string) => readFileSync(path.join(ROOT, relative), 'utf8');
 
-const allCopy = [TOOLS_LINK_LABEL, TOOLS_SECTION.heading, ...TOOLS_SECTION.paragraphs, TOOLS_SECTION.linkLabel];
+const allCopy = [
+	TOOLS_LINK_LABEL,
+	TOOLS_SECTION.heading,
+	...TOOLS_SECTION.paragraphs,
+	TOOLS_SECTION.linkLabel,
+	...Object.values(TOOLS_SHOP),
+];
 
-// The links into the members Tools pages (TIN-3814): fixed words, no tool data.
+// The Tools shop front (TIN-3814): the links into the members Tools pages and
+// the carousel's words. The tools themselves arrive in the browser.
 describe('tools copy', () => {
 	it('holds a label, a heading, a short body and one link, and nothing else', () => {
 		expect(Object.keys(TOOLS_SECTION).sort()).toEqual(['heading', 'linkLabel', 'paragraphs']);
@@ -34,17 +41,41 @@ describe('tools copy', () => {
 		expect(membershipCopyViolations(allCopy.join(' '))).toEqual([]);
 	});
 
-	it('renders through the layout and the home page, beside the literal members URL', () => {
+	it('uses no money word, since a members loan is not a sale', () => {
+		for (const text of allCopy) expect(text, text).not.toMatch(/\$|\b(?:free|price|fee|fine|charge|penalty|owe|buy)\b/iu);
+	});
+
+	it('renders through the layout, the home hero and the one shared carousel', () => {
 		const layout = read('src/routes/+layout.svelte');
 		const home = read('src/routes/+page.svelte');
+		const carousel = read('src/lib/components/ToolsCarousel.svelte');
 		const anchor =
 			'<a data-public-member="tools" href="https://members.greatfallstoolbus.org/tools">{TOOLS_LINK_LABEL}</a>';
 		// One in the header nav, one in the footer Members column.
 		expect(layout.split(anchor)).toHaveLength(3);
 		expect(layout).not.toContain('members.greatfallstoolbus.org/scan');
+		// The hero's main button opens the members Tools page.
 		expect(home).toMatch(
-			/<a class="button" data-public-member="tools" href="https:\/\/members\.greatfallstoolbus\.org\/tools"\s*>\{TOOLS_SECTION\.linkLabel\}<\/a/u,
+			/<a class="button" data-public-member="tools" href="https:\/\/members\.greatfallstoolbus\.org\/tools"\s*>\{TOOLS_SHOP\.heroLabel\}<\/a/u,
 		);
-		expect(home).toMatch(/<h2 id="tools-title">\{TOOLS_SECTION\.heading\}<\/h2>/u);
+		const buttons = home.slice(home.indexOf('<div class="button-row">'), home.indexOf('<aside class="status-card'));
+		expect(buttons.indexOf('TOOLS_SHOP.heroLabel')).toBeLessThan(buttons.indexOf('data-public-join="hero"'));
+		// The carousel is one component, directly under the hero on the home page
+		// and at the foot of /join and /log. No page carries a copy of its markup.
+		expect(home).toMatch(/<div class="page-shell">\s*<!--[\s\S]*?-->\s*<ToolsCarousel \/>/u);
+		for (const page of ['src/routes/+page.svelte', 'src/routes/join/+page.svelte', 'src/routes/log/+page.svelte']) {
+			const source = read(page);
+			expect(source.split('<ToolsCarousel />'), page).toHaveLength(2);
+			expect(source, page).not.toContain('tools-shop');
+		}
+		expect(carousel).toContain('<h2 id="{id}-title">{TOOLS_SECTION.heading}</h2>');
+		expect(carousel).toMatch(
+			/<a class="button button--secondary" data-public-member="tools" href=\{TOOLS_URL\}>\{TOOLS_SECTION\.linkLabel\}<\/a/u,
+		);
+		// The search box is a plain GET form to the members Tools page.
+		expect(carousel).toContain('role="search" method="GET" action="https://members.greatfallstoolbus.org/tools"');
+		expect(carousel).toContain('name="q"');
+		// Nothing moves by itself: no timer and no animation frame loop.
+		expect(carousel).not.toMatch(/setInterval|setTimeout|requestAnimationFrame|autoplay/u);
 	});
 });
