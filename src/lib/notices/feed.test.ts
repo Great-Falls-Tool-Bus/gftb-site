@@ -1,12 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import {
-	NOTICES_FEED_URL,
-	NOTICES_SHOWN,
-	NOTICES_URL,
-	fetchNotices,
-	formatNoticeDay,
-	parseNotices,
-} from './feed';
+import { NOTICES_FEED_URL, NOTICES_SHOWN, NOTICES_URL, fetchNotices, formatNoticeDay, parseNotices } from './feed';
 
 const MEMBERS = 'https://members.greatfallstoolbus.org';
 const ID = '33333333-3333-4333-8333-333333333333';
@@ -21,7 +14,7 @@ const notice = {
 const json = (body: unknown, status = 200, type = 'application/json') =>
 	new Response(typeof body === 'string' ? body : JSON.stringify(body), { status, headers: { 'content-type': type } });
 
-// The Notices band's read of the members app (TIN-3944). The members app is
+// The Notices band's read of the members app . The members app is
 // another origin: nothing it sends is trusted beyond the fields checked here.
 describe('notices feed', () => {
 	it('names the members notices page and the feed', () => {

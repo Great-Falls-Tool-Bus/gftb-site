@@ -29,7 +29,8 @@ const BODY_MAX = 600;
 const ROWS_MAX = 100;
 const DAY = /^\d{4}-\d{2}-\d{2}$/u;
 /** A notice link is one members notice page and nothing else. */
-const NOTICE_PAGE = /^https:\/\/members\.greatfallstoolbus\.org\/notices\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/u;
+const NOTICE_PAGE =
+	/^https:\/\/members\.greatfallstoolbus\.org\/notices\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/u;
 
 export interface Notice {
 	title: string;

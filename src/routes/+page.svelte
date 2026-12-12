@@ -168,7 +168,7 @@
 	     The first-load intro lands here (src/lib/intro/controller.ts). -->
 	<ToolsCarousel />
 
-	<!-- Keyholder notices (TIN-3944): read from the members app in the browser,
+	<!-- Keyholder notices: read from the members app in the browser,
 	     shown for 14 days after posting. The served HTML holds none, and the
 	     band takes no room when there is nothing to show or the read fails. -->
 	<NoticesBand />

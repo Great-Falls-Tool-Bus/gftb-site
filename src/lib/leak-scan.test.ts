@@ -270,7 +270,7 @@ describe('leak-scan detections', () => {
 		]) {
 			expect(idsFiring(sanctioned), sanctioned).not.toContain('gated-member-app-url');
 		}
-		// TIN-3944 (Jess, December 12, 2026, "Megaphone decisions"): the public
+		// Jess, December 12, 2026, "Megaphone decisions": the public
 		// members notices page, the feed the Notices band reads and one notice page.
 		for (const sanctioned of [
 			`fetch("${MEMBERS}/notices.json",{credentials:"omit"})`,

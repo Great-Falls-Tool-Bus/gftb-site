@@ -3531,7 +3531,7 @@ html[data-mode='dark'] {
 	fill: var(--tb-wheel);
 }
 
-/* Notices band (TIN-3944). Rendered only once notices arrive in the browser.
+/* Notices band. Rendered only once notices arrive in the browser.
  * A body is plain text: its line breaks are kept and a long word wraps. */
 .notices-band__list {
 	display: grid;
