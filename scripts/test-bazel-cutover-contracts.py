@@ -982,6 +982,29 @@ class RepositoryContractTests(unittest.TestCase):
         smoke = bazel_target(self.build, "browser_smoke_test")
         self.assertIn('"browser-acceptance.config.ts",', smoke)
         self.assertIn('"GF_RBE_CHROMIUM_EXECUTABLE": "/bin/chromium"', smoke)
+        self.assertIn('"browser-acceptance",', smoke)
+
+    def test_release_gate_runs_visitor_specs_and_skips_effect_specs(self) -> None:
+        # No browser run blocks a release (TIN-9179 56d24149): `just gate-deploy`
+        # filters out the browser-acceptance tag, which both browser targets
+        # carry. //:release_gate_browser_test keeps the visitor rows (links, the
+        # page with scripts off, contrast) apart from the effect specs.
+        gate = bazel_target(self.build, "release_gate_browser_test")
+        self.assertIn('"release-gate.config.ts",', gate)
+        self.assertIn('"GF_RBE_CHROMIUM_EXECUTABLE": "/bin/chromium"', gate)
+        self.assertIn('"browser-acceptance",', gate)
+        self.assertNotIn('"manual"', gate)
+        self.assertIn('":release_gate_browser_test"', bazel_target(self.build, "ci_validation_suite"))
+        self.assertIn("--test_tag_filters=-browser-acceptance", recipe(self.justfile, "gate-deploy"))
+        config = (ROOT / "e2e/bazel/release-gate.config.ts").read_text()
+        listed = re.findall(r"^\t'([a-z0-9-]+\.spec\.ts)',$", config.split("export const RELEASE_GATE_SPECS = [", 1)[1].split("];", 1)[0], re.MULTILINE)
+        self.assertEqual(
+            listed,
+            ["acceptance-404.spec.ts", "acceptance-contrast.spec.ts", "acceptance-no-js.spec.ts", "home-join-path.spec.ts"],
+        )
+        for name in listed:
+            with self.subTest(spec=name):
+                self.assertTrue((ROOT / "e2e" / name).is_file())
         # The flake pins the browser; no host Playwright library or patch path.
         self.assertIn("packages.e2e-chromium = e2eChromium;", self.flake)
         self.assertIn("pkgs.dejavu_fonts.minimal", self.flake)

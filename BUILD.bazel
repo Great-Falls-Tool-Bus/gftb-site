@@ -685,6 +685,43 @@ js_test(
     timeout = "long",
 )
 
+# The visitor rows: links, the page with scripts off and contrast, four specs
+# over the declared //:build with GF's /bin/chromium, as //:browser_smoke_test.
+# No browser run blocks a release (TIN-9179 56d24149), so this target and the
+# effect specs (wiper, parallax, glass, reveal) both carry the
+# browser-acceptance tag, which `just gate-deploy` filters out. A failure here
+# is what a visitor sees and is fixed first.
+js_test(
+    name = "release_gate_browser_test",
+    data = [
+        ":app_srcs",
+        ":build",
+        ":e2e_srcs",
+        ":node_modules/@playwright/test",
+    ],
+    args = [
+        "--config",
+        "release-gate.config.ts",
+        "--chromium-env",
+        "GF_RBE_CHROMIUM_EXECUTABLE",
+        "--label",
+        "release-gate-specs",
+    ],
+    entry_point = "e2e/bazel/run-browser-acceptance.mjs",
+    patch_node_fs = False,
+    env = {
+        "GF_BROWSER_SMOKE_BUILD_DIR": "$(rootpath :build)",
+        "GF_RBE_CHROMIUM_EXECUTABLE": "/bin/chromium",
+        "PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD": "1",
+    },
+    tags = [
+        "browser-acceptance",
+        "exclusive-if-local",
+        "visitor-rows",
+    ],
+    timeout = "long",
+)
+
 # Every e2e spec (R583, TIN-7477): the 27 e2e/*.spec.ts files over the same
 # declared //:build and loopback harness as //:browser_smoke_test, with the
 # Chromium that //tools/chromium resolves (the Nix store Chromium of a lab
@@ -811,6 +848,7 @@ test_suite(
         ":hours_manifest_drift_test",
         ":log_manifest_drift_test",
         ":prettier_check_test",
+        ":release_gate_browser_test",
         ":served_tinyvectors_test",
         ":site_draft_compiler_test",
         ":source_map_drift_test",

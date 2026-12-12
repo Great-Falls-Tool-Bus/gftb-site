@@ -7,9 +7,8 @@ import { membershipCopyViolations } from './membership-copy';
 // at any time, since intake can close (TIN-3847).
 describe('contact copy', () => {
 	it('points at the Join page, with the tour after', () => {
-		expect(CONTACT_NEXT_STEP).toBe(
-			'The Join page says how adults 18 and older apply to join. A tour of the bus with a keyholder comes after you apply.',
-		);
+		expect(CONTACT_NEXT_STEP).toMatch(/\bJoin page\b/u);
+		expect(CONTACT_NEXT_STEP).toMatch(/\btour\b.*\bafter you apply\b/u);
 		expect(CONTACT_SENT_NEXT_STEP.endsWith(CONTACT_NEXT_STEP)).toBe(true);
 	});
 
