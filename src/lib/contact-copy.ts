@@ -2,6 +2,7 @@
 // comes after the application, as the Join page says. The lines claim no open
 // window, because MEMBER_INTAKE and the member app can close applications, and
 // the Join page then says so. Members are adults 18 and older, as /join says.
+// Shipped as drafted. The operator edits after (TIN-3814 6fe9e590).
 
 /** Shown under the form, before a visitor sends a note. */
 export const CONTACT_NEXT_STEP =

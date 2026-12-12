@@ -11,10 +11,9 @@ const allCopy = [TOOLS_LINK_LABEL, TOOLS_SECTION.heading, ...TOOLS_SECTION.parag
 
 // The links into the members Tools pages (TIN-3814): fixed words, no tool data.
 describe('tools copy', () => {
-	it('holds the words the operator approves, and nothing else', () => {
-		expect(TOOLS_LINK_LABEL).toBe('Tools');
+	it('holds a label, a heading, a short body and one link, and nothing else', () => {
 		expect(Object.keys(TOOLS_SECTION).sort()).toEqual(['heading', 'linkLabel', 'paragraphs']);
-		expect(TOOLS_SECTION.linkLabel).toBe('Browse the tools');
+		for (const text of allCopy) expect(text.trim().length, text).toBeGreaterThan(0);
 		// A heading, two or three sentences and one strong link.
 		const body = sentences(TOOLS_SECTION.paragraphs.join(' '));
 		expect(body.length).toBeGreaterThanOrEqual(2);

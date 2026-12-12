@@ -1,6 +1,6 @@
 // Every new public string for the links into the members Tools pages (operator
 // answers on the public Tools pages: they live in the members app, opened up).
-// The words below wait for the operator's approval as written.
+// Shipped as drafted. The operator edits after (TIN-3814 6fe9e590).
 //
 // This module holds words only. The members address stays a literal in the
 // markup of src/routes/+layout.svelte and src/routes/+page.svelte, because the
