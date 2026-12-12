@@ -4,7 +4,7 @@ import { expect, test } from './support/fixtures';
 import { primaryNavItems } from '../src/lib/nav-items';
 import { MANIFEST_URL } from '../src/lib/gated/manifest';
 import { HOME_LOG_COUNT, publicLogs } from '../src/lib/public-logs';
-import { TOOLS_SECTION, TOOLS_SHOP } from '../src/lib/tools-copy';
+import { TOOLS_SECTION, TOOLS_SHOP, TOOLS_USES } from '../src/lib/tools-copy';
 import { CARDS_URL } from '../src/lib/tools/cards';
 import { CHALLENGE_URL, CONTACT_URL, FORM_ORIGIN, installExternalGuard, stubChallenge } from './support/network';
 import { forceTierMax } from './support/wiper-tier';
@@ -60,11 +60,17 @@ test.describe('JavaScript disabled', () => {
 		await expect(page.locator('#faq').getByText(/Thursdays, 3 to 4 PM ET/u)).toHaveCount(1);
 		await expect(page.getByRole('heading', { name: 'Notes & Goals' })).toBeVisible();
 		// The Tools carousel sits directly under the hero (operator direction of
-		// December 12, 2026). With scripts off it is the heading, the search form
-		// and one link to the members Tools pages: no card and no empty row.
+		// December 12, 2026). With scripts off it is the heading, the links by
+		// use, the search form and one link to the members Tools pages: no card
+		// and no empty row.
 		await expect(page.getByRole('heading', { name: TOOLS_SECTION.heading, level: 2 })).toBeVisible();
 		await expect(page.locator('.page-shell > #tools:first-child + #goals + #faq')).toHaveCount(1);
-		await expect(page.locator('#tools').getByRole('link')).toHaveCount(1);
+		await expect(page.locator('#tools').getByRole('link')).toHaveCount(1 + TOOLS_USES.length);
+		for (const use of TOOLS_USES)
+			await expect(page.locator('#tools').getByRole('link', { name: use.label })).toHaveAttribute(
+				'href',
+				`${TOOLS_URL}?use=${use.key}`,
+			);
 		await expect(page.locator('#tools').getByRole('link', { name: TOOLS_SECTION.linkLabel })).toHaveAttribute(
 			'href',
 			TOOLS_URL,

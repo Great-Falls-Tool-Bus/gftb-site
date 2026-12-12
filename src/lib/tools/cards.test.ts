@@ -15,6 +15,7 @@ const drill = {
 	name: 'Cordless drill',
 	category: 'power_tools',
 	categoryLabel: 'Power tools',
+	use: 'build',
 	availability: { status: 'available', text: 'Available' },
 	photo,
 };
@@ -45,19 +46,41 @@ describe('tool cards', () => {
 			{
 				slug: 'cordless-drill',
 				name: 'Cordless drill',
-				categoryLabel: 'Power tools',
+				use: 'build',
+				status: 'available',
 				availability: 'Available',
 				photo,
 			},
 		]);
-		expect(Object.keys(cards[0]).sort()).toEqual(['availability', 'categoryLabel', 'name', 'photo', 'slug']);
+		expect(Object.keys(cards[0]).sort()).toEqual(['availability', 'name', 'photo', 'slug', 'status', 'use']);
 		expect(JSON.stringify(cards)).not.toMatch(/PLACE|SUMMARY|PERSON|"ID"|NOTE/u);
 	});
 
 	it('reads a tool with no photo yet, and one with no status, as a card', () => {
 		expect(parseCards({ tools: [{ ...drill, photo: null, availability: null }] })).toEqual([
-			{ slug: 'cordless-drill', name: 'Cordless drill', categoryLabel: 'Power tools', availability: '', photo: null },
+			{ slug: 'cordless-drill', name: 'Cordless drill', use: 'build', status: '', availability: '', photo: null },
 		]);
+	});
+
+	it('reads the use the members app names, and "more" for any other value or none', () => {
+		for (const use of ['build', 'grow', 'camp', 'cook', 'sew', 'ride', 'play', 'more'])
+			expect(parseCards({ tools: [{ ...drill, use }] })[0].use).toBe(use);
+		for (const use of [undefined, null, 'people', 7, '<b>', 'Build'])
+			expect(parseCards({ tools: [{ ...drill, use }] })[0].use, String(use)).toBe('more');
+	});
+
+	it('shows no status for one the members app does not name, or one with no line', () => {
+		for (const availability of [{ status: 'late', text: 'Late' }, { status: 'on_loan' }, { text: 'On loan' }, 'x']) {
+			const [card] = parseCards({ tools: [{ ...drill, availability }] });
+			expect([card.status, card.availability], JSON.stringify(availability)).toEqual(['', '']);
+		}
+	});
+
+	it('puts tools with a photo first, in the members order otherwise, before it counts', () => {
+		const bare = Array.from({ length: 14 }, (_, index) => ({ ...drill, slug: `bare-${index}`, photo: null }));
+		const cards = parseCards({ tools: [...bare, { ...drill, slug: 'pictured' }] });
+		expect(cards).toHaveLength(CARDS_SHOWN);
+		expect(cards.map((card) => card.slug).slice(0, 3)).toEqual(['pictured', 'bare-0', 'bare-1']);
 	});
 
 	it('drops a card whose slug or name is not well formed, and a repeat of a slug', () => {

@@ -3,8 +3,14 @@
 // shop in the carusel, on the home page, throughout"). The members app serves
 // them at /tools/cards.json for this site's origin only. Each card holds what
 // the public members Tools page already shows a signed-out visitor: the public
-// name, category, the status line and the photo. It holds no Tool ID, no
-// person and no place text, and this module keeps only the fields named here.
+// name, its use (build, camp, cook), the status line and the photo. It holds
+// no Tool ID, no person and no place text, and this module keeps only the
+// fields named here.
+//
+// The shelf (TIN-9181, operator direction of December 12, 2026: an "easy and
+// appealing way for visitors to flick through and explore our tools"): tools
+// with a photo come first, and a tool with no photo is drawn as its own name
+// on a block in the colour of its use.
 //
 // Nothing here runs at build time: the served HTML carries no tool data, so a
 // page never ships a stale tool. Every failure resolves to null, and the
@@ -25,6 +31,17 @@ const SLUG_MAX = 64;
 const NAME_MAX = 120;
 const LINE_MAX = 120;
 const ALT_MAX = 300;
+/** How many rows of an answer are read at all. The members list holds far fewer. */
+const ROWS_MAX = 500;
+
+/**
+ * The uses the members app names (platform src/lib/tools/uses.ts). A card with
+ * any other value, or none, is drawn as 'more'.
+ */
+export const TOOL_USES = ['build', 'grow', 'camp', 'cook', 'sew', 'ride', 'play', 'more'] as const;
+export type ToolUse = (typeof TOOL_USES)[number];
+const STATUSES = ['available', 'on_loan', 'not_available'] as const;
+export type ToolStatus = (typeof STATUSES)[number];
 /** A photo address is a members tool photo rendition and nothing else. */
 const PHOTO = /^https:\/\/members\.greatfallstoolbus\.org\/tools\/photo\/[0-9a-f]{64}\/(?:480|960|1600)\.jpg$/u;
 
@@ -39,7 +56,10 @@ export interface ToolCardPhoto {
 export interface ToolCard {
 	slug: string;
 	name: string;
-	categoryLabel: string;
+	/** What a visitor would do with it. Sets the colour and mark of a tool with no photo. */
+	use: ToolUse;
+	/** The status, or '' when the members page shows none. */
+	status: ToolStatus | '';
 	/** The status line as the members page shows it, or '' when it shows none. */
 	availability: string;
 	/** Null for a tool with no photo yet. */
@@ -81,9 +101,9 @@ function parsePhoto(value: unknown): ToolCardPhoto | null {
 }
 
 /**
- * Validates a parsed answer. Returns only well-formed cards, at most `limit`,
- * and drops everything else, including any field this site does not show.
- * Never throws.
+ * Validates a parsed answer. Returns only well-formed cards, tools with a photo
+ * first and the members order otherwise, at most `limit`, and drops everything
+ * else, including any field this site does not show. Never throws.
  */
 export function parseCards(value: unknown, limit: number = CARDS_SHOWN): ToolCard[] {
 	if (typeof value !== 'object' || value === null || Array.isArray(value)) return [];
@@ -91,27 +111,32 @@ export function parseCards(value: unknown, limit: number = CARDS_SHOWN): ToolCar
 	if (!Array.isArray(tools)) return [];
 	const cards: ToolCard[] = [];
 	const seen = new Set<string>();
-	for (const raw of tools) {
-		if (cards.length >= limit) break;
+	for (const raw of tools.slice(0, ROWS_MAX)) {
 		if (typeof raw !== 'object' || raw === null) continue;
-		const { slug, name, categoryLabel, availability, photo } = raw as Record<string, unknown>;
+		const { slug, name, use, availability, photo } = raw as Record<string, unknown>;
 		if (typeof slug !== 'string' || slug.length > SLUG_MAX || !SLUG.test(slug) || seen.has(slug)) continue;
 		const publicName = text(name, NAME_MAX);
 		if (!publicName) continue;
-		const status =
+		const state =
 			typeof availability === 'object' && availability !== null
-				? text((availability as { text?: unknown }).text, LINE_MAX)
+				? (availability as { status?: unknown; text?: unknown })
 				: null;
+		const line = state ? text(state.text, LINE_MAX) : null;
+		const status = STATUSES.find((known) => known === state?.status);
 		seen.add(slug);
 		cards.push({
 			slug,
 			name: publicName,
-			categoryLabel: text(categoryLabel, LINE_MAX) ?? '',
-			availability: status ?? '',
+			use: TOOL_USES.find((known) => known === use) ?? 'more',
+			// A status with no line, or a line with no known status, shows nothing.
+			status: line && status ? status : '',
+			availability: line && status ? line : '',
 			photo: parsePhoto(photo),
 		});
 	}
-	return cards;
+	// Photographs first, in the members order otherwise (a stable sort).
+	cards.sort((a, b) => Number(b.photo !== null) - Number(a.photo !== null));
+	return cards.slice(0, Math.max(0, limit));
 }
 
 export interface CardsSeams {

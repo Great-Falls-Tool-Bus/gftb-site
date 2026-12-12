@@ -24,12 +24,29 @@
 /** The header and footer item for the members Tools pages. */
 export const TOOLS_LINK_LABEL = 'Tools';
 
-/** The Tools carousel section: its heading, its short body and the one link that always renders. */
+/**
+ * The Tools carousel section: its heading, its short body and the one link that
+ * always renders. The body is the members Tools page's own lead line.
+ */
 export const TOOLS_SECTION = {
 	heading: 'Tools to borrow',
-	paragraphs: ['Members borrow these tools for their projects and repairs.', 'Anyone can look through them.'],
+	paragraphs: ['Anyone can look.', 'Members borrow a tool for seven days.'],
 	linkLabel: 'See every tool',
 } as const;
+
+/**
+ * Browse by use (TIN-9181): plain links under the heading into the members
+ * Tools page, one for each use that has tools today. The key is the members
+ * page's `use` value (platform src/lib/tools/uses.ts) and the label is the
+ * members page's own. Add a row when the bus gains a tool of another use.
+ */
+export const TOOLS_USES = [
+	{ key: 'build', label: 'Build and fix' },
+	{ key: 'camp', label: 'Camp and hike' },
+	{ key: 'cook', label: 'Cook and preserve' },
+	{ key: 'sew', label: 'Sew and mend' },
+	{ key: 'play', label: 'Play' },
+] as const;
 
 /** The other words of the carousel and of the hero button. */
 export const TOOLS_SHOP = {
@@ -37,8 +54,8 @@ export const TOOLS_SHOP = {
 	heroLabel: 'Browse tools',
 	searchLabel: 'Search the tools',
 	searchButton: 'Search',
-	/** The tile for a tool with no photo yet (operator ruling of December 12, 2026). */
-	noPhoto: 'No photo yet',
+	/** The name of the links by use, for a screen reader. */
+	usesLabel: 'Browse by what you are doing',
 	/** The name of the row of cards, for a screen reader. */
 	rowLabel: 'Tools to borrow, in a row',
 	earlier: 'Earlier tools',
