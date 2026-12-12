@@ -270,6 +270,25 @@ describe('leak-scan detections', () => {
 		]) {
 			expect(idsFiring(sanctioned), sanctioned).not.toContain('gated-member-app-url');
 		}
+		// TIN-3944 (Jess, December 12, 2026, "Megaphone decisions"): the public
+		// members notices page, the feed the Notices band reads and one notice page.
+		for (const sanctioned of [
+			`fetch("${MEMBERS}/notices.json",{credentials:"omit"})`,
+			`<a href="${MEMBERS}/notices">All notices</a>`,
+			`<a href="${MEMBERS}/notices/33333333-3333-4333-8333-333333333333">Bus day</a>`,
+		]) {
+			expect(idsFiring(sanctioned), sanctioned).not.toContain('gated-member-app-url');
+		}
+		// Anything else that only starts like a notices address still fails.
+		for (const leaked of [
+			`"${MEMBERS}/notices-admin"`,
+			`"${MEMBERS}/notices/new"`,
+			`"${MEMBERS}/notices/33333333-3333-4333-8333-333333333333/edit"`,
+			`"${MEMBERS}/notices.json/extra"`,
+			`"${MEMBERS}/megaphone"`,
+		]) {
+			expect(idsFiring(leaked), leaked).toContain('gated-member-app-url');
+		}
 		for (const leaked of [
 			// a members URL with no mark, or the mark after the href
 			`<a href="${MEMBERS}/login">Sign in</a>`,

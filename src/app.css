@@ -3530,3 +3530,38 @@ html[data-mode='dark'] {
 .tb-mark .wheels {
 	fill: var(--tb-wheel);
 }
+
+/* Notices band (TIN-3944). Rendered only once notices arrive in the browser.
+ * A body is plain text: its line breaks are kept and a long word wraps. */
+.notices-band__list {
+	display: grid;
+	gap: 1rem;
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.notices-band__item {
+	border-left: 4px solid var(--accent);
+	padding: 0.25rem 0 0.25rem 1rem;
+}
+
+.notices-band__title {
+	margin: 0 0 0.25rem;
+}
+
+.notices-band__date {
+	margin: 0 0 0.5rem;
+	font-size: 0.9rem;
+	opacity: 0.85;
+}
+
+.notices-band__body {
+	margin: 0;
+	white-space: pre-line;
+	overflow-wrap: anywhere;
+}
+
+.notices-band__all {
+	margin: 1rem 0 0;
+}

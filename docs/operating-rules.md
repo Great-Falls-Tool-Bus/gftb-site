@@ -102,6 +102,25 @@ only from marked anchors.
   Apply and sign-in row, the "How membership works" links and the tailnet
   prompt.
 
+Keyholder notices on this site (Jess, December 12, 2026, recorded on the
+megaphone issue as "Megaphone decisions": a notice lives in the members site
+and the public site shows it live, as it shows tools). This is the second
+live read of the members app, after the tool cards.
+
+- The Notices band (`src/lib/components/NoticesBand.svelte`) on the home page
+  is the one place a notice appears. It reads the members app's
+  `/notices.json` in the visitor's browser (`src/lib/notices/feed.ts`). The
+  served HTML and this repository hold no notice.
+- The feed holds the notices posted in the last 14 days. Each has a title, a
+  plain-text body, the day it is about, when it was posted and a link to its
+  members page. Never an author or a person. The band shows the body as text.
+- With scripts off, with no notice in the last 14 days, or when the read
+  fails or times out, the band renders nothing and takes no room.
+- The `gated-member-app-url` leak-scan rule also passes the public members
+  notices: `/notices`, `/notices.json` and one notice page
+  `/notices/<uuid>`, in markup and in script. Every other address that only
+  starts like them still fails.
+
 ## Entrypoints and stack
 
 - Use `just <recipe>` for every operation. Do not invoke Vite or Bazel
