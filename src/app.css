@@ -1522,6 +1522,8 @@ html.js .tools-shop:is([data-tools-shop='idle'], [data-tools-shop='loading']) .t
 	overflow-x: auto;
 	overscroll-behavior-x: contain;
 	scroll-snap-type: x proximity;
+	/* The snap line sits inside the padding, so the row rests at its start. */
+	scroll-padding-inline: 4px;
 	padding: 4px 4px 0.75rem;
 }
 
