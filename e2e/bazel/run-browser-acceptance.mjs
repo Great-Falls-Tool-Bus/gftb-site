@@ -155,6 +155,16 @@ try {
 				body: '<!doctype html><title>Sign in</title>',
 			});
 		}
+		// CARDS_URL in src/lib/tools/cards.ts, the Tools carousel's read: an answer
+		// with no tools, as e2e/support/network.ts gives.
+		if (url === 'https://members.greatfallstoolbus.org/tools/cards.json') {
+			return route.fulfill({
+				status: 200,
+				contentType: 'application/json',
+				headers: { 'access-control-allow-origin': baseURL },
+				body: '{"tools":[]}',
+			});
+		}
 		return route.abort('blockedbyclient');
 	});
 	const errors = [];

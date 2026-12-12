@@ -61,6 +61,8 @@ async function fulfillAnonymousManifest(route: Route): Promise<void> {
  */
 export async function stubAnonymousManifest(page: Page): Promise<void> {
 	await page.route(MANIFEST_URL, fulfillAnonymousManifest);
+	// The Tools carousel's read stays local too, with no tools.
+	await page.route(CARDS_URL, (route) => fulfillToolCards(route, { tools: [] }));
 }
 
 /** Two public tool cards as the members app serves them: one with a photo, one with none yet. */

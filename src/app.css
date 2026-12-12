@@ -1453,6 +1453,8 @@ html.motion-safe-ready .reveal-armed.reveal-in {
  * radius anywhere. The row never moves by itself. */
 .tools-shop {
 	display: grid;
+	/* minmax(0, 1fr): the row of cards scrolls inside the pane and never widens it. */
+	grid-template-columns: minmax(0, 1fr);
 	gap: 1.25rem;
 	border-left: 4px solid var(--accent);
 }
