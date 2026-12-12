@@ -1,6 +1,7 @@
 // The 2026-09-10 and 2026-09-19 rulings cover the mark driving in and parking on full loads.
-// The veil waits for wiper hydration and can clear without the bundle. Since 2026-10-02, #goals
-// supplies the landing target and readiness signal.
+// The veil waits for wiper hydration and can clear without the bundle. #goals supplies the
+// readiness signal. The landing target is #tools, the first section under the hero, since
+// the operator direction of December 12, 2026.
 import { expect, test, type Page } from '@playwright/test';
 import { skipHomeIntro } from './support/intro';
 import { stubAnonymousManifest } from './support/network';
@@ -12,7 +13,7 @@ const state = (page: Page) => page.evaluate(() => document.documentElement.datas
 const visibility = (page: Page) => intro(page).evaluate((el) => getComputedStyle(el).visibility);
 const targetTop = (page: Page) =>
 	page.evaluate(() => {
-		const target = document.querySelector('#goals');
+		const target = document.querySelector('#tools');
 		if (!target) return null;
 		const margin = Number.parseFloat(getComputedStyle(target).scrollMarginTop) || 0;
 		const max = document.documentElement.scrollHeight - window.innerHeight;

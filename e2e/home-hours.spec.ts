@@ -114,7 +114,8 @@ async function expectPlacement(page: Page) {
 		document.querySelector('.page-shell')?.firstElementChild?.id,
 		document.querySelector('.page-shell > #faq + #hours + #log') !== null,
 	]);
-	expect(order).toEqual(['goals', true]);
+	// The Tools carousel is the first section under the hero (December 12, 2026).
+	expect(order).toEqual(['tools', true]);
 	expect(await documentOverflow(page)).toBeLessThanOrEqual(0);
 }
 

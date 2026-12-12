@@ -1419,9 +1419,9 @@ html.motion-safe-ready .reveal-armed.reveal-in {
  * Sign in as a plain link beside it with the same 3rem tap height. Wraps to
  * its own line on a phone rather than squeezing. They start at the prose's
  * left edge, the same 1.5rem under it as the hero's .button-row, on the home
- * FAQ and on /join alike. They are mounted by
- * <GatedSlot> only with a member's manifest; there is no hiding rule and no
- * reserved space, so the page reflows when they arrive. */
+ * FAQ and on /join alike. On the home FAQ they are mounted by <GatedSlot>
+ * with the manifest, with no hiding rule and no reserved space, so the page
+ * reflows when they arrive. On /join they are plain links in the served HTML. */
 .join-actions {
 	display: flex;
 	flex-wrap: wrap;
@@ -1446,44 +1446,170 @@ html.motion-safe-ready .reveal-armed.reveal-in {
 	margin-bottom: 2rem;
 }
 
-/* Tools to borrow (home): one glass pane like its neighbours, with
- * the accent edge on the left that marks it as the way into the members Tools
- * pages. Fixed copy and one button, so the pane has no state to wait for and
- * nothing to shift. One column on a phone; from 48rem the button sits on the
- * right, on the last line of the text. Sharp edges: no radius anywhere. */
-.tools-band {
+/* The Tools shop front (src/lib/components/ToolsCarousel.svelte): one glass
+ * pane like its neighbours, with the accent edge on the left that marks the
+ * way into the members Tools pages. A heading, a search box, a row of tool
+ * cards that scrolls sideways and one link to every tool. Sharp edges: no
+ * radius anywhere. The row never moves by itself. */
+.tools-shop {
 	display: grid;
-	gap: 1.5rem;
+	/* minmax(0, 1fr): the row of cards scrolls inside the pane and never widens it. */
+	grid-template-columns: minmax(0, 1fr);
+	gap: 1.25rem;
 	border-left: 4px solid var(--accent);
 }
 
-.tools-band__text {
-	max-width: 46rem;
-}
-
-.tools-band__text h2 {
-	margin-bottom: 0.85rem;
-}
-
-.tools-band__text p {
+.tools-shop__head h2 {
 	margin-bottom: 0.5rem;
+}
+
+.tools-shop__head p {
+	margin: 0;
 	font-size: 1.05rem;
 }
 
-.tools-band__text p:last-child {
-	margin-bottom: 0;
+.tools-shop__search {
+	display: grid;
+	gap: 0.4rem;
+	max-width: 34rem;
 }
 
-.tools-band__action .button {
-	min-width: 12rem;
+.tools-shop__search label {
+	font-weight: 700;
 }
 
-@media (min-width: 48rem) {
-	.tools-band {
-		grid-template-columns: minmax(0, 1fr) auto;
-		align-items: end;
-		gap: 2.5rem;
-	}
+.tools-shop__search-row {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.75rem;
+}
+
+/* The field keeps the opaque --panel fill, as the contact form's fields do. */
+.tools-shop__search input {
+	flex: 1 1 12rem;
+	min-width: 0;
+	min-height: 3rem;
+	border: 1px solid var(--accent);
+	border-radius: 0;
+	padding: 0.6rem 0.75rem;
+	background: var(--panel);
+	color: var(--fg);
+	font: inherit;
+	appearance: none;
+}
+
+.tools-shop__search input:focus-visible,
+.tools-shop__row:focus-visible {
+	outline: 2px solid var(--highlight-edge);
+	outline-offset: 2px;
+}
+
+.tools-shop__search .button,
+.tools-shop__steps .button {
+	font: inherit;
+	font-weight: 800;
+	cursor: pointer;
+}
+
+/* With scripts on, the row holds its place before the cards arrive, so the
+ * page below does not jump. With scripts off, or after a failed read, it
+ * takes no room. */
+html.js .tools-shop:is([data-tools-shop='idle'], [data-tools-shop='loading']) .tools-shop__rail {
+	min-height: 16rem;
+}
+
+.tools-shop__row {
+	overflow-x: auto;
+	overscroll-behavior-x: contain;
+	scroll-snap-type: x proximity;
+	/* The snap line sits inside the padding, so the row rests at its start. */
+	scroll-padding-inline: 4px;
+	padding: 4px 4px 0.75rem;
+}
+
+.tools-shop__row ul {
+	display: flex;
+	gap: 1rem;
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.tools-shop__card {
+	position: relative;
+	flex: 0 0 min(70vw, 16rem);
+	display: grid;
+	align-content: start;
+	gap: 0.4rem;
+	scroll-snap-align: start;
+}
+
+.tools-shop__card:focus-within {
+	outline: 2px solid var(--highlight-edge);
+	outline-offset: 2px;
+}
+
+.tools-shop__photo {
+	display: block;
+	width: 100%;
+	height: auto;
+	aspect-ratio: 3 / 2;
+	object-fit: cover;
+	background: var(--rule);
+}
+
+/* A tool with no photo yet: a dashed frame, a struck camera and the words. */
+.tools-shop__no-photo {
+	display: grid;
+	place-items: center;
+	align-content: center;
+	gap: 0.4rem;
+	aspect-ratio: 3 / 2;
+	margin: 0;
+	border: 2px dashed var(--accent);
+	color: var(--fg);
+	font-weight: 700;
+}
+
+.tools-shop__no-photo svg {
+	width: 3.5rem;
+	height: auto;
+}
+
+.tools-shop__name {
+	margin: 0;
+	font-size: 1.1rem;
+	line-height: 1.3;
+}
+
+/* The name link covers the whole card, so the card is one target. */
+.tools-shop__name a::after {
+	content: '';
+	position: absolute;
+	inset: 0;
+}
+
+.tools-shop__status {
+	margin: 0;
+	font-size: 0.95rem;
+	font-weight: 700;
+}
+
+.tools-shop__steps {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.75rem;
+	margin-top: 0.75rem;
+}
+
+/* A step button at its end stays readable and says so with a dashed edge. */
+.tools-shop__steps .button[aria-disabled='true'] {
+	border-style: dashed;
+	cursor: default;
+}
+
+.tools-shop__all {
+	margin: 0;
 }
 
 .grid {

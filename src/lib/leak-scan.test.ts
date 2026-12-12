@@ -206,15 +206,17 @@ describe('leak-scan detections', () => {
 	// Operator rulings 2026-11-14 narrow that: the header, hero and footer Join
 	// links, marked data-public-join, may be plain links, and so may the exact
 	// sign-in and member-area links of the members footer, each marked
-	// data-public-member with its paired value. Every other /join anchor and
-	// every other member-app address stays forbidden.
+	// data-public-member with its paired value. The operator direction of
+	// December 12, 2026 adds the public members Tools pages and the application
+	// form, marked or not. Every other /join anchor and every other member-app
+	// address stays forbidden.
 	it('forbids member-app addresses and /join links in public output, but allows the manifest URL', () => {
 		const manifest = 'https://members.greatfallstoolbus.org/api/public-surface';
 		expect(idsFiring(`const u="${manifest}";`)).not.toContain('gated-member-app-url');
 		expect(idsFiring(`fetch('${manifest}',{credentials:'include'})`)).not.toContain('gated-member-app-url');
 		for (const leaked of [
 			'<a href="https://members.greatfallstoolbus.org/login">Sign in</a>',
-			'<a href="https://members.greatfallstoolbus.org/apply">Apply</a>',
+			'<a href="https://members.greatfallstoolbus.org/apply/verify">Apply</a>',
 			'href:"https://members.greatfallstoolbus.org/"',
 			'https://members.greatfallstoolbus.org',
 			`${manifest}/extra`,
@@ -274,13 +276,17 @@ describe('leak-scan detections', () => {
 			`<a href="${MEMBERS}/login" data-public-member="sign-in">Sign in</a>`,
 			// a mark on the wrong URL, or a mark value outside the fixed set
 			`<a data-public-member="tools" href="${MEMBERS}/login">x</a>`,
-			// the retired tools target and deeper tool paths (TIN-3814)
+			// the retired tools target, and paths that only start like a public one
 			`<a data-public-member="tools" href="${MEMBERS}/scan">Tools</a>`,
-			`<a data-public-member="tools" href="${MEMBERS}/tools/drill">x</a>`,
-			`<a data-public-member="tools" href="${MEMBERS}/tools?q=drill">x</a>`,
+			`<a data-public-member="tools" href="${MEMBERS}/toolshed">x</a>`,
+			`<a data-public-member="tools" href="${MEMBERS}/tools-admin">x</a>`,
+			`"${MEMBERS}/tool-care"`,
+			`"${MEMBERS}/intake/listings"`,
 			`<a data-public-member="sign-in" href="${MEMBERS}/membership">x</a>`,
 			`<a data-public-member="keyholder" href="${MEMBERS}/review">Review</a>`,
-			`<a data-public-member="sign-in" href="${MEMBERS}/apply">Apply</a>`,
+			`<a data-public-member="apply" href="${MEMBERS}/apply/withdraw">x</a>`,
+			`"${MEMBERS}/applying"`,
+			`"${MEMBERS}/applications"`,
 			// anything beyond the exact URL: a query, a deeper path, http
 			`<a data-public-member="sign-in" href="${MEMBERS}/login?returnTo=/home">x</a>`,
 			`<a data-public-member="membership" href="${MEMBERS}/membership/leave">x</a>`,
@@ -297,10 +303,27 @@ describe('leak-scan detections', () => {
 		}
 		// The mark lifts nothing else: a marked anchor to the member host still fails.
 		for (const leaked of [
-			'<a data-public-join="header" href="https://members.greatfallstoolbus.org/apply">Apply</a>',
+			'<a data-public-join="header" href="https://members.greatfallstoolbus.org/review">Review</a>',
 			'<a data-public-join="hero" href="https://members.greatfallstoolbus.org/login">Sign in</a>',
 		]) {
 			expect(idsFiring(leaked), leaked).toContain('gated-member-app-url');
+		}
+		// Operator direction of December 12, 2026: this site shows tools like a
+		// shop. The public members Tools pages and everything under them (the
+		// cards the carousel reads, each tool page and each photo) and the
+		// application form may appear in markup and in script, marked or not.
+		for (const sanctioned of [
+			`fetch("${MEMBERS}/tools/cards.json",{credentials:"omit"})`,
+			`const t="${MEMBERS}/tools";`,
+			'`' + MEMBERS + '/tools/${e}`',
+			`<a href="${MEMBERS}/tools/cordless-drill">Cordless drill</a>`,
+			`<a data-public-member="tools" href="${MEMBERS}/tools?q=drill">x</a>`,
+			`<form role="search" method="GET" action="${MEMBERS}/tools">`,
+			`<img src="${MEMBERS}/tools/photo/${'a'.repeat(64)}/480.jpg" alt="">`,
+			`<a class="button" data-public-member="apply" href="${MEMBERS}/apply">Apply</a>`,
+			`<a href="${MEMBERS}/apply?tool=cordless-drill">Join to borrow</a>`,
+		]) {
+			expect(idsFiring(sanctioned), sanctioned).not.toContain('gated-member-app-url');
 		}
 		for (const fine of [
 			'<a href="/joinery">x</a>',
