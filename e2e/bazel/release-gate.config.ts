@@ -3,10 +3,10 @@ import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import smoke from './browser-acceptance.config.ts';
 
-// //:release_gate_browser_test: what a visitor needs from a release. Links,
-// the page with scripts off and contrast. The wiper, parallax, glass and
-// reveal specs stay in //:browser_smoke_test and //:e2e_test and do not block
-// a release (docs/operating-rules.md, "Release gate").
+// //:release_gate_browser_test: the visitor rows. Links, the page with
+// scripts off and contrast, apart from the wiper, parallax, glass and reveal
+// specs in //:browser_smoke_test and //:e2e_test. No browser run blocks a
+// release (docs/operating-rules.md, "Release gate").
 const testDir = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 
 export const RELEASE_GATE_SPECS = [

@@ -985,14 +985,14 @@ class RepositoryContractTests(unittest.TestCase):
         self.assertIn('"browser-acceptance",', smoke)
 
     def test_release_gate_runs_visitor_specs_and_skips_effect_specs(self) -> None:
-        # The release gate is build, links, the page with scripts off and
-        # contrast. `just gate-deploy` filters out the browser-acceptance tag,
-        # so the effect specs in //:browser_smoke_test do not block a release
-        # and //:release_gate_browser_test, which lacks that tag, does.
+        # No browser run blocks a release (TIN-9179 56d24149): `just gate-deploy`
+        # filters out the browser-acceptance tag, which both browser targets
+        # carry. //:release_gate_browser_test keeps the visitor rows (links, the
+        # page with scripts off, contrast) apart from the effect specs.
         gate = bazel_target(self.build, "release_gate_browser_test")
         self.assertIn('"release-gate.config.ts",', gate)
         self.assertIn('"GF_RBE_CHROMIUM_EXECUTABLE": "/bin/chromium"', gate)
-        self.assertNotIn('"browser-acceptance"', gate)
+        self.assertIn('"browser-acceptance",', gate)
         self.assertNotIn('"manual"', gate)
         self.assertIn('":release_gate_browser_test"', bazel_target(self.build, "ci_validation_suite"))
         self.assertIn("--test_tag_filters=-browser-acceptance", recipe(self.justfile, "gate-deploy"))

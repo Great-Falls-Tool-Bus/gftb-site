@@ -685,11 +685,12 @@ js_test(
     timeout = "long",
 )
 
-# The release gate's browser rows: links, the page with scripts off and
-# contrast, four specs over the declared //:build with GF's /bin/chromium, as
-# //:browser_smoke_test. It carries no browser-acceptance tag, so
-# `just gate-deploy` runs it. The effect specs (wiper, parallax, glass, reveal)
-# stay in //:browser_smoke_test and //:e2e_test and do not block a release.
+# The visitor rows: links, the page with scripts off and contrast, four specs
+# over the declared //:build with GF's /bin/chromium, as //:browser_smoke_test.
+# No browser run blocks a release (TIN-9179 56d24149), so this target and the
+# effect specs (wiper, parallax, glass, reveal) both carry the
+# browser-acceptance tag, which `just gate-deploy` filters out. A failure here
+# is what a visitor sees and is fixed first.
 js_test(
     name = "release_gate_browser_test",
     data = [
@@ -714,8 +715,9 @@ js_test(
         "PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD": "1",
     },
     tags = [
+        "browser-acceptance",
         "exclusive-if-local",
-        "release-gate",
+        "visitor-rows",
     ],
     timeout = "long",
 )

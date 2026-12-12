@@ -119,16 +119,16 @@ whose archive is not public.
   host, posted on the PR. `just ci` is a local convenience, not CI evidence.
 - Operator direction 2026-10-28 (TIN-7477): the lab-host merge gate is
   `just gate-deploy`. It runs the same stamped suite and scanned build as
-  `just check` but leaves out the effect specs in `//:browser_smoke_test` and
-  the hooks mirror. Those run in `just check`, the full local suite.
-- Release gate (TIN-9179): a release needs a passing `just gate-deploy` on the
-  released commit. That is the scanned build, the unit and drift tests, and
-  `//:release_gate_browser_test`: links, the page with scripts off and
-  contrast (`e2e/bazel/release-gate.config.ts`, four specs, the host
-  `/bin/chromium`). The effect specs do not block a release: the wiper,
-  parallax, glass, reveal and motion permission rows in
-  `//:browser_smoke_test` and `//:e2e_test`. They still run in `just check`
-  and `just test-e2e`, and a failure there is a defect to fix, not a hold.
+  `just check` but leaves out the browser specs and the hooks mirror. Those run in `just check`, the full local suite.
+- Release gate (operator decision of December 12, 2026, TIN-9179
+  `56d24149`): a release needs a passing `just gate-deploy` on the released
+  commit. That is the scanned build, lint, type checks, unit and drift tests.
+  No browser run blocks a release. `just check` runs two browser targets.
+  `//:release_gate_browser_test` holds the visitor rows: links, the page with
+  scripts off and contrast (`e2e/bazel/release-gate.config.ts`, four specs).
+  `//:browser_smoke_test` and `//:e2e_test` hold the effect specs: the wiper,
+  parallax, glass, reveal and motion permission rows. A failure in either is
+  a defect to fix forward, visitor rows first, and never a hold.
 - `just conformance` enters the registered `//:bazel_output_contract_test`.
 - `just qr-verify` cross-checks the pinned payload URL against
   `package.json`'s `homepage`, then regenerates the printed apex QR with the

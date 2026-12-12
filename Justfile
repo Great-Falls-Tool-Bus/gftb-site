@@ -341,9 +341,8 @@ check: hooks-check
 
 # The merge and release gate (TIN-7477, operator direction 2026-10-28: CI runs
 # only what proves a deploy is safe). The same stamped suite and scanned build
-# as `check`, without the effect specs (tag browser-acceptance) and the hooks
-# mirror. //:release_gate_browser_test runs here: links, the page with scripts
-# off and contrast (TIN-9179). ESLint and Prettier (tag lint) run here too, by operator
+# as `check`, without the browser specs (tag browser-acceptance) and the hooks
+# mirror. No browser run blocks a release (TIN-9179 56d24149). ESLint and Prettier (tag lint) run here too, by operator
 # ruling TIN-8092 (2026-11-09), because the GF validate lane runs //:lint_suite
 # and a format drift otherwise surfaced only at the GF proof. `check` stays the
 # full local suite. A test added to //:ci_validation_suite runs here unless it
