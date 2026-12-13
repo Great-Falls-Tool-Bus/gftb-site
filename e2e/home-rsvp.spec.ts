@@ -13,7 +13,7 @@ import {
 import { HOURS_FIXTURE_GLOBAL } from '../src/lib/hours-band';
 
 // RSVP for a work session (operator interview 2026-10-02, Option A): the
-// dialog posts to the public contact relay as a contact message whose name
+// dialog posts to the members site's contact route as a contact message whose name
 // starts with "RSVP " and whose message carries "Slot: <id>". Fields: email
 // (required), name or handle and "Anything we should know?" (both optional).
 // No acknowledgement is sent; a keyholder replies by hand.
@@ -96,10 +96,10 @@ test.describe('the RSVP dialog', () => {
 		await expect(dialog.locator('input:not([type="hidden"]), textarea')).toHaveCount(4);
 		await expect(dialog).not.toContainText(/bring|discuss@/iu);
 		await expect(dialog.locator('.rsvp-dialog__privacy')).toHaveText(
-			'We send your email address, and the name and note if you give them, through our form relay to ' +
-				"keyholders@latoolb.us, a private list read by keyholders. The relay adds your connection's IP address. " +
-				'The list keeps a private archive; ask us to delete your message at any time by writing to the same ' +
-				'address. Nothing from this form is stored on this site or in your browser.',
+			'We send your email address, and the name and note if you give them, to the members site, which emails ' +
+				'them to each keyholder. No list gets it. The members site keeps the RSVP for at most 7 days, until it is ' +
+				'sent. Ask us to delete your message at any time by writing to keyholders@latoolb.us. Nothing from this ' +
+				'form is stored on this site or in your browser.',
 		);
 	});
 
@@ -153,6 +153,8 @@ test.describe('the RSVP dialog', () => {
 		expect(capture.payloads).toHaveLength(1);
 	});
 
+	// The members site refuses a post with no proof. The dialog still sends the
+	// four keys and leaves that decision to the endpoint.
 	test('with the challenge service down the RSVP still sends, with four keys', async ({ page, baseURL }) => {
 		const { capture, dialog } = await openRsvp(page, baseURL, { challenge: 'down' });
 		await dialog.locator('#rsvp-email').fill(EMAIL);

@@ -17,11 +17,16 @@ data, private mail, and private list archives stay outside this repository.
 It owns no member records, auth, payments, mail administration, private
 content, DNS, Cloudflare state, cluster state, or GitOps apply authority. The
 browser may submit the public contact form and the work session RSVP dialog
-to the separately owned `forms.latoolb.us` API (the RSVP since operator
-interview 2026-10-02: it posts to `/api/contact` as a contact message whose
-name starts with `RSVP ` and whose message carries `Slot: <id>`; no
-acknowledgement is sent). This repo neither implements nor administers that
-API.
+to the contact route of the separately owned members site,
+`https://members.greatfallstoolbus.org/api/contact`, with its proof-of-work
+challenge at `/api/contact/challenge` (Jess, 2026-12-13: "Mail each keyholder
+directly (Recommended)"). The members site mails each keyholder directly and
+no list receives the message. The RSVP posts as a contact message whose name
+starts with `RSVP ` and whose message carries `Slot: <id>` and
+`Session: <label>` (operator interview 2026-10-02). No acknowledgement is
+sent. The list signup still posts to the separately owned `forms.latoolb.us`
+API. This repo neither implements nor administers either API, and the leak
+scan allows only those two members addresses.
 
 The production image identity is exactly
 `ghcr.io/great-falls-tool-bus/gftb-site`. Publishing a `sha-<40 hex SHA>` image

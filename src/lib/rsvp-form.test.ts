@@ -148,7 +148,12 @@ describe('what the dialog says when a send does not land', () => {
 		expect(rsvpFailureFor(400, { error: 'a valid email is required' })).toBe('invalid-email');
 		expect(rsvpFailureFor(400)).toBe('invalid-email');
 		expect(rsvpFailureFor(400, { error: 'verification required' })).toBe('verification');
+		expect(rsvpFailureFor(400, { ok: false, error: 'verification already used' })).toBe('verification');
+		expect(rsvpFailureFor(400, { ok: false, error: 'message must be 1 to 5000 characters' })).toBe('rejected');
 		expect(rsvpFailureFor(429)).toBe('rate-limited');
+		expect(rsvpFailureFor(429, { ok: false, error: 'rate limited' })).toBe('rate-limited');
+		expect(rsvpFailureFor(429, { ok: false, error: 'too many messages this hour' })).toBe('busy');
+		expect(rsvpFailureFor(404)).toBe('rejected');
 		expect(rsvpFailureFor(500)).toBe('server');
 		expect(rsvpFailureFor(503)).toBe('server');
 		expect(rsvpFailureFor(413)).toBe('rejected');

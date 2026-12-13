@@ -21,6 +21,18 @@ export interface ContactPayload {
 /** Shared by the contact form and the list signup: one email shape, one home. */
 export const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
+/**
+ * The reply address rule of the members site's contact route: one plain
+ * address of at most 254 characters, with no comma, angle bracket, quote,
+ * parenthesis, semicolon or colon. The route puts it in Reply-To only.
+ */
+export const REPLY_ADDRESS_RE = /^[^\s@,<>"'();:]+@[^\s@,<>"'();:]+\.[^\s@,<>"'();:]+$/;
+export const REPLY_ADDRESS_MAX = 254;
+
+export function isReplyAddress(email: string): boolean {
+	return email.length <= REPLY_ADDRESS_MAX && REPLY_ADDRESS_RE.test(email);
+}
+
 export function emptyContactValues(): ContactFormValues {
 	return { name: '', email: '', message: '', website: '' };
 }
@@ -35,7 +47,7 @@ export function validateContactForm(values: ContactFormValues): ContactFieldErro
 
 	const email = values.email.trim();
 	if (!email) errors.email = 'We need an email so a keyholder can reply.';
-	else if (!EMAIL_RE.test(email)) errors.email = 'That email does not look right. Check it and try again.';
+	else if (!isReplyAddress(email)) errors.email = 'That email does not look right. Check it and try again.';
 
 	if (values.message.trim().length < 10) {
 		errors.message = 'Add a little more about what you are reaching out about.';
@@ -58,11 +70,17 @@ export function toContactPayload(values: ContactFormValues, altcha = ''): Contac
 	return payload;
 }
 
-export function contactApiUrl(endpoint: string): string {
-	return `${endpoint.replace(/\/+$/, '')}/api/contact`;
-}
+// The contact form and the work session RSVP dialog post to the members
+// platform, which mails each keyholder directly (Jess, December 13, 2026:
+// "Mail each keyholder directly (Recommended)"). Each address is written out
+// whole: the leak scan allows these two members addresses and no bare origin.
+/** Where the contact form and the RSVP dialog post. */
+export const CONTACT_API_URL = 'https://members.greatfallstoolbus.org/api/contact';
+/** Where their proof-of-work widget fetches its challenge. */
+export const CONTACT_CHALLENGE_URL = 'https://members.greatfallstoolbus.org/api/contact/challenge';
 
-export function contactChallengeUrl(endpoint: string): string {
+/** The form handler's challenge route. The list signup alone still uses it. */
+export function formsChallengeUrl(endpoint: string): string {
 	return `${endpoint.replace(/\/+$/, '')}/api/challenge`;
 }
 

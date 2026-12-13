@@ -1,5 +1,5 @@
 // RSVP for a work session on the bus (operator interview 2026-10-02). An RSVP
-// rides the public contact relay as a contact message whose name starts with
+// rides the members site's contact route as a contact message whose name starts with
 // "RSVP " and whose message carries "Slot: <id>"; no acknowledgement is sent.
 // Before hydration, and wherever the relay cannot be reached, the band's RSVP
 // control is a mailto link built here. Unlike the contact builder it writes
@@ -11,7 +11,7 @@
 // solved. The relay's own bounds are a name of 1 to 200 characters and a
 // message of 1 to 5000; the builders below clip to them so a request is
 // never refused for length.
-import { EMAIL_RE, type ContactPayload } from './contact-form';
+import { isReplyAddress, type ContactPayload } from './contact-form';
 
 /**
  * Dispatched on `window` by the band's RSVP button once hydrated, cancelable.
@@ -26,7 +26,7 @@ export const RSVP_OPEN_ATTR = 'data-rsvp-open';
 export const RSVP_EMAIL_MAX = 254;
 export const RSVP_HANDLE_MAX = 80;
 export const RSVP_NOTE_MAX = 500;
-/** The relay's own bounds (`validate()` in the form handler). */
+/** The contact route's own bounds on the members site. */
 export const RELAY_NAME_MAX = 200;
 export const RELAY_MESSAGE_MAX = 5000;
 
@@ -63,7 +63,7 @@ export function validateRsvp(values: RsvpFormValues): RsvpFieldErrors {
 	const errors: RsvpFieldErrors = {};
 	const email = values.email.trim();
 	if (!email) errors.email = 'We need an email so a keyholder can reply.';
-	else if (email.length > RSVP_EMAIL_MAX || !EMAIL_RE.test(email)) errors.email = RSVP_CHECK_EMAIL;
+	else if (email.length > RSVP_EMAIL_MAX || !isReplyAddress(email)) errors.email = RSVP_CHECK_EMAIL;
 	if (values.handle.trim().length > RSVP_HANDLE_MAX) {
 		errors.handle = `Keep the name or handle to ${RSVP_HANDLE_MAX} characters.`;
 	}
@@ -107,15 +107,30 @@ export function toRsvpPayload(slot: RsvpSlot, values: RsvpFormValues, altcha = '
  * show the matching recovery.
  */
 export type RsvpFailure =
-	'invalid-email' | 'verification' | 'rate-limited' | 'server' | 'rejected' | 'unreachable' | 'timeout';
+	| 'invalid-email'
+	| 'verification'
+	| 'rate-limited'
+	| 'busy'
+	| 'server'
+	| 'rejected'
+	| 'unreachable'
+	| 'timeout';
 
+/**
+ * The members site's contact route answers a refusal as `{ ok: false, error }`.
+ * Every proof-of-work refusal names verification. A 400 with no message, or
+ * one about the address, points at the email field. Any other 400 is a form
+ * the route refused. A 429 is this connection's limit, or the hourly total
+ * for everyone.
+ */
 export function rsvpFailureFor(status: number, body: unknown = null): RsvpFailure {
+	const message =
+		body && typeof body === 'object' && 'error' in body && typeof body.error === 'string' ? body.error : '';
 	if (status === 400) {
-		const message =
-			body && typeof body === 'object' && 'error' in body && typeof body.error === 'string' ? body.error : '';
-		return /verif/iu.test(message) ? 'verification' : 'invalid-email';
+		if (/verif/iu.test(message)) return 'verification';
+		return message === '' || /email/iu.test(message) ? 'invalid-email' : 'rejected';
 	}
-	if (status === 429) return 'rate-limited';
+	if (status === 429) return /hour/iu.test(message) ? 'busy' : 'rate-limited';
 	if (status >= 500) return 'server';
 	return 'rejected';
 }
@@ -124,6 +139,7 @@ export const RSVP_FAILURE_COPY: Record<RsvpFailure, string> = {
 	'invalid-email': 'Check your email address. The relay could not accept it.',
 	verification: 'The human check needs to run again. Wait a moment, then try again.',
 	'rate-limited': 'Too many messages came from this connection just now. Wait a minute, then try again.',
+	busy: 'The keyholders got many messages this hour. Try again later.',
 	server: 'The relay had a problem on its side. Try again in a few minutes.',
 	rejected: 'The relay did not accept the RSVP.',
 	unreachable: 'We could not reach the relay.',

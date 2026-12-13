@@ -2,9 +2,10 @@
 
 This repository builds the static site artifact served at
 <https://greatfallstoolbus.org>. It has no application server, user accounts,
-or analytics. The browser may submit the public contact form to the separately
-operated `forms.latoolb.us` API; this repository owns neither that service nor
-its submitted data.
+or analytics. The browser may submit the public contact form and the work
+session RSVP to the separately operated members site at
+`members.greatfallstoolbus.org`, and the list signup to the `forms.latoolb.us`
+API. This repository owns neither service nor their submitted data.
 
 ## Reporting a vulnerability
 

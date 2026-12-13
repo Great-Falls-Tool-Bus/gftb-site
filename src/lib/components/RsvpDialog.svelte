@@ -7,7 +7,7 @@
 	import { onMount, tick } from 'svelte';
 	import { SvelteSet } from 'svelte/reactivity';
 	import { Dialog } from '@skeletonlabs/skeleton-svelte';
-	import { contactApiUrl, contactChallengeUrl, hasErrors, isHoneypotTripped } from '#lib/contact-form.js';
+	import { CONTACT_API_URL, CONTACT_CHALLENGE_URL, hasErrors, isHoneypotTripped } from '#lib/contact-form.js';
 	import { loadAltchaWidget, resolveAltcha, watchAltcha } from '#lib/altcha-loader.js';
 	import {
 		buildRsvpMailtoHref,
@@ -38,7 +38,6 @@
 		CloseTrigger: DialogCloseTrigger,
 	} = Dialog;
 
-	const formEndpoint = 'https://forms.latoolb.us';
 	const keyholders = 'keyholders@latoolb.us';
 	const requestTimeoutMs = 15_000;
 
@@ -164,7 +163,7 @@
 		const controller = new AbortController();
 		const timer = setTimeout(() => controller.abort(), requestTimeoutMs);
 		try {
-			const response = await fetch(contactApiUrl(formEndpoint), {
+			const response = await fetch(CONTACT_API_URL, {
 				method: 'POST',
 				headers: { 'content-type': 'application/json' },
 				body: JSON.stringify(payload),
@@ -263,7 +262,7 @@
 					<form
 						class="rsvp-dialog__form"
 						method="post"
-						action={contactApiUrl(formEndpoint)}
+						action={CONTACT_API_URL}
 						onsubmit={handleSubmit}
 						novalidate
 					>
@@ -322,21 +321,21 @@
 
 						<altcha-widget
 							bind:this={widgetEl}
-							challengeurl={contactChallengeUrl(formEndpoint)}
+							challengeurl={CONTACT_CHALLENGE_URL}
 							name="altcha"
 							auto="onload"
 							label="Human verification"
 						></altcha-widget>
 						<p class="form-help">
-							A private, puzzle-free proof-of-work check accompanies the request. If it is unavailable, you can still
-							send.
+							A private, puzzle-free proof-of-work check runs in your browser before the RSVP goes. If it cannot run,
+							send your RSVP by email instead.
 						</p>
 
 						<p class="rsvp-dialog__privacy">
-							We send your email address, and the name and note if you give them, through our form relay to
-							keyholders@latoolb.us, a private list read by keyholders. The relay adds your connection's IP address. The
-							list keeps a private archive; ask us to delete your message at any time by writing to the same address.
-							Nothing from this form is stored on this site or in your browser.
+							We send your email address, and the name and note if you give them, to the members site, which emails
+							them to each keyholder. No list gets it. The members site keeps the RSVP for at most 7 days, until it is
+							sent. Ask us to delete your message at any time by writing to keyholders@latoolb.us. Nothing from this
+							form is stored on this site or in your browser.
 						</p>
 
 						<div class="rsvp-dialog__actions">

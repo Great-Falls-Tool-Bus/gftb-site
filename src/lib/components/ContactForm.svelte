@@ -1,8 +1,8 @@
 <script lang="ts">
 	import {
 		buildMailtoHref,
-		contactApiUrl,
-		contactChallengeUrl,
+		CONTACT_API_URL,
+		CONTACT_CHALLENGE_URL,
 		emptyContactValues,
 		hasErrors,
 		isHoneypotTripped,
@@ -14,7 +14,6 @@
 	import { loadAltchaWidget, resolveAltcha, watchAltcha } from '#lib/altcha-loader.js';
 	import { CONTACT_NEXT_STEP, CONTACT_SENT_NEXT_STEP } from '#lib/contact-copy.js';
 
-	const formEndpoint = 'https://forms.latoolb.us';
 	const keyholders = 'keyholders@latoolb.us';
 	const requestTimeoutMs = 15_000;
 	type Status = 'idle' | 'submitting' | 'success' | 'error';
@@ -66,7 +65,7 @@
 		const controller = new AbortController();
 		const timer = setTimeout(() => controller.abort(), requestTimeoutMs);
 		try {
-			const response = await fetch(contactApiUrl(formEndpoint), {
+			const response = await fetch(CONTACT_API_URL, {
 				method: 'POST',
 				headers: { 'content-type': 'application/json' },
 				body: JSON.stringify(toContactPayload(values, altchaPayload)),
@@ -111,7 +110,7 @@
 		<p>{CONTACT_SENT_NEXT_STEP}</p>
 	</div>
 {:else}
-	<form class="contact-form" method="post" action={contactApiUrl(formEndpoint)} onsubmit={handleSubmit} novalidate>
+	<form class="contact-form" method="post" action={CONTACT_API_URL} onsubmit={handleSubmit} novalidate>
 		{#if status === 'error'}
 			<div class="form-notice form-notice--error" role="alert">
 				<p>{submitError} You can retry or <a href={mailtoHref}>send the same note by email</a>.</p>
@@ -162,13 +161,14 @@
 
 		<altcha-widget
 			bind:this={widgetEl}
-			challengeurl={contactChallengeUrl(formEndpoint)}
+			challengeurl={CONTACT_CHALLENGE_URL}
 			name="altcha"
 			auto="onload"
 			label="Human verification"
 		></altcha-widget>
 		<p class="form-help">
-			A private, puzzle-free proof-of-work check accompanies the request. If it is unavailable, you can still send.
+			A private, puzzle-free proof-of-work check runs in your browser before the message goes. If it cannot run, email
+			us instead.
 		</p>
 
 		<button class="button" type="submit" disabled={status === 'submitting'}>

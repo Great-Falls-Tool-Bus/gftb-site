@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import {
 	buildMailtoHref,
-	contactApiUrl,
-	contactChallengeUrl,
+	CONTACT_API_URL,
+	CONTACT_CHALLENGE_URL,
+	formsChallengeUrl,
+	isReplyAddress,
 	emptyContactValues,
 	hasErrors,
 	isHoneypotTripped,
@@ -44,9 +46,27 @@ describe('contact form decisions', () => {
 		expect(toContactPayload(values(), 'proof').altcha).toBe('proof');
 	});
 
-	it('builds canonical API routes despite trailing slashes', () => {
-		expect(contactApiUrl('https://forms.latoolb.us///')).toBe('https://forms.latoolb.us/api/contact');
-		expect(contactChallengeUrl('https://forms.latoolb.us/')).toBe('https://forms.latoolb.us/api/challenge');
+	it('posts to the members site and keeps the form handler challenge for the list signup', () => {
+		expect(CONTACT_API_URL).toBe('https://members.greatfallstoolbus.org/api/contact');
+		expect(CONTACT_CHALLENGE_URL).toBe('https://members.greatfallstoolbus.org/api/contact/challenge');
+		expect(formsChallengeUrl('https://forms.latoolb.us///')).toBe('https://forms.latoolb.us/api/challenge');
+	});
+
+	it('accepts only the plain reply address the members site accepts', () => {
+		expect(isReplyAddress('ada@example.org')).toBe(true);
+		for (const bad of [
+			'ada@example.org, bob@example.org',
+			'Ada <ada@example.org>',
+			'"ada"@example.org',
+			'ada(x)@example.org',
+			'ada;@example.org',
+			'ada:x@example.org',
+			"o'hara@example.org",
+			'ada @example.org',
+			`${'a'.repeat(250)}@example.org`,
+		]) {
+			expect(isReplyAddress(bad), bad).toBe(false);
+		}
 	});
 
 	it('provides an equivalent email fallback', () => {

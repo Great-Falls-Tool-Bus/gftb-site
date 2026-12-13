@@ -3,20 +3,26 @@ import { MANIFEST_URL } from '../../src/lib/gated/manifest';
 import { FIXTURE_ITEMS } from '../../src/lib/gated/fixture';
 import { CARDS_URL } from '../../src/lib/tools/cards';
 import { NOTICES_FEED_URL as NOTICES_FEED } from '../../src/lib/notices/feed';
+import { CONTACT_API_URL, CONTACT_CHALLENGE_URL } from '../../src/lib/contact-form';
 
 /**
  * Shared network harness for the acceptance specs.
  *
- * The published page talks to exactly one third party: the separately owned
- * `forms.latoolb.us` contact API. These specs never touch it. Everything
+ * The published page posts to two separately owned services: the members
+ * site's contact route (the contact form and the RSVP dialog) and the
+ * `forms.latoolb.us` list signup. These specs never touch either. Everything
  * off-origin is intercepted here, so a run cannot reach a live endpoint, and so
  * "no console errors" means the page's own behaviour rather than the weather.
  */
 
+/** The form handler: the list signup and its challenge only. */
 export const FORM_ORIGIN = 'https://forms.latoolb.us';
-export const CONTACT_URL = `${FORM_ORIGIN}/api/contact`;
-export const CHALLENGE_URL = `${FORM_ORIGIN}/api/challenge`;
 export const SUBSCRIBE_URL = `${FORM_ORIGIN}/api/subscribe`;
+export const FORMS_CHALLENGE_URL = `${FORM_ORIGIN}/api/challenge`;
+/** The members site: the contact form and the RSVP dialog post here. */
+export const CONTACT_ORIGIN = 'https://members.greatfallstoolbus.org';
+export const CONTACT_URL = CONTACT_API_URL;
+export const CHALLENGE_URL = CONTACT_CHALLENGE_URL;
 
 /** A pre-solved ALTCHA challenge: sha256('test7'), so the widget finishes fast. */
 export const SOLVABLE_CHALLENGE = {
@@ -199,23 +205,25 @@ export async function installExternalGuard(page: Page, baseURL: string): Promise
 	return { attempted };
 }
 
-/** Serves the ALTCHA challenge locally so the widget can verify without a live endpoint. */
+/** Serves the ALTCHA challenge locally, on both challenge routes, so a widget can verify without a live endpoint. */
 export async function stubChallenge(
 	page: Page,
 	body: unknown = SOLVABLE_CHALLENGE,
 	status = 200,
 	origin?: string,
 ): Promise<void> {
-	await page.route(CHALLENGE_URL, async (route) => {
-		await route.fulfill({
-			status,
-			contentType: 'application/json',
-			headers: {
-				'access-control-allow-origin': origin ?? new URL(route.request().headers().origin ?? 'http://localhost').origin,
-			},
-			body: JSON.stringify(body),
+	for (const url of [CHALLENGE_URL, FORMS_CHALLENGE_URL]) {
+		await page.route(url, async (route) => {
+			await route.fulfill({
+				status,
+				contentType: 'application/json',
+				headers: {
+					'access-control-allow-origin': origin ?? new URL(route.request().headers().origin ?? 'http://localhost').origin,
+				},
+				body: JSON.stringify(body),
+			});
 		});
-	});
+	}
 }
 
 export interface ContactCapture {

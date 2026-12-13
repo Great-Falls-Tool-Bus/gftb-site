@@ -1,8 +1,8 @@
 import type { Page } from '@playwright/test';
 import { expect, test, type GuardedGoto } from './support/fixtures';
 import {
+	CONTACT_ORIGIN,
 	CONTACT_URL,
-	FORM_ORIGIN,
 	installExternalGuard,
 	stubChallenge,
 	stubContactEndpoint,
@@ -10,7 +10,7 @@ import {
 } from './support/network';
 
 // §10 covers the contact form. Local handlers exercise submission policy and recovery. The live
-// checks for `forms.latoolb.us` record their skip reasons.
+// checks against the members site's contact route record their skip reasons.
 
 const VALID = {
 	name: 'Ada Lovelace',
@@ -43,7 +43,7 @@ test.describe('exact-origin CORS on the form endpoint', () => {
 		const capture = await openContact(page, guardedPage);
 		const requests: string[] = [];
 		page.on('request', (request) => {
-			if (request.url().startsWith(FORM_ORIGIN)) requests.push(`${request.method()} ${request.url()}`);
+			if (request.url().startsWith(CONTACT_ORIGIN)) requests.push(`${request.method()} ${request.url()}`);
 		});
 
 		await fillValidForm(page);
@@ -76,7 +76,7 @@ test.describe('exact-origin CORS on the form endpoint', () => {
 		const action = await page.locator('form.contact-form').getAttribute('action');
 		expect(action).toBe(CONTACT_URL);
 		expect(new URL(action ?? '').protocol).toBe('https:');
-		expect(new URL(action ?? '').hostname).toBe('forms.latoolb.us');
+		expect(new URL(action ?? '').hostname).toBe('members.greatfallstoolbus.org');
 	});
 });
 
@@ -102,13 +102,16 @@ test.describe('challenge and honeypot enforcement', () => {
 		expect(proof.signature).toHaveLength(64);
 	});
 
-	test('an unavailable challenge service does not block a human', async ({ page, baseUrl }) => {
+	// The members site refuses a post with no proof ("verification required").
+	// The page still sends it, so the refusal comes from the endpoint, not a
+	// forged proof made in the browser.
+	test('an unavailable challenge service leaves the decision to the endpoint', async ({ page, baseUrl }) => {
 		await installExternalGuard(page, baseUrl);
 		await stubChallenge(page, { error: 'unavailable' }, 503);
 		const capture = await stubContactEndpoint(page);
 		await page.goto('/contact');
 
-		await expect(page.locator('.form-help')).toContainText('If it is unavailable, you can still send.');
+		await expect(page.locator('.form-help')).toContainText('If it cannot run, email us instead.');
 		await fillValidForm(page);
 		await submit(page);
 		await expect(page.getByRole('status')).toContainText('Your note has been sent');
@@ -288,10 +291,11 @@ test.describe('delivery canary', () => {
 });
 
 // The operator supplies GFTB_LIVE_CONTACT_ENDPOINT for checks against the live
-// `forms.latoolb.us` deployment. CI uses local handlers.
+// members contact route: set it to the members site origin.
+// CI uses local handlers.
 const liveEndpoint = process.env.GFTB_LIVE_CONTACT_ENDPOINT;
 const liveReason =
-	'needs a live contact endpoint: set GFTB_LIVE_CONTACT_ENDPOINT to run (this repo does not own forms.latoolb.us)';
+	'needs a live contact endpoint: set GFTB_LIVE_CONTACT_ENDPOINT to run (this repo does not own the members site)';
 
 test.describe('live endpoint variants', () => {
 	test.skip(!liveEndpoint, liveReason);
@@ -322,7 +326,7 @@ test.describe('live endpoint variants', () => {
 	});
 
 	test('the live challenge endpoint issues a signed challenge', async ({ request }) => {
-		const response = await request.get(`${liveEndpoint}/api/challenge`, {
+		const response = await request.get(`${liveEndpoint}/api/contact/challenge`, {
 			headers: { origin: 'https://greatfallstoolbus.org' },
 		});
 		expect(response.ok()).toBe(true);

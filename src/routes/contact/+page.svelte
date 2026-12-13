@@ -4,8 +4,8 @@
 	import ExternalLink from '#lib/components/ExternalLink.svelte';
 
 	// Addendum B1.4 follows the demo route at greatfallstoolbus.org@origin/main
-	// src/routes/contact/+page.svelte. The forms.latoolb.us relay uses ALTCHA, a honeypot,
-	// bounds and exact-origin CORS. Keep the mailto fallback from spec §3 :118-127 and §10.
+	// src/routes/contact/+page.svelte. The members site's contact route uses an ALTCHA proof of
+	// work, a honeypot, bounds and exact-origin CORS. Keep the mailto fallback from spec §3 :118-127 and §10.
 	// The 2026-08-31 ruling uses the plain page ground for .contact-card in src/app.css.
 </script>
 
@@ -23,8 +23,8 @@
 			     review. -->
 			<h1 id="contact-title">Contact</h1>
 			<p>
-				The form reaches <a href="mailto:keyholders@latoolb.us">keyholders@latoolb.us</a>, the private role list for
-				access requests. Its archive is not public.
+				The form emails each keyholder directly, and a keyholder replies to the address you give. You can also write
+				to <a href="mailto:keyholders@latoolb.us">keyholders@latoolb.us</a>.
 			</p>
 			<p>
 				For open project conversation, email <a href="mailto:discuss@latoolb.us">discuss@latoolb.us</a>

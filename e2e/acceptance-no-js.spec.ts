@@ -7,7 +7,14 @@ import { HOME_LOG_COUNT, publicLogs } from '../src/lib/public-logs';
 import { TOOLS_SECTION, TOOLS_SHOP, TOOLS_USES } from '../src/lib/tools-copy';
 import { NOTICES_FEED_URL } from '../src/lib/notices/feed';
 import { CARDS_URL } from '../src/lib/tools/cards';
-import { CHALLENGE_URL, CONTACT_URL, FORM_ORIGIN, installExternalGuard, stubChallenge } from './support/network';
+import {
+	CHALLENGE_URL,
+	CONTACT_ORIGIN,
+	CONTACT_URL,
+	FORM_ORIGIN,
+	installExternalGuard,
+	stubChallenge,
+} from './support/network';
 import { forceTierMax } from './support/wiper-tier';
 
 /**
@@ -355,13 +362,17 @@ test.describe('JavaScript enabled', () => {
 		expect(await unresolvedHomeHashes(page), 'hydrated home hash targets without matching elements').toEqual([]);
 		expect(pageErrors, 'uncaught page errors').toEqual([]);
 		expect(consoleErrors, 'console errors and warnings').toEqual([]);
-		// The only third parties the page may talk to are the contact API origin,
+		// The only third parties the page may talk to are the form handler, the
+		// members contact route and its challenge,
 		// the gated membership manifest, one credentialed fetch (operator
 		// interview 2026-10-04, src/lib/gated/manifest.ts), the Tools window's one
 		// read with no cookie (src/lib/tools/cards.ts) and the Notices band's
 		// (src/lib/notices/feed.ts).
 		for (const url of guard.attempted) {
-			expect(url.startsWith(FORM_ORIGIN) || MEMBER_READS.includes(url), url).toBe(true);
+			expect(
+				url.startsWith(FORM_ORIGIN) || url === CONTACT_URL || url === CHALLENGE_URL || MEMBER_READS.includes(url),
+				url,
+			).toBe(true);
 		}
 	};
 
@@ -392,7 +403,7 @@ test.describe('JavaScript enabled', () => {
 		rootOrigins.delete(new URL(baseUrl).origin);
 		expect([...rootOrigins]).toEqual([]);
 
-		// The contact page may talk to exactly the form origin.
+		// The contact page may talk to exactly the members contact route's origin.
 		requested.length = 0;
 		// Idle can precede hydration and its auto=onload challenge fetch.
 		const challenge = page.waitForRequest((request) => request.url() === CHALLENGE_URL && request.method() === 'GET');
@@ -402,6 +413,6 @@ test.describe('JavaScript enabled', () => {
 			requested.filter((url) => !MEMBER_READS.includes(url)).map((url) => new URL(url).origin),
 		);
 		contactOrigins.delete(new URL(baseUrl).origin);
-		expect([...contactOrigins]).toEqual([FORM_ORIGIN]);
+		expect([...contactOrigins]).toEqual([CONTACT_ORIGIN]);
 	});
 });

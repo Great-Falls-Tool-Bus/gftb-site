@@ -9,7 +9,7 @@
 	import { Dialog } from '@skeletonlabs/skeleton-svelte';
 	import { page } from '$app/state';
 	import { INTRO_ARMED_CLASS, INTRO_LIFTING_CLASS, INTRO_LIVE_CLASS } from '#lib/intro/controller.js';
-	import { contactChallengeUrl, hasErrors, isHoneypotTripped } from '#lib/contact-form.js';
+	import { formsChallengeUrl, hasErrors, isHoneypotTripped } from '#lib/contact-form.js';
 	import { loadAltchaWidget, resolveAltcha, watchAltcha } from '#lib/altcha-loader.js';
 	import { RSVP_OPEN_ATTR } from '#lib/rsvp-form.js';
 	import {
@@ -369,7 +369,7 @@
 
 						<altcha-widget
 							bind:this={widgetEl}
-							challengeurl={contactChallengeUrl(formEndpoint)}
+							challengeurl={formsChallengeUrl(formEndpoint)}
 							name="altcha"
 							auto="onload"
 							label="Human verification"
