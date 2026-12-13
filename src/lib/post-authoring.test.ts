@@ -59,7 +59,7 @@ describe('post authoring from the GitHub web editor', () => {
 			for (const [name, pattern] of forbiddenPublicPatterns) {
 				expect(raw, `${file} contains a forbidden ${name}`).not.toMatch(pattern);
 			}
-			expect(raw).not.toContain('—');
+			expect(raw).not.toContain('\u2014');
 		});
 	}
 
