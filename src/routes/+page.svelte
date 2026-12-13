@@ -12,6 +12,7 @@
 	import GatedSlot from '#lib/components/GatedSlot.svelte';
 	import { INTEREST_PATH, MEMBER_INTAKE } from '#lib/membership.js';
 	import ToolsCarousel from '#lib/components/ToolsCarousel.svelte';
+	import NoticesBand from '#lib/components/NoticesBand.svelte';
 	import { TOOLS_SHOP } from '#lib/tools-copy.js';
 
 	// Scroll-reveal (D04): each below-hero section arms with a per-item
@@ -166,6 +167,11 @@
 	     members app, so no tool data ships in this page and none can go stale.
 	     The first-load intro lands here (src/lib/intro/controller.ts). -->
 	<ToolsCarousel />
+
+	<!-- Keyholder notices: read from the members app in the browser,
+	     shown for 14 days after posting. The served HTML holds none, and the
+	     band takes no room when there is nothing to show or the read fails. -->
+	<NoticesBand />
 
 	<!-- Row 4 (spec §3 :88): notes, goals and specific ways to help. -->
 	<section
