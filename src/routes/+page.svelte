@@ -11,7 +11,7 @@
 	import { reveal } from '#lib/motion.svelte.js';
 	import GatedSlot from '#lib/components/GatedSlot.svelte';
 	import { INTEREST_PATH, MEMBER_INTAKE } from '#lib/membership.js';
-	import ToolsCarousel from '#lib/components/ToolsCarousel.svelte';
+	import ToolsWindow from '#lib/components/ToolsWindow.svelte';
 	import NoticesBand from '#lib/components/NoticesBand.svelte';
 	import { TOOLS_SHOP } from '#lib/tools-copy.js';
 
@@ -161,12 +161,14 @@
 
 <div class="page-shell">
 	<!-- Tools to borrow, directly under the hero (operator direction of December
-	     12, 2026): the shared Tools carousel, with a search box that opens the
-	     members Tools page. The served HTML holds the heading, the search form
-	     and the "See every tool" link. The cards arrive in the browser from the
-	     members app, so no tool data ships in this page and none can go stale.
-	     The first-load intro lands here (src/lib/intro/controller.ts). -->
-	<ToolsCarousel />
+	     12, 2026): the shared Tools window, with a search box that opens the
+	     members Tools page. Seven tools, one large, and no sideways scroll
+	     (operator direction of December 13, 2026). The served HTML holds the
+	     heading, the search form, the links by use and the "See all the tools"
+	     link. The cards arrive in the browser from the members app, so no tool
+	     data ships in this page and none can go stale. The first-load intro
+	     lands here (src/lib/intro/controller.ts). -->
+	<ToolsWindow />
 
 	<!-- Keyholder notices: read from the members app in the browser,
 	     shown for 14 days after posting. The served HTML holds none, and the

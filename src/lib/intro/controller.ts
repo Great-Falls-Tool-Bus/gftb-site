@@ -34,7 +34,7 @@ export const INTRO_OFF_GLOBAL = '__gftbIntroOff';
 /**
  * Where the first-load scroll lands: the first section under the hero. The
  * work sessions band was the target while it sat under the hero (operator
- * interview 2026-10-02). The Tools carousel is that section since the operator
+ * interview 2026-10-02). The Tools window is that section since the operator
  * direction of December 12, 2026, so the landing is `#tools`. Readiness is
  * still read from the wiper canvases under `#goals`; the target and the
  * readiness source stay separate names.

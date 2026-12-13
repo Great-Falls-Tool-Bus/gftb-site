@@ -2,6 +2,7 @@ import type { Page, Route } from '@playwright/test';
 import { MANIFEST_URL } from '../../src/lib/gated/manifest';
 import { FIXTURE_ITEMS } from '../../src/lib/gated/fixture';
 import { CARDS_URL } from '../../src/lib/tools/cards';
+import { NOTICES_FEED_URL as NOTICES_FEED } from '../../src/lib/notices/feed';
 
 /**
  * Shared network harness for the acceptance specs.
@@ -61,7 +62,7 @@ async function fulfillAnonymousManifest(route: Route): Promise<void> {
  */
 export async function stubAnonymousManifest(page: Page): Promise<void> {
 	await page.route(MANIFEST_URL, fulfillAnonymousManifest);
-	// The Tools carousel's read stays local too, with no tools.
+	// The Tools window's read stays local too, with no tools.
 	await page.route(CARDS_URL, (route) => fulfillToolCards(route, { tools: [] }));
 }
 
@@ -111,7 +112,7 @@ async function fulfillToolCards(route: Route, body: unknown): Promise<void> {
 }
 
 /**
- * Answers the Tools carousel's read (src/lib/tools/cards.ts) and every tool
+ * Answers the Tools window's read (src/lib/tools/cards.ts) and every tool
  * photo. Register after the external guard. Pass `null` for a members app that
  * is down.
  */
@@ -180,11 +181,17 @@ export async function installExternalGuard(page: Page, baseURL: string): Promise
 			await fulfillAnonymousManifest(route);
 			return;
 		}
-		// The Tools carousel's read (src/lib/tools/cards.ts) gets an answer with
-		// no tools, so the row stays away and the console stays clean. A spec that
+		// The Tools window's read (src/lib/tools/cards.ts) gets an answer with
+		// no tools, so the window stays away and the console stays clean. A spec that
 		// needs cards routes them itself: see routeToolCards.
 		if (url === CARDS_URL) {
 			await fulfillToolCards(route, { tools: [] });
+			return;
+		}
+		// The Notices band's read (src/lib/notices/feed.ts) gets an answer with no
+		// notice, for the same reason.
+		if (url === NOTICES_FEED) {
+			await fulfillToolCards(route, { notices: [] });
 			return;
 		}
 		await route.abort('blockedbyclient');

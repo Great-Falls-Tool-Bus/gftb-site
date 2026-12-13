@@ -80,10 +80,16 @@ find, search and try to borrow "even as a guest"). This replaces the earlier
 rule that the public site shows no tool data and links the members Tools pages
 only from marked anchors.
 
-- The Tools carousel (`src/lib/components/ToolsCarousel.svelte`) is the one
+- The Tools window (`src/lib/components/ToolsWindow.svelte`) is the one
   place tool data appears. It reads public tool cards in the visitor's browser
   from the members app (`src/lib/tools/cards.ts`). The served HTML and this
   repository still hold no tool data.
+- The window never scrolls sideways (operator direction of December 13, 2026:
+  "relying on side scroll for homepage tool view" is "sorta amateurish"). The
+  home page shows seven tools, one large. The foot of `/join` and `/log` shows
+  four. `shopWindow` picks them: tools with a photo first, then a spread
+  across uses, turned once a day. One link under it names how many tools the
+  members page lists.
 - A card shows only what the public members Tools page shows a signed-out
   visitor: public name, its use, the status line and the photo. A tool with no
   photo is its own name on a block in the colour of its use (TIN-9181). Never
@@ -284,7 +290,7 @@ that is complete without them.
 - The first-load intro (`src/lib/intro/**`,
   `src/lib/components/{HomeIntro,BusMark}.svelte`, the sync script in
   `src/app.html`, the "Home intro" block in `src/app.css`) lands the Tools
-  carousel, the first section under the hero, under the header once the Notes
+  window, the first section under the hero, under the header once the Notes
   & Goals canvases are ready, and uses no storage.
   Any input, a hidden tab, a URL fragment, reduced motion, forced colours, or
   any scroll that is not its own cancels it; focus is never moved. Pins in

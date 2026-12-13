@@ -155,7 +155,7 @@ try {
 				body: '<!doctype html><title>Sign in</title>',
 			});
 		}
-		// CARDS_URL in src/lib/tools/cards.ts, the Tools carousel's read: an answer
+		// CARDS_URL in src/lib/tools/cards.ts, the Tools window's read: an answer
 		// with no tools, as e2e/support/network.ts gives.
 		if (url === 'https://members.greatfallstoolbus.org/tools/cards.json') {
 			return route.fulfill({
@@ -163,6 +163,16 @@ try {
 				contentType: 'application/json',
 				headers: { 'access-control-allow-origin': baseURL },
 				body: '{"tools":[]}',
+			});
+		}
+		// NOTICES_FEED_URL in src/lib/notices/feed.ts, the Notices band's read: an
+		// answer with no notice, so the band stays away and the console stays clean.
+		if (url === 'https://members.greatfallstoolbus.org/notices.json') {
+			return route.fulfill({
+				status: 200,
+				contentType: 'application/json',
+				headers: { 'access-control-allow-origin': baseURL },
+				body: '{"notices":[]}',
 			});
 		}
 		return route.abort('blockedbyclient');

@@ -7,23 +7,31 @@
 // no Tool ID, no person and no place text, and this module keeps only the
 // fields named here.
 //
-// The shelf (TIN-9181, operator direction of December 12, 2026: an "easy and
-// appealing way for visitors to flick through and explore our tools"): tools
-// with a photo come first, and a tool with no photo is drawn as its own name
-// on a block in the colour of its use.
+// The window (TIN-9181, operator direction of December 12, 2026: an "easy and
+// appealing way for visitors to flick through and explore our tools"; and of
+// December 13, 2026: no "side scroll for homepage tool view"): a page shows a
+// few tools, not the whole list. shopWindow picks them: tools with a photo
+// first, then a spread across uses. A tool with no photo is drawn as its own
+// name on a block in the colour of its use.
 //
 // Nothing here runs at build time: the served HTML carries no tool data, so a
 // page never ships a stale tool. Every failure resolves to null, and the
-// carousel then shows its plain link to the members Tools page.
+// window then shows its plain link to the members Tools page.
 
 /** The members Tools page. Tool pages and photos live under it. */
 export const TOOLS_URL = 'https://members.greatfallstoolbus.org/tools';
 /** The cards endpoint. */
 export const CARDS_URL = 'https://members.greatfallstoolbus.org/tools/cards.json';
 
-/** How many cards the carousel shows. The rest are one tap away on the members page. */
-export const CARDS_SHOWN = 12;
-/** How long the read may take before the carousel gives up. */
+/**
+ * How many tools the home page's window shows: one large and six small. The
+ * count fills every row at each width (src/app.css). The rest are one tap
+ * away on the members page.
+ */
+export const WINDOW_HOME = 7;
+/** How many the smaller window at the foot of /join and /log shows. */
+export const WINDOW_COMPACT = 4;
+/** How long the read may take before the window gives up. */
 export const CARDS_TIMEOUT_MS = 4000;
 
 const SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/u;
@@ -101,11 +109,11 @@ function parsePhoto(value: unknown): ToolCardPhoto | null {
 }
 
 /**
- * Validates a parsed answer. Returns only well-formed cards, tools with a photo
- * first and the members order otherwise, at most `limit`, and drops everything
- * else, including any field this site does not show. Never throws.
+ * Validates a parsed answer. Returns every well-formed card in the members
+ * order, and drops everything else, including any field this site does not
+ * show. Never throws.
  */
-export function parseCards(value: unknown, limit: number = CARDS_SHOWN): ToolCard[] {
+export function parseCards(value: unknown): ToolCard[] {
 	if (typeof value !== 'object' || value === null || Array.isArray(value)) return [];
 	const tools = (value as { tools?: unknown }).tools;
 	if (!Array.isArray(tools)) return [];
@@ -134,9 +142,63 @@ export function parseCards(value: unknown, limit: number = CARDS_SHOWN): ToolCar
 			photo: parsePhoto(photo),
 		});
 	}
-	// Photographs first, in the members order otherwise (a stable sort).
-	cards.sort((a, b) => Number(b.photo !== null) - Number(a.photo !== null));
-	return cards.slice(0, Math.max(0, limit));
+	return cards;
+}
+
+/** The visitor's own calendar day, as a whole number. It turns the window once a day. */
+export function windowDay(now: Date = new Date()): number {
+	return Math.floor((now.getTime() - now.getTimezoneOffset() * 60_000) / 86_400_000);
+}
+
+/**
+ * Picks the tools a window shows, at most `count`, from every card.
+ *
+ * 1. Tools with a photo come first, so the window opens on a photograph.
+ * 2. Each pick comes from the use with the fewest tools in the window so far,
+ *    so it reads as a spread of the shelf and not as seven saws.
+ * 3. A name already in the window is passed over while another tool is left.
+ *    Three tools are named "Circular saw", and one stands for them.
+ * 4. `day` turns each list by one place, so the window changes from day to
+ *    day and every tool takes its turn. Within a day it holds still.
+ *
+ * Pure: the same cards, count and day give the same window.
+ */
+export function shopWindow(cards: readonly ToolCard[], count: number, day = 0): ToolCard[] {
+	const turn = <T>(list: T[]): T[] => {
+		if (list.length < 2) return list;
+		const from = ((Math.trunc(day) % list.length) + list.length) % list.length;
+		return [...list.slice(from), ...list.slice(0, from)];
+	};
+	const picked: ToolCard[] = [];
+	const passed: ToolCard[] = [];
+	const names = new Set<string>();
+	const shown = new Map<ToolUse, number>();
+	const take = (pool: ToolCard[]): void => {
+		const shelves = turn(
+			TOOL_USES.map((use) => turn(pool.filter((card) => card.use === use))).filter((shelf) => shelf.length > 0),
+		);
+		while (picked.length < count) {
+			let next: ToolCard[] | null = null;
+			for (const shelf of shelves) {
+				if (shelf.length === 0) continue;
+				if (next === null || (shown.get(shelf[0].use) ?? 0) < (shown.get(next[0].use) ?? 0)) next = shelf;
+			}
+			const card = next?.shift();
+			if (!card) return;
+			const name = card.name.toLowerCase();
+			if (names.has(name)) {
+				passed.push(card);
+				continue;
+			}
+			names.add(name);
+			shown.set(card.use, (shown.get(card.use) ?? 0) + 1);
+			picked.push(card);
+		}
+	};
+	take(cards.filter((card) => card.photo !== null));
+	take(cards.filter((card) => card.photo === null));
+	// Only repeats of a name are left: better a second "Circular saw" than a gap.
+	return [...picked, ...passed].slice(0, Math.max(0, count));
 }
 
 export interface CardsSeams {
@@ -175,7 +237,7 @@ export async function fetchCards(seams: CardsSeams = {}): Promise<ToolCard[] | n
 let shared: Promise<ToolCard[] | null> | null = null;
 
 /**
- * The one read every carousel on a visit shares, so moving between pages asks
+ * The one read every window on a visit shares, so moving between pages asks
  * the members app once. Browser only. A failed read is not kept, so the next
  * page tries again.
  */

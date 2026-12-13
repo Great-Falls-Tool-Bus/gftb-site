@@ -329,7 +329,7 @@ describe('leak-scan detections', () => {
 		}
 		// Operator direction of December 12, 2026: this site shows tools like a
 		// shop. The public members Tools pages and everything under them (the
-		// cards the carousel reads, each tool page and each photo) and the
+		// cards the window reads, each tool page and each photo) and the
 		// application form may appear in markup and in script, marked or not.
 		for (const sanctioned of [
 			`fetch("${MEMBERS}/tools/cards.json",{credentials:"omit"})`,

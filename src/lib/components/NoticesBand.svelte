@@ -1,7 +1,7 @@
 <script lang="ts">
 	// The Notices band on the home page (Jess, December 12, 2026,
 	// "Megaphone decisions": the public site shows a keyholder notice live, as
-	// it shows tools). Built like the Tools carousel.
+	// it shows tools). Built like the Tools window.
 	//
 	// Served HTML: nothing. The notices arrive only in the browser, from the
 	// members app (src/lib/notices/feed.ts). With scripts off, with no notice

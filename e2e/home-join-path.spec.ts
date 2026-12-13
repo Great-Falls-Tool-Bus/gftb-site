@@ -3,7 +3,7 @@ import { expect, test } from './support/fixtures';
 import { MEMBER_INTAKE } from '../src/lib/membership';
 import { membershipCopyViolations } from '../src/lib/membership-copy';
 import { MANIFEST_URL } from '../src/lib/gated/manifest';
-import { TOOLS_SECTION, TOOLS_SHOP, TOOLS_USES } from '../src/lib/tools-copy';
+import { TOOLS_SECTION, TOOLS_SHOP, TOOLS_USES, seeAllLabel } from '../src/lib/tools-copy';
 import {
 	MEMBER_MANIFEST,
 	OPEN_MEMBER_MANIFEST,
@@ -37,7 +37,7 @@ const PUBLIC_MEMBER_URLS = new Set([
 	`${MEMBERS_HOST}/contribution`,
 	// The application form, a plain link on /join (operator direction of December 12, 2026).
 	`${MEMBERS_HOST}/apply`,
-	// The Tools carousel's links by use (TIN-9181): the members Tools page at one use.
+	// The Tools window's links by use (TIN-9181): the members Tools page at one use.
 	...TOOLS_USES.map((use) => `${MEMBERS_HOST}/tools?use=${use.key}`),
 ]);
 
@@ -116,9 +116,9 @@ for (const { label, width } of widths) {
 			await expect(navJoin).toHaveAttribute('href', '/join/');
 			await expect(page.locator('a[data-public-join]')).toHaveCount(3);
 			// The six members links of 2026-11-14 plus the header Tools link
-			// (TIN-3814), the hero's Browse tools button and the carousel's "See
-			// every tool" link (operator direction of December 12, 2026), and the
-			// carousel's links by use (TIN-9181).
+			// (TIN-3814), the hero's Browse tools button and the window's "See
+			// all the tools" link (operator direction of December 12, 2026), and
+			// the window's links by use (TIN-9181).
 			await expect(page.locator('a[data-public-member]')).toHaveCount(9 + TOOLS_USES.length);
 			const navSignIn = page
 				.getByRole('navigation', { name: 'Main navigation' })
@@ -390,12 +390,24 @@ test('/join is indexed and in the sitemap, and the footer rows and sharp edges h
 	await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', /^index/u);
 });
 
-// The Tools carousel (operator direction of December 12, 2026: tools "featured
-// / listed like a shop in the carusel, on the home page, throughout"). One
-// shared component on /, /join and /log. The cards come from the members app
-// in the browser. These rows answer that read locally.
-test.describe('the Tools carousel', () => {
+// The Tools window (operator direction of December 12, 2026: tools "featured
+// / listed like a shop", and of December 13, 2026: no "side scroll for
+// homepage tool view"). One shared component: seven tools on /, four at the
+// foot of /join and /log. The cards come from the members app in the browser.
+// These rows answer that read locally.
+test.describe('the Tools window', () => {
 	const TOOLS = `${MEMBERS_HOST}/tools`;
+	const SHELF_USES = ['build', 'camp', 'cook', 'sew', 'play'];
+	/** Twelve tools over five uses, the first two with a photo. */
+	const SHELF = {
+		tools: Array.from({ length: 12 }, (_, index) => ({
+			...TOOL_CARDS.tools[index < 2 ? 0 : 1],
+			slug: `tool-${index + 1}`,
+			name: `Tool ${index + 1}`,
+			use: SHELF_USES[index % SHELF_USES.length],
+			availability: { status: 'available', text: 'Available' },
+		})),
+	};
 
 	async function withCards(page: Page, baseUrl: string, path: string, body: unknown = TOOL_CARDS): Promise<void> {
 		await installExternalGuard(page, baseUrl);
@@ -403,6 +415,18 @@ test.describe('the Tools carousel', () => {
 		await routeToolCards(page, body);
 		await page.goto(path);
 		await page.waitForLoadState('networkidle');
+	}
+
+	/** Every element in the section that could scroll sideways, by class name. */
+	async function sidewaysScrollers(page: Page): Promise<string[]> {
+		return page.locator('#tools').evaluate((section) =>
+			[section, ...section.querySelectorAll('*')]
+				.filter((element) => {
+					const overflow = getComputedStyle(element).overflowX;
+					return element.scrollWidth > element.clientWidth + 1 && (overflow === 'auto' || overflow === 'scroll');
+				})
+				.map((element) => element.className.toString()),
+		);
 	}
 
 	for (const path of ['/', '/join/', '/log/']) {
@@ -430,13 +454,13 @@ test.describe('the Tools carousel', () => {
 			await expect(saw).toHaveAttribute('data-use', 'build');
 			await expect(saw).not.toContainText('No photo yet');
 			await expect(saw).toContainText('On loan, due back Sat, Dec 19, 2026');
-			// One link to a tool, one to each use, plus the link to every tool. Nothing else leaves the section.
-			await expect(shop.getByRole('link')).toHaveCount(3 + TOOLS_USES.length);
-			await expect(shop.getByRole('link', { name: TOOLS_USES[0].label })).toHaveAttribute(
-				'href',
-				`${TOOLS}?use=${TOOLS_USES[0].key}`,
-			);
-			await expect(shop.getByRole('link', { name: TOOLS_SECTION.linkLabel })).toHaveAttribute('href', TOOLS);
+			// One link to each tool and the link to all of them. The home page adds
+			// one to each use. Nothing else leaves the section.
+			const uses = path === '/' ? TOOLS_USES.length : 0;
+			await expect(shop.getByRole('link')).toHaveCount(3 + uses);
+			await expect(shop.getByRole('link', { name: TOOLS_USES[0].label })).toHaveCount(path === '/' ? 1 : 0);
+			// The link names the count the members app sent.
+			await expect(shop.getByRole('link', { name: seeAllLabel(2) })).toHaveAttribute('href', TOOLS);
 			await expect(shop.locator('form[role="search"]')).toHaveAttribute('action', TOOLS);
 			expect(await horizontalOverflow(page)).toBeLessThanOrEqual(0);
 		});
@@ -445,6 +469,77 @@ test.describe('the Tools carousel', () => {
 	test('sits directly under the hero on the home page, above Notes & Goals', async ({ page, baseUrl }) => {
 		await withCards(page, baseUrl, '/');
 		await expect(page.locator('.page-shell > #tools:first-child + #goals')).toHaveCount(1);
+	});
+
+	// Operator direction of December 13, 2026: no side scroll. Seven tools on
+	// the home page and four at the foot of a page, in full rows, at a phone, a
+	// tablet and a laptop width.
+	for (const width of [320, 390, 768, 1280]) {
+		test(`nothing in the window scrolls sideways at ${width}px`, async ({ page, baseUrl }) => {
+			await page.setViewportSize({ width, height: 900 });
+			for (const [path, count] of [
+				['/', 7],
+				['/join/', 4],
+			] as const) {
+				await withCards(page, baseUrl, path, SHELF);
+				const shop = page.locator('#tools');
+				const cards = shop.locator('.tools-shop__card');
+				await expect(cards).toHaveCount(count);
+				// The window opens on the photographs.
+				await expect(cards.nth(0).locator('img')).toHaveCount(1);
+				await expect(cards.nth(1).locator('img')).toHaveCount(1);
+				await expect(shop.getByRole('link', { name: seeAllLabel(12) })).toHaveAttribute('href', TOOLS);
+				expect(await sidewaysScrollers(page), path).toEqual([]);
+				expect(await horizontalOverflow(page), path).toBeLessThanOrEqual(0);
+				// No button steps through tools: the search button is the only one.
+				await expect(shop.getByRole('button')).toHaveCount(1);
+				// Every tile sits whole inside the pane, and no row ends short.
+				const pane = (await shop.boundingBox())!;
+				const boxes = await cards.evaluateAll((tiles) =>
+					tiles.map((tile) => {
+						const box = tile.getBoundingClientRect();
+						return { left: box.left, right: box.right, top: box.top, bottom: box.bottom };
+					}),
+				);
+				for (const box of boxes) {
+					expect(box.left, path).toBeGreaterThanOrEqual(pane.x);
+					expect(box.right, path).toBeLessThanOrEqual(pane.x + pane.width + 0.5);
+				}
+				const right = Math.max(...boxes.map((box) => box.right));
+				const bottom = Math.max(...boxes.map((box) => box.bottom));
+				const last = boxes.filter((box) => Math.abs(box.bottom - bottom) < 1);
+				expect(Math.max(...last.map((box) => box.right)), `${path} last row is full`).toBeCloseTo(right, 0);
+				await page.unrouteAll({ behavior: 'ignoreErrors' });
+			}
+		});
+	}
+
+	test('the window holds its place while the tools load, so the page below does not jump', async ({
+		page,
+		baseUrl,
+	}) => {
+		for (const width of [390, 768, 1280]) {
+			await page.setViewportSize({ width, height: 900 });
+			await installExternalGuard(page, baseUrl);
+			await stubChallenge(page);
+			await routeToolCards(page, SHELF);
+			let release: () => void = () => {};
+			const held = new Promise<void>((resolve) => (release = resolve));
+			await page.route(`${TOOLS}/cards.json`, async (route) => {
+				await held;
+				await route.fallback();
+			});
+			await page.goto('/');
+			const shop = page.locator('#tools');
+			await expect(shop).toHaveAttribute('data-tools-shop', 'loading');
+			const below = () => page.locator('#goals').evaluate((element) => element.getBoundingClientRect().top + scrollY);
+			const before = await below();
+			release();
+			await expect(shop).toHaveAttribute('data-tools-shop', 'ready');
+			await expect(shop.locator('.tools-shop__card')).toHaveCount(7);
+			expect(Math.abs((await below()) - before), `at ${width}px`).toBeLessThanOrEqual(1);
+			await page.unrouteAll({ behavior: 'ignoreErrors' });
+		}
 	});
 
 	test('shows only what a card may show: no place, no person, no Tool ID, no money word', async ({ page, baseUrl }) => {
@@ -482,12 +577,12 @@ test.describe('the Tools carousel', () => {
 			const shop = page.locator('#tools');
 			await expect(shop).toHaveAttribute('data-tools-shop', 'failed');
 			await expect(shop.locator('.tools-shop__card')).toHaveCount(0);
-			// The links by use and the link to every tool stay: they are in the served HTML.
+			// The links by use and the link to all the tools stay: they are in the served HTML.
 			await expect(shop.getByRole('link')).toHaveCount(1 + TOOLS_USES.length);
 			await expect(shop.getByRole('link', { name: TOOLS_SECTION.linkLabel })).toHaveAttribute('href', TOOLS);
 			await expect(shop.getByLabel(TOOLS_SHOP.searchLabel)).toBeVisible();
-			const rail = await shop.locator('.tools-shop__rail').boundingBox();
-			expect(rail?.height ?? 0).toBe(0);
+			const frame = await shop.locator('.tools-shop__window').boundingBox();
+			expect(frame?.height ?? 0).toBe(0);
 			await page.unrouteAll({ behavior: 'ignoreErrors' });
 		}
 		await withCards(page, baseUrl, '/', lies);
@@ -509,57 +604,36 @@ test.describe('the Tools carousel', () => {
 		await expect(page).toHaveURL(`${TOOLS}?q=drill`);
 	});
 
-	test('the row moves only when asked: by its buttons, by the keyboard, and never by itself', async ({
+	test('Tab walks the search box, the uses, each tool and then the one link, and nothing moves by itself', async ({
 		page,
 		baseUrl,
 	}) => {
-		await page.setViewportSize({ width: 375, height: 900 });
-		const many = {
-			tools: Array.from({ length: 8 }, (_, index) => ({
-				...TOOL_CARDS.tools[1],
-				slug: `tool-${index + 1}`,
-				name: `Tool ${index + 1}`,
-			})),
-		};
-		await withCards(page, baseUrl, '/', many);
+		await page.setViewportSize({ width: 390, height: 900 });
+		await withCards(page, baseUrl, '/', SHELF);
 		const shop = page.locator('#tools');
-		const row = shop.getByRole('region', { name: TOOLS_SHOP.rowLabel });
-		const left = () => row.evaluate((element) => element.scrollLeft);
-		await expect(shop.locator('.tools-shop__card')).toHaveCount(8);
-		// No autoplay: the row holds still while nobody touches it.
-		await page.waitForTimeout(1500);
-		expect(await left()).toBe(0);
-		const earlier = shop.getByRole('button', { name: TOOLS_SHOP.earlier });
-		const later = shop.getByRole('button', { name: TOOLS_SHOP.later });
-		await expect(earlier).toHaveAttribute('aria-disabled', 'true');
-		await later.click();
-		await expect.poll(left).toBeGreaterThan(0);
-		await expect(earlier).toHaveAttribute('aria-disabled', 'false');
-		// The row takes focus, and Tab then walks the cards as real links.
-		await row.focus();
-		await expect(row).toBeFocused();
-		await page.keyboard.press('Tab');
-		await expect(shop.locator('.tools-shop__card a').first()).toBeFocused();
-		expect(await horizontalOverflow(page)).toBeLessThanOrEqual(0);
-	});
-
-	test('under reduced motion the buttons jump with no glide', async ({ page, baseUrl }) => {
-		await page.emulateMedia({ reducedMotion: 'reduce' });
-		await page.setViewportSize({ width: 375, height: 900 });
-		const many = {
-			tools: Array.from({ length: 8 }, (_, index) => ({
-				...TOOL_CARDS.tools[1],
-				slug: `tool-${index + 1}`,
-				name: `Tool ${index + 1}`,
-			})),
-		};
-		await withCards(page, baseUrl, '/', many);
-		const row = page.locator('#tools').getByRole('region', { name: TOOLS_SHOP.rowLabel });
-		await page.locator('#tools').getByRole('button', { name: TOOLS_SHOP.later }).click();
-		// An instant scroll has landed by the next frame.
-		const moved = await row.evaluate(
-			(element) => new Promise<number>((resolve) => requestAnimationFrame(() => resolve(element.scrollLeft))),
+		const tiles = shop.locator('.tools-shop__card a');
+		const order = await shop.evaluate((section) =>
+			[...section.querySelectorAll('input, button, a')].map((element) => element.textContent?.trim() ?? ''),
 		);
-		expect(moved).toBeGreaterThan(0);
+		const names = await tiles.allInnerTexts();
+		expect(order).toEqual([
+			'',
+			TOOLS_SHOP.searchButton,
+			...TOOLS_USES.map((use) => use.label),
+			...names,
+			seeAllLabel(12),
+		]);
+		// No tab stop but real controls: the window itself takes no focus.
+		await expect(shop.locator('[tabindex]')).toHaveCount(0);
+		// A focused tile shows a ring.
+		await tiles.first().focus();
+		const ring = await shop
+			.locator('.tools-shop__card')
+			.first()
+			.evaluate((tile) => getComputedStyle(tile).outlineStyle);
+		expect(ring).toBe('solid');
+		// The same tools stay put while nobody touches the page.
+		await page.waitForTimeout(1200);
+		expect(await tiles.allInnerTexts()).toEqual(names);
 	});
 });

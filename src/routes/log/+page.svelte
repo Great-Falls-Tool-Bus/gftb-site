@@ -3,7 +3,7 @@
 	import LogList from '#lib/components/LogList.svelte';
 	import RsvpDialog from '#lib/components/RsvpDialog.svelte';
 	import SourceLink from '#lib/components/SourceLink.svelte';
-	import ToolsCarousel from '#lib/components/ToolsCarousel.svelte';
+	import ToolsWindow from '#lib/components/ToolsWindow.svelte';
 	import { logPage, logPageCount } from '#lib/public-logs.js';
 
 	// The public archive follows the jesssullivan.github.io list structure in B1.2. Prerender
@@ -52,8 +52,8 @@
 		<HoursBand variant="aside" />
 	</div>
 
-	<!-- The shared Tools carousel at the foot of the log. -->
-	<ToolsCarousel />
+	<!-- The smaller Tools window at the foot of the log: four tools. -->
+	<ToolsWindow compact />
 
 	<SourceLink routeId="/log" />
 </div>

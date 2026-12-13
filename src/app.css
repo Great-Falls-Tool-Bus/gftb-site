@@ -1446,15 +1446,13 @@ html.motion-safe-ready .reveal-armed.reveal-in {
 	margin-bottom: 2rem;
 }
 
-/* The Tools shop front (src/lib/components/ToolsCarousel.svelte): one glass
- * pane like its neighbours. A heading with the two step buttons beside it,
- * links by use, a row of tools that scrolls sideways, then the search box and
- * one link to every tool. Sharp edges: no radius anywhere. The row never
- * moves by itself. A tool is drawn as on the members Tools page:
- * a photo, or the tool's name on a block in the colour of its use. */
+/* The Tools shop window (src/lib/components/ToolsWindow.svelte): one glass
+ * pane like its neighbours. A heading with the search box beside it, links by
+ * use, a few tools set out as a window, then one link to all of them. Nothing
+ * scrolls sideways at any width (operator direction of December 13, 2026) and
+ * nothing moves by itself. Sharp edges: no radius anywhere. */
 .tools-shop {
 	display: grid;
-	/* minmax(0, 1fr): the row of tools scrolls inside the pane and never widens it. */
 	grid-template-columns: minmax(0, 1fr);
 	gap: 1.25rem;
 }
@@ -1464,39 +1462,76 @@ html.motion-safe-ready .reveal-armed.reveal-in {
 	flex-wrap: wrap;
 	align-items: flex-end;
 	justify-content: space-between;
-	gap: 0.75rem 1.5rem;
+	gap: 1rem 2rem;
 }
 
-.tools-shop__head h2 {
+.tools-shop__intro h2 {
 	margin-bottom: 0.4rem;
 }
 
-.tools-shop__head p {
+.tools-shop__intro p {
 	margin: 0;
 	font-size: 1.1rem;
 }
 
-/* Links by use: plain words, each 44px tall. On a phone they are one row that
- * scrolls sideways. From 48rem the row wraps. */
+.tools-shop__search {
+	flex: 1 1 18rem;
+	display: grid;
+	/* minmax(0, 1fr) and min-width: the field shrinks on a narrow phone and
+	 * never widens the pane. */
+	grid-template-columns: minmax(0, 1fr);
+	gap: 0.4rem;
+	min-width: 0;
+	max-width: 28rem;
+}
+
+.tools-shop__search label {
+	font-family: var(--font-sans);
+	font-size: 0.95rem;
+	font-weight: 700;
+}
+
+.tools-shop__search-row {
+	display: flex;
+	gap: 0.5rem;
+}
+
+/* The field keeps the opaque --panel fill, as the contact form's fields do. */
+.tools-shop__search input {
+	flex: 1 1 8rem;
+	min-width: 0;
+	min-height: 3rem;
+	border: 1px solid var(--accent);
+	border-radius: 0;
+	padding: 0.6rem 0.75rem;
+	background: var(--panel);
+	color: var(--fg);
+	font: inherit;
+	appearance: none;
+}
+
+.tools-shop__search input:focus-visible {
+	outline: 2px solid var(--highlight-edge);
+	outline-offset: 2px;
+}
+
+.tools-shop__search .button {
+	font: inherit;
+	font-family: var(--font-sans);
+	font-weight: 800;
+	cursor: pointer;
+}
+
+/* Links by use: plain words, each 44px tall, that wrap onto a second line on
+ * a phone. */
 .tools-shop__uses ul {
 	display: flex;
-	flex-wrap: nowrap;
+	flex-wrap: wrap;
 	gap: 0 1.35rem;
 	margin: 0;
 	padding: 0;
 	list-style: none;
 	border-bottom: 1px solid var(--rule);
-	overflow-x: auto;
-	overscroll-behavior-x: contain;
-	scrollbar-width: none;
-	white-space: nowrap;
-}
-
-@media (min-width: 48rem) {
-	.tools-shop__uses ul {
-		flex-wrap: wrap;
-		overflow-x: visible;
-	}
 }
 
 .tools-shop__uses a {
@@ -1522,115 +1557,169 @@ html.motion-safe-ready .reveal-armed.reveal-in {
 	outline-offset: -2px;
 }
 
-.tools-shop__foot {
-	display: flex;
-	flex-wrap: wrap;
-	align-items: flex-end;
-	gap: 1rem 1.5rem;
+/* The window. Its width sets everything: how many columns, and how tall a
+ * row is (four fifths of a column). So the room it needs is known before the
+ * tools arrive.
+ *
+ * Home, seven tools: the first is large.
+ *   under 28rem   2 columns: the large one across both, then 3 rows of 2
+ *   28 to 44rem   3 columns: the large one across all three, then 2 rows of 3
+ *   44rem and up  5 columns: the large one 2 by 2, the six beside it 3 by 2
+ * Compact, four tools: 2 by 2 under 36rem, one row of 4 from there. */
+.tools-shop__window {
+	container: tools-window / inline-size;
 }
 
-.tools-shop__search {
-	flex: 1 1 18rem;
+.tools-shop__frame {
+	--cols: 2;
+	--rows: 5;
+	--gap: 0.75rem;
+	--row: calc((100cqi - (var(--cols) - 1) * var(--gap)) / var(--cols) * 0.8);
+}
+
+.tools-shop--compact .tools-shop__frame {
+	--rows: 2;
+}
+
+@container tools-window (min-width: 28rem) {
+	.tools-shop:not(.tools-shop--compact) .tools-shop__frame {
+		--cols: 3;
+		--rows: 4;
+	}
+}
+
+@container tools-window (min-width: 36rem) {
+	.tools-shop--compact .tools-shop__frame {
+		--cols: 4;
+		--rows: 1;
+		--gap: 1rem;
+	}
+}
+
+@container tools-window (min-width: 44rem) {
+	.tools-shop:not(.tools-shop--compact) .tools-shop__frame {
+		--cols: 5;
+		--rows: 2;
+		--gap: 1rem;
+	}
+}
+
+/* With scripts on, the window holds its exact place before the tools arrive,
+ * so the page below does not jump. With scripts off, or after a failed read,
+ * it takes no room. */
+html.js .tools-shop:is([data-tools-shop='idle'], [data-tools-shop='loading']) .tools-shop__frame {
+	min-height: calc(var(--rows) * var(--row) + (var(--rows) - 1) * var(--gap));
+}
+
+.tools-shop__tiles {
 	display: grid;
-	gap: 0.4rem;
-	max-width: 34rem;
-}
-
-.tools-shop__search label {
-	font-family: var(--font-sans);
-	font-weight: 700;
-}
-
-.tools-shop__search-row {
-	display: flex;
-	flex-wrap: wrap;
-	gap: 0.75rem;
-}
-
-/* The field keeps the opaque --panel fill, as the contact form's fields do. */
-.tools-shop__search input {
-	flex: 1 1 12rem;
-	min-width: 0;
-	min-height: 3rem;
-	border: 1px solid var(--accent);
-	border-radius: 0;
-	padding: 0.6rem 0.75rem;
-	background: var(--panel);
-	color: var(--fg);
-	font: inherit;
-	appearance: none;
-}
-
-.tools-shop__search input:focus-visible,
-.tools-shop__row:focus-visible {
-	outline: 2px solid var(--highlight-edge);
-	outline-offset: 2px;
-}
-
-.tools-shop__search .button,
-.tools-shop__steps .button {
-	font: inherit;
-	font-family: var(--font-sans);
-	font-weight: 800;
-	cursor: pointer;
-}
-
-/* With scripts on, the row holds its place before the tools arrive, so the
- * page below does not jump. With scripts off, or after a failed read, it
- * takes no room. */
-html.js .tools-shop:is([data-tools-shop='idle'], [data-tools-shop='loading']) .tools-shop__rail {
-	min-height: 13rem;
-}
-
-.tools-shop__row {
-	overflow-x: auto;
-	overscroll-behavior-x: contain;
-	scroll-snap-type: x proximity;
-	/* The snap line sits inside the padding, so the row rests at its start. */
-	scroll-padding-inline: 4px;
-	padding: 4px 4px 0.75rem;
-	scrollbar-width: thin;
-	scrollbar-color: var(--accent) transparent;
-}
-
-.tools-shop__row ul {
-	display: flex;
-	gap: 1rem;
+	grid-template-columns: repeat(var(--cols), minmax(0, 1fr));
+	/* A row grows only for a name too long for its tile, and never clips one. */
+	grid-auto-rows: minmax(var(--row), auto);
+	gap: var(--gap);
 	margin: 0;
 	padding: 0;
 	list-style: none;
 }
 
-/* One tool. On a phone a tile is 62 percent of the screen, so the next one
- * shows at the edge and says the row goes on. */
+@media (prefers-reduced-motion: no-preference) {
+	.tools-shop__tiles {
+		animation: tools-shop-arrive 0.24s cubic-bezier(0.16, 1, 0.3, 1) backwards;
+	}
+}
+
+@keyframes tools-shop-arrive {
+	from {
+		opacity: 0;
+	}
+}
+
+/* One tool: a block in the colour of its use, whether it has a photo or not,
+ * so a photograph and a name sit side by side as the same kind of thing. Each
+ * ground is a theme rung with its paired ink, measured at 6.4 to 1 or better,
+ * and the block carries its own ground, so it holds in both colour schemes. */
 .tools-shop__card {
+	--tile-ground: var(--color-surface-800);
+	--tile-ink: var(--color-surface-50);
 	position: relative;
 	container-type: inline-size;
-	flex: 0 0 min(62vw, 15rem);
-	display: grid;
-	align-content: start;
-	gap: 0.4rem;
-	scroll-snap-align: start;
+	display: flex;
+	flex-direction: column;
+	min-width: 0;
+	background: var(--tile-ground);
+	color: var(--tile-ink);
+}
+
+.tools-shop__card[data-use='build'] {
+	--tile-ground: var(--color-primary-800);
+	--tile-ink: var(--color-primary-50);
+}
+
+.tools-shop__card[data-use='grow'] {
+	--tile-ground: var(--color-success-700);
+	--tile-ink: var(--color-success-50);
+}
+
+.tools-shop__card[data-use='camp'] {
+	--tile-ground: var(--color-success-900);
+	--tile-ink: var(--color-success-50);
+}
+
+.tools-shop__card[data-use='cook'] {
+	--tile-ground: var(--color-warning-800);
+	--tile-ink: var(--color-warning-50);
+}
+
+.tools-shop__card[data-use='sew'] {
+	--tile-ground: var(--color-tertiary-800);
+	--tile-ink: var(--color-tertiary-50);
+}
+
+.tools-shop__card[data-use='ride'] {
+	--tile-ground: var(--color-primary-950);
+	--tile-ink: var(--color-primary-50);
+}
+
+.tools-shop__card[data-use='play'] {
+	--tile-ground: var(--color-secondary-300);
+	--tile-ink: var(--color-secondary-950);
+}
+
+/* The large tool of the home window. */
+.tools-shop:not(.tools-shop--compact) .tools-shop__card:first-child {
+	grid-column: span 2;
+	grid-row: span 2;
+}
+
+@container tools-window (min-width: 28rem) and (max-width: 43.999rem) {
+	.tools-shop:not(.tools-shop--compact) .tools-shop__card:first-child {
+		grid-column: span 3;
+	}
 }
 
 .tools-shop__card:focus-within {
-	outline: 2px solid var(--highlight-edge);
+	outline: 3px solid var(--highlight-edge);
 	outline-offset: 2px;
 }
 
+/* The photo fills what the name leaves of the tile. */
 .tools-shop__photo {
 	display: block;
+	flex: 1 1 0;
 	width: 100%;
-	height: auto;
-	aspect-ratio: 3 / 2;
+	height: 0;
+	min-height: 3.5rem;
 	object-fit: cover;
 	background: var(--rule);
 }
 
 .tools-shop__name {
 	margin: 0;
-	font-size: 1.1rem;
-	line-height: 1.25;
+	padding: 0.45rem 0.6rem 0.5rem;
+	color: inherit;
+	font-size: clamp(0.95rem, 9cqi, 1.5rem);
+	font-weight: 600;
+	line-height: 1.15;
 	overflow-wrap: anywhere;
 }
 
@@ -1657,61 +1746,14 @@ html.js .tools-shop:is([data-tools-shop='idle'], [data-tools-shop='loading']) .t
 	outline: none;
 }
 
-/* A tool with no photo: its name is the tile. A flat block in the colour of
- * the tool's use, the name set large from the bottom left, a small drawn mark
- * top right. Each ground is a theme rung with its paired ink, measured at
- * 6.4 to 1 or better, so the block holds in both colour schemes. The block
- * may grow past 3 by 2 for a long name, and never clips one. */
-.tools-shop__card--named {
-	--tile-ground: var(--color-surface-800);
-	--tile-ink: var(--color-surface-50);
-}
-
-.tools-shop__card--named[data-use='build'] {
-	--tile-ground: var(--color-primary-800);
-	--tile-ink: var(--color-primary-50);
-}
-
-.tools-shop__card--named[data-use='grow'] {
-	--tile-ground: var(--color-success-700);
-	--tile-ink: var(--color-success-50);
-}
-
-.tools-shop__card--named[data-use='camp'] {
-	--tile-ground: var(--color-success-900);
-	--tile-ink: var(--color-success-50);
-}
-
-.tools-shop__card--named[data-use='cook'] {
-	--tile-ground: var(--color-warning-800);
-	--tile-ink: var(--color-warning-50);
-}
-
-.tools-shop__card--named[data-use='sew'] {
-	--tile-ground: var(--color-tertiary-800);
-	--tile-ink: var(--color-tertiary-50);
-}
-
-.tools-shop__card--named[data-use='ride'] {
-	--tile-ground: var(--color-primary-950);
-	--tile-ink: var(--color-primary-50);
-}
-
-.tools-shop__card--named[data-use='play'] {
-	--tile-ground: var(--color-secondary-300);
-	--tile-ink: var(--color-secondary-950);
-}
-
+/* A tool with no photo: its name is the tile, set large from the bottom left,
+ * with a small drawn mark top right. */
 .tools-shop__card--named .tools-shop__name {
-	position: relative;
+	flex: 1 1 auto;
 	display: flex;
 	align-items: flex-end;
-	aspect-ratio: 3 / 2;
 	padding: 0.6rem 0.7rem 0.65rem;
-	background: var(--tile-ground);
-	color: var(--tile-ink);
-	font-size: clamp(1.2rem, 12.5cqi, 2.2rem);
-	font-weight: 600;
+	font-size: clamp(1.1rem, 12.5cqi, 3.25rem);
 	line-height: 1.02;
 	letter-spacing: -0.015em;
 	text-wrap: balance;
@@ -1722,39 +1764,34 @@ html.js .tools-shop:is([data-tools-shop='idle'], [data-tools-shop='loading']) .t
 	position: absolute;
 	top: 0.55rem;
 	right: 0.6rem;
-	width: 1.6rem;
+	width: clamp(1.1rem, 13cqi, 2.25rem);
 	height: auto;
 	opacity: 0.85;
 }
 
 .tools-shop__status {
 	margin: 0;
+	padding: 0 0.7rem 0.55rem;
 	font-family: var(--font-sans);
-	font-size: 0.9rem;
+	font-size: 0.85rem;
 	font-weight: 700;
-}
-
-/* The two step buttons sit beside the heading, small, so they do not read as
- * the section's main action. */
-.tools-shop__steps {
-	display: flex;
-	gap: 0.5rem;
-}
-
-.tools-shop__steps .button {
-	min-height: 2.75rem;
-	padding: 0.4rem 0.9rem;
-	font-size: 0.95rem;
-}
-
-/* A step button at its end stays readable and says so with a dashed edge. */
-.tools-shop__steps .button[aria-disabled='true'] {
-	border-style: dashed;
-	cursor: default;
+	line-height: 1.3;
 }
 
 .tools-shop__all {
 	margin: 0;
+}
+
+@media (max-width: 30rem) {
+	.tools-shop__all .button {
+		display: flex;
+	}
+}
+
+@media (forced-colors: active) {
+	.tools-shop__card {
+		border: 1px solid CanvasText;
+	}
 }
 
 .grid {
