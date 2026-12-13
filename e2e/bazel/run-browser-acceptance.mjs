@@ -165,6 +165,16 @@ try {
 				body: '{"tools":[]}',
 			});
 		}
+		// NOTICES_FEED_URL in src/lib/notices/feed.ts, the Notices band's read: an
+		// answer with no notice, so the band stays away and the console stays clean.
+		if (url === 'https://members.greatfallstoolbus.org/notices.json') {
+			return route.fulfill({
+				status: 200,
+				contentType: 'application/json',
+				headers: { 'access-control-allow-origin': baseURL },
+				body: '{"notices":[]}',
+			});
+		}
 		return route.abort('blockedbyclient');
 	});
 	const errors = [];

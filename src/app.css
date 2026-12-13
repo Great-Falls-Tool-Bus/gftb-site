@@ -1477,7 +1477,11 @@ html.motion-safe-ready .reveal-armed.reveal-in {
 .tools-shop__search {
 	flex: 1 1 18rem;
 	display: grid;
+	/* minmax(0, 1fr) and min-width: the field shrinks on a narrow phone and
+	 * never widens the pane. */
+	grid-template-columns: minmax(0, 1fr);
 	gap: 0.4rem;
+	min-width: 0;
 	max-width: 28rem;
 }
 

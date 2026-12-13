@@ -5,9 +5,16 @@ import { primaryNavItems } from '../src/lib/nav-items';
 import { MANIFEST_URL } from '../src/lib/gated/manifest';
 import { HOME_LOG_COUNT, publicLogs } from '../src/lib/public-logs';
 import { TOOLS_SECTION, TOOLS_SHOP, TOOLS_USES } from '../src/lib/tools-copy';
+import { NOTICES_FEED_URL } from '../src/lib/notices/feed';
 import { CARDS_URL } from '../src/lib/tools/cards';
 import { CHALLENGE_URL, CONTACT_URL, FORM_ORIGIN, installExternalGuard, stubChallenge } from './support/network';
 import { forceTierMax } from './support/wiper-tier';
+
+/**
+ * The three reads of the members app a page makes in the browser: the gated
+ * manifest, the Tools window's cards and the Notices band's feed.
+ */
+const MEMBER_READS = [MANIFEST_URL, CARDS_URL, NOTICES_FEED_URL];
 
 /**
  * Every link into the member app or the /join explainer, however spelled,
@@ -350,10 +357,11 @@ test.describe('JavaScript enabled', () => {
 		expect(consoleErrors, 'console errors and warnings').toEqual([]);
 		// The only third parties the page may talk to are the contact API origin,
 		// the gated membership manifest, one credentialed fetch (operator
-		// interview 2026-10-04, src/lib/gated/manifest.ts), and the Tools
-		// window's one read with no cookie (src/lib/tools/cards.ts).
+		// interview 2026-10-04, src/lib/gated/manifest.ts), the Tools window's one
+		// read with no cookie (src/lib/tools/cards.ts) and the Notices band's
+		// (src/lib/notices/feed.ts).
 		for (const url of guard.attempted) {
-			expect(url.startsWith(FORM_ORIGIN) || url === MANIFEST_URL || url === CARDS_URL, url).toBe(true);
+			expect(url.startsWith(FORM_ORIGIN) || MEMBER_READS.includes(url), url).toBe(true);
 		}
 	};
 
@@ -375,10 +383,11 @@ test.describe('JavaScript enabled', () => {
 		// fetch) moved to /contact (B1.4).
 		await page.goto('/');
 		await page.waitForLoadState('networkidle');
-		// The gated membership manifest (src/lib/gated/manifest.ts) and the Tools
-		// window's read (src/lib/tools/cards.ts) are the exceptions.
+		// The gated membership manifest (src/lib/gated/manifest.ts), the Tools
+		// window's read (src/lib/tools/cards.ts) and the Notices band's read
+		// (src/lib/notices/feed.ts) are the exceptions.
 		const rootOrigins = new Set(
-			requested.filter((url) => url !== MANIFEST_URL && url !== CARDS_URL).map((url) => new URL(url).origin),
+			requested.filter((url) => !MEMBER_READS.includes(url)).map((url) => new URL(url).origin),
 		);
 		rootOrigins.delete(new URL(baseUrl).origin);
 		expect([...rootOrigins]).toEqual([]);
@@ -390,7 +399,7 @@ test.describe('JavaScript enabled', () => {
 		await Promise.all([challenge, page.goto('/contact')]);
 		await page.waitForLoadState('networkidle');
 		const contactOrigins = new Set(
-			requested.filter((url) => url !== MANIFEST_URL && url !== CARDS_URL).map((url) => new URL(url).origin),
+			requested.filter((url) => !MEMBER_READS.includes(url)).map((url) => new URL(url).origin),
 		);
 		contactOrigins.delete(new URL(baseUrl).origin);
 		expect([...contactOrigins]).toEqual([FORM_ORIGIN]);
