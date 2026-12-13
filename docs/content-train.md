@@ -96,6 +96,9 @@ comments. Put editing instructions in the body or this guide.
 - [Plain log draft](../src/content/templates/public-log.svx)
 - [Log draft with an image](../src/content/templates/public-log-with-image.svx)
 
+To start from the GitHub web view with no checkout, use the links in
+[Write a post](write-a-post.md). `just test-unit` holds those links to these two files.
+
 Open either literal SVX file in your editor and save a copy under
 `src/content/log/` with the dated filename described above. Replace the example
 date, title, summary, tags, and body; replace the image fields when used, and

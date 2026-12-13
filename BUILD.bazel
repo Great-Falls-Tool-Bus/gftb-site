@@ -313,6 +313,10 @@ copy_to_directory(
         # and three P0 lock-module files (R577), which land at the workspace
         # root as before: an external file keeps its path inside its module.
         "npm_payload.MODULE.bazel",
+        # src/lib/post-authoring.test.ts holds the "new post" links in the
+        # guide to the starter files, and checks the post checklist exists.
+        ".github/PULL_REQUEST_TEMPLATE/post.md",
+        "docs/write-a-post.md",
         "@xoxd_npm_gftb_site_lock//:.pnpmfile.cjs",
         "@xoxd_npm_gftb_site_lock//:pnpm-lock.yaml",
         "@xoxd_npm_gftb_site_lock//:pnpm-workspace.yaml",

@@ -9,4 +9,17 @@ published: false
 
 <!-- TODO(jess): Replace the example date, title, summary, tags, and body with reviewed public copy. -->
 
+<!--
+How to fill this in. You can delete this note when you finish.
+1. Name the file with the date, then a few words: 2026-12-13-new-shelves.svx
+   Use lowercase letters, numbers and hyphens. Keep .svx at the end.
+2. Put the same date in the date line above. Each post needs its own date.
+3. Write the title, the summary and one tag. Keep the quote marks.
+   If the text has an apostrophe, use "double" quote marks around it.
+4. Leave published: false as it is. A maintainer changes it after a read.
+5. Write the post under this note, in your own words.
+This file is public as soon as you save it. Leave out email addresses,
+phone numbers and private details about a person.
+-->
+
 Describe one real, public event in your own words.
