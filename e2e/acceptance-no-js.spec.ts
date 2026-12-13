@@ -244,10 +244,15 @@ test.describe('JavaScript disabled', () => {
 				),
 			].map((m) => m[1]);
 			expect(useAnchors, path).toEqual(path === '/' ? TOOLS_USES.map((use) => use.key) : []);
-			// The one members address that is not an anchor is the window's search form.
+			// The members addresses that are not anchors: the window's search form,
+			// and on /contact the contact form's action and its challenge address.
 			const searchForms = html.match(/<form\b[^>]*\saction="https:\/\/members\.greatfallstoolbus\.org\/tools"/gu) ?? [];
 			expect(searchForms.length, path).toBe(path === '/contact' ? 0 : 1);
-			expect(memberUrls.length, path).toBe(memberAnchors.length + useAnchors.length + searchForms.length);
+			const contactRoute = memberUrls.filter((url) => url === CONTACT_URL || url === CHALLENGE_URL);
+			expect(contactRoute, path).toEqual(path === '/contact' ? [CONTACT_URL, CHALLENGE_URL] : []);
+			expect(memberUrls.length, path).toBe(
+				memberAnchors.length + useAnchors.length + searchForms.length + contactRoute.length,
+			);
 			const joinAnchors = html.match(/<a\b[^>]*\shref=["']?(?:https:\/\/greatfallstoolbus\.org)?\/join[^>]*>/gu) ?? [];
 			expect(joinAnchors.length, path).toBe(path === '/' ? 3 : 2);
 			for (const anchor of joinAnchors) expect(anchor, path).toMatch(/\sdata-public-join="(?:header|hero|footer)"/u);
