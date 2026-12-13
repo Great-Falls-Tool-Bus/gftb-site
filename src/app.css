@@ -1559,8 +1559,8 @@ html.motion-safe-ready .reveal-armed.reveal-in {
  *
  * Home, seven tools: the first is large.
  *   under 28rem   2 columns: the large one across both, then 3 rows of 2
- *   28 to 40rem   3 columns: the large one across all three, then 2 rows of 3
- *   40rem and up  5 columns: the large one 2 by 2, the six beside it 3 by 2
+ *   28 to 44rem   3 columns: the large one across all three, then 2 rows of 3
+ *   44rem and up  5 columns: the large one 2 by 2, the six beside it 3 by 2
  * Compact, four tools: 2 by 2 under 36rem, one row of 4 from there. */
 .tools-shop__window {
 	container: tools-window / inline-size;
@@ -1592,7 +1592,7 @@ html.motion-safe-ready .reveal-armed.reveal-in {
 	}
 }
 
-@container tools-window (min-width: 40rem) {
+@container tools-window (min-width: 44rem) {
 	.tools-shop:not(.tools-shop--compact) .tools-shop__frame {
 		--cols: 5;
 		--rows: 2;
@@ -1687,7 +1687,7 @@ html.js .tools-shop:is([data-tools-shop='idle'], [data-tools-shop='loading']) .t
 	grid-row: span 2;
 }
 
-@container tools-window (min-width: 28rem) and (max-width: 39.999rem) {
+@container tools-window (min-width: 28rem) and (max-width: 43.999rem) {
 	.tools-shop:not(.tools-shop--compact) .tools-shop__card:first-child {
 		grid-column: span 3;
 	}

@@ -1,5 +1,18 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { CARDS_SHOWN, CARDS_URL, TOOLS_URL, fetchCards, loadCards, parseCards, resetCards, toolHref } from './cards';
+import {
+	CARDS_URL,
+	TOOLS_URL,
+	WINDOW_COMPACT,
+	WINDOW_HOME,
+	fetchCards,
+	loadCards,
+	parseCards,
+	resetCards,
+	shopWindow,
+	toolHref,
+	windowDay,
+	type ToolCard,
+} from './cards';
 
 const MEMBERS = 'https://members.greatfallstoolbus.org';
 const DIGEST = 'a'.repeat(64);
@@ -28,7 +41,7 @@ afterEach(() => {
 	vi.unstubAllGlobals();
 });
 
-// The Tools carousel's read of the members app (operator direction of
+// The Tools window's read of the members app (operator direction of
 // December 12, 2026). The members app is another origin: nothing it sends is
 // trusted beyond the fields and shapes checked here.
 describe('tool cards', () => {
@@ -76,11 +89,12 @@ describe('tool cards', () => {
 		}
 	});
 
-	it('puts tools with a photo first, in the members order otherwise, before it counts', () => {
+	it('keeps every well-formed card, in the members order', () => {
 		const bare = Array.from({ length: 14 }, (_, index) => ({ ...drill, slug: `bare-${index}`, photo: null }));
 		const cards = parseCards({ tools: [...bare, { ...drill, slug: 'pictured' }] });
-		expect(cards).toHaveLength(CARDS_SHOWN);
-		expect(cards.map((card) => card.slug).slice(0, 3)).toEqual(['pictured', 'bare-0', 'bare-1']);
+		expect(cards).toHaveLength(15);
+		expect(cards.map((card) => card.slug).slice(0, 2)).toEqual(['bare-0', 'bare-1']);
+		expect(cards[14].slug).toBe('pictured');
 	});
 
 	it('drops a card whose slug or name is not well formed, and a repeat of a slug', () => {
@@ -108,12 +122,11 @@ describe('tool cards', () => {
 		}
 	});
 
-	it('returns no card for an answer of the wrong shape, and at most the shown count', () => {
+	it('returns no card for an answer of the wrong shape, and reads at most 500 rows', () => {
 		for (const value of [null, undefined, 'x', 7, [], {}, { tools: 'x' }, { tools: [null, 'x', 3] }])
 			expect(parseCards(value)).toEqual([]);
-		const many = { tools: Array.from({ length: 40 }, (_, index) => ({ ...drill, slug: `tool-${index}` })) };
-		expect(parseCards(many)).toHaveLength(CARDS_SHOWN);
-		expect(parseCards(many, 3)).toHaveLength(3);
+		const many = { tools: Array.from({ length: 600 }, (_, index) => ({ ...drill, slug: `tool-${index}` })) };
+		expect(parseCards(many)).toHaveLength(500);
 	});
 
 	it('reads with no cookie and no referrer', async () => {
@@ -149,7 +162,7 @@ describe('tool cards', () => {
 		expect(await fetchCards({ fetchImpl: never as unknown as typeof fetch, timeoutMs: 5 })).toBeNull();
 	});
 
-	it('shares one read across carousels, tries again after a failure, and reads nothing at build time', async () => {
+	it('shares one read across windows, tries again after a failure, and reads nothing at build time', async () => {
 		expect(await loadCards()).toBeNull();
 		vi.stubGlobal('window', {});
 		const fetchImpl = vi.fn(async () => json({ tools: [drill] }));
@@ -164,5 +177,116 @@ describe('tool cards', () => {
 		await Promise.resolve();
 		expect(await loadCards(seams)).toHaveLength(1);
 		expect(fetchImpl).toHaveBeenCalledTimes(2);
+	});
+});
+
+// The shop window (operator direction of December 13, 2026: no side scroll,
+// so a page shows a few tools and one link to the rest). The shelf below is
+// the 25 public tool names of that day, with their uses and the two photos.
+describe('the shop window', () => {
+	const SHELF: [string, string, boolean?][] = [
+		['1/4" Trimmer Router', 'build'],
+		['4-Piece Canning Supply', 'cook'],
+		['Baby carrier pack', 'camp'],
+		['Backpacking Tent', 'camp'],
+		['Carpenter square', 'build'],
+		['Circular Saw', 'build'],
+		['Circular saw', 'build'],
+		['Circular saw', 'build'],
+		['Crock pot', 'cook'],
+		['DeWalt Cordless Drill (18v)', 'build', true],
+		['Dry bag', 'camp'],
+		['External frame Backpack', 'camp'],
+		['Hand saw', 'build'],
+		['Jigsaw', 'build'],
+		['Karaoke machine', 'play'],
+		['Knee Pads', 'build'],
+		['Laser Level', 'build'],
+		['Metal Detector', 'play'],
+		['PEX Expansion Tool', 'build'],
+		['Palm sander', 'build'],
+		['Power Sander', 'build'],
+		['Rotosaw', 'build'],
+		['Sawzall', 'build'],
+		['Sewing machine', 'sew', true],
+		['Snowshoes', 'camp'],
+	];
+	const shelf: ToolCard[] = parseCards({
+		tools: SHELF.map(([name, use, pictured], index) => ({
+			...drill,
+			slug: `tool-${index}`,
+			name,
+			use,
+			photo: pictured ? photo : null,
+		})),
+	});
+	const countBy = (cards: ToolCard[]) => {
+		const counts: Record<string, number> = {};
+		for (const card of cards) counts[card.use] = (counts[card.use] ?? 0) + 1;
+		return counts;
+	};
+
+	it('shows seven tools on the home page and four at the foot of a page', () => {
+		expect(shelf).toHaveLength(25);
+		expect([WINDOW_HOME, WINDOW_COMPACT]).toEqual([7, 4]);
+		expect(shopWindow(shelf, WINDOW_HOME)).toHaveLength(7);
+		expect(shopWindow(shelf, WINDOW_COMPACT)).toHaveLength(4);
+		expect(shopWindow(shelf.slice(0, 3), WINDOW_HOME)).toHaveLength(3);
+		expect(shopWindow([], WINDOW_HOME)).toEqual([]);
+		expect(shopWindow(shelf, 0)).toEqual([]);
+	});
+
+	it('opens on the photographs, then spreads across uses, on every day of two months', () => {
+		for (let day = 0; day < 60; day += 1) {
+			for (const count of [WINDOW_HOME, WINDOW_COMPACT]) {
+				const cards = shopWindow(shelf, count, day);
+				expect(new Set(cards.map((card) => card.slug)).size, `day ${day}`).toBe(count);
+				// Both photographs lead.
+				expect(
+					cards.slice(0, 2).every((card) => card.photo !== null),
+					`day ${day}`,
+				).toBe(true);
+				expect(
+					cards.slice(2).every((card) => card.photo === null),
+					`day ${day}`,
+				).toBe(true);
+				// 16 of the 25 are for building, and the window still shows at most
+				// two of any use, and every use the shelf holds.
+				const counts = countBy(cards);
+				expect(Math.max(...Object.values(counts)), `day ${day} ${JSON.stringify(counts)}`).toBeLessThanOrEqual(2);
+				if (count === WINDOW_HOME) expect(Object.keys(counts).sort()).toEqual(['build', 'camp', 'cook', 'play', 'sew']);
+				// One tool stands for the three that share a name.
+				const names = cards.map((card) => card.name.toLowerCase());
+				expect(new Set(names).size, `day ${day}`).toBe(count);
+			}
+		}
+	});
+
+	it('holds still within a day, changes from day to day and gives every tool a turn', () => {
+		expect(shopWindow(shelf, WINDOW_HOME, 3)).toEqual(shopWindow(shelf, WINDOW_HOME, 3));
+		expect(shopWindow(shelf, WINDOW_HOME, 3)).not.toEqual(shopWindow(shelf, WINDOW_HOME, 4));
+		const seen = new Set<string>();
+		for (let day = 0; day < 60; day += 1)
+			for (const card of shopWindow(shelf, WINDOW_HOME, day)) seen.add(card.name.toLowerCase());
+		expect(seen.size).toBe(new Set(shelf.map((card) => card.name.toLowerCase())).size);
+		// A day of any sign or size is safe.
+		for (const day of [-1, -400, 1e9, 2.7]) expect(shopWindow(shelf, WINDOW_HOME, day)).toHaveLength(7);
+	});
+
+	it('repeats a name only when nothing else is left', () => {
+		const saws = shelf.filter((card) => card.name.toLowerCase() === 'circular saw');
+		expect(saws).toHaveLength(3);
+		expect(shopWindow([...saws, shelf[0]], 4).map((card) => card.name.toLowerCase())).toEqual([
+			...shopWindow([...saws, shelf[0]], 2).map((card) => card.name.toLowerCase()),
+			'circular saw',
+			'circular saw',
+		]);
+	});
+
+	it("turns once a day on the visitor's own calendar", () => {
+		const noon = new Date(2026, 11, 13, 12, 0, 0);
+		expect(windowDay(new Date(2026, 11, 13, 0, 0, 1))).toBe(windowDay(noon));
+		expect(windowDay(new Date(2026, 11, 13, 23, 59, 59))).toBe(windowDay(noon));
+		expect(windowDay(new Date(2026, 11, 14, 0, 0, 1))).toBe(windowDay(noon) + 1);
 	});
 });

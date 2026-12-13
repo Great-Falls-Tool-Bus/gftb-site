@@ -108,7 +108,9 @@ describe('tools copy', () => {
 		);
 		expect(shopWindowSource.split('data-public-member="tools" href={TOOLS_URL}')).toHaveLength(2);
 		// The search box is a plain GET form to the members Tools page.
-		expect(shopWindowSource).toContain('role="search" method="GET" action="https://members.greatfallstoolbus.org/tools"');
+		expect(shopWindowSource).toContain(
+			'role="search" method="GET" action="https://members.greatfallstoolbus.org/tools"',
+		);
 		expect(shopWindowSource).toContain('name="q"');
 		// Links by use are plain links in the served HTML, to the members Tools page at that use.
 		expect(shopWindowSource).toContain(
