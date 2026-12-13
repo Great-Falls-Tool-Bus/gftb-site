@@ -23,8 +23,9 @@
 			     review. -->
 			<h1 id="contact-title">Contact</h1>
 			<p>
-				The form emails each keyholder directly, and a keyholder replies to the address you give. You can also write
-				to <a href="mailto:keyholders@latoolb.us">keyholders@latoolb.us</a>.
+				The form emails each keyholder directly, and a keyholder replies to the address you give. You can also write to <a
+					href="mailto:keyholders@latoolb.us">keyholders@latoolb.us</a
+				>.
 			</p>
 			<p>
 				For open project conversation, email <a href="mailto:discuss@latoolb.us">discuss@latoolb.us</a>

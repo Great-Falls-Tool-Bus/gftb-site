@@ -107,14 +107,7 @@ export function toRsvpPayload(slot: RsvpSlot, values: RsvpFormValues, altcha = '
  * show the matching recovery.
  */
 export type RsvpFailure =
-	| 'invalid-email'
-	| 'verification'
-	| 'rate-limited'
-	| 'busy'
-	| 'server'
-	| 'rejected'
-	| 'unreachable'
-	| 'timeout';
+	'invalid-email' | 'verification' | 'rate-limited' | 'busy' | 'server' | 'rejected' | 'unreachable' | 'timeout';
 
 /**
  * The members site's contact route answers a refusal as `{ ok: false, error }`.

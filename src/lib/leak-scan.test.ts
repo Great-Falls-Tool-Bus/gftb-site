@@ -281,10 +281,7 @@ describe('leak-scan detections', () => {
 		}
 		// Jess, December 13, 2026, "Mail each keyholder directly (Recommended)":
 		// the contact form and the RSVP dialog post to the members contact route.
-		for (const sanctioned of [
-			`const u="${MEMBERS}/api/contact";`,
-			`challengeurl="${MEMBERS}/api/contact/challenge"`,
-		]) {
+		for (const sanctioned of [`const u="${MEMBERS}/api/contact";`, `challengeurl="${MEMBERS}/api/contact/challenge"`]) {
 			expect(idsFiring(sanctioned), sanctioned).not.toContain('gated-member-app-url');
 		}
 		for (const leaked of [

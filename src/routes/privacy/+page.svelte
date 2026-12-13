@@ -40,9 +40,9 @@
 			<h2>Contact form and work session RSVPs</h2>
 			<p>
 				The <a href="/contact">contact form</a> sends your name, email address and message to the members site at
-				<code>members.greatfallstoolbus.org</code>, which emails them to each keyholder. A short proof-of-work check runs
-				in your browser before sending, in place of a tracking-based captcha. A keyholder's reply goes to the address
-				you gave. Ask us to delete your message at any time by writing to <code>keyholders@latoolb.us</code>.
+				<code>members.greatfallstoolbus.org</code>, which emails them to each keyholder. A short proof-of-work check
+				runs in your browser before sending, in place of a tracking-based captcha. A keyholder's reply goes to the
+				address you gave. Ask us to delete your message at any time by writing to <code>keyholders@latoolb.us</code>.
 			</p>
 			<p>
 				An RSVP for a work session on the bus, sent from the home page, goes the same way: your email address, and the
@@ -50,8 +50,8 @@
 				in your browser.
 			</p>
 			<p>
-				For both forms, the members site keeps the message for at most 7 days, until it is emailed, and then deletes
-				it. No mailing list receives it and no archive keeps it. Your connection's IP address is used to limit how many
+				For both forms, the members site keeps the message for at most 7 days, until it is emailed, and then deletes it.
+				No mailing list receives it and no archive keeps it. Your connection's IP address is used to limit how many
 				messages one connection can send and is not stored with the message. The keyholders keep the emails they
 				receive. Ask us to delete a message at any time by writing to <code>keyholders@latoolb.us</code>.
 			</p>

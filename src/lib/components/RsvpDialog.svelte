@@ -259,13 +259,7 @@
 						{/snippet}
 					</DialogDescription>
 
-					<form
-						class="rsvp-dialog__form"
-						method="post"
-						action={CONTACT_API_URL}
-						onsubmit={handleSubmit}
-						novalidate
-					>
+					<form class="rsvp-dialog__form" method="post" action={CONTACT_API_URL} onsubmit={handleSubmit} novalidate>
 						{#if status === 'error'}
 							<div class="form-notice form-notice--error" role="alert">
 								<p>
@@ -332,10 +326,10 @@
 						</p>
 
 						<p class="rsvp-dialog__privacy">
-							We send your email address, and the name and note if you give them, to the members site, which emails
-							them to each keyholder. No list gets it. The members site keeps the RSVP for at most 7 days, until it is
-							sent. Ask us to delete your message at any time by writing to keyholders@latoolb.us. Nothing from this
-							form is stored on this site or in your browser.
+							We send your email address, and the name and note if you give them, to the members site, which emails them
+							to each keyholder. No list gets it. The members site keeps the RSVP for at most 7 days, until it is sent.
+							Ask us to delete your message at any time by writing to keyholders@latoolb.us. Nothing from this form is
+							stored on this site or in your browser.
 						</p>
 
 						<div class="rsvp-dialog__actions">

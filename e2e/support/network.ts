@@ -218,7 +218,8 @@ export async function stubChallenge(
 				status,
 				contentType: 'application/json',
 				headers: {
-					'access-control-allow-origin': origin ?? new URL(route.request().headers().origin ?? 'http://localhost').origin,
+					'access-control-allow-origin':
+						origin ?? new URL(route.request().headers().origin ?? 'http://localhost').origin,
 				},
 				body: JSON.stringify(body),
 			});
