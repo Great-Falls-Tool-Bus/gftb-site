@@ -1,5 +1,5 @@
 // Every public string for the Tools shop front on this site: the links into
-// the members Tools pages and the Tools carousel (operator answers on the
+// the members Tools pages and the Tools window (operator answers on the
 // public Tools pages: they live in the members app, opened up).
 // Shipped as drafted. The operator edits after (TIN-3814 6fe9e590).
 //
@@ -7,8 +7,10 @@
 // featured / listed like a shop in the carusel, on the home page, throughout.
 // it shouldbe really easy / obvious to find, search for and try to borrow
 // tools, even as a guest to drive membership". So this site now shows tools:
-// the carousel reads public tool cards from the members app in the visitor's
-// browser (src/lib/tools/cards.ts). That replaces the earlier rule that this
+// the window reads public tool cards from the members app in the visitor's
+// browser (src/lib/tools/cards.ts). December 13, 2026, on the sideways row it
+// first shipped as: "relying on side scroll for homepage tool view" is "sorta
+// amateurish". The row and its two step buttons are gone. That replaces the earlier rule that this
 // site shows no tool data. The served HTML still carries none, so a page
 // cannot ship a stale tool.
 //
@@ -25,14 +27,21 @@
 export const TOOLS_LINK_LABEL = 'Tools';
 
 /**
- * The Tools carousel section: its heading, its short body and the one link that
- * always renders. The body is the members Tools page's own lead line.
+ * The Tools window section: its heading, its short body and the one link that
+ * always renders. The body is the members Tools page's own lead line. The
+ * link reads `linkLabel` in the served HTML and `seeAllLabel` once the count
+ * is known.
  */
 export const TOOLS_SECTION = {
 	heading: 'Tools to borrow',
 	paragraphs: ['Anyone can look.', 'Members borrow a tool for seven days.'],
-	linkLabel: 'See every tool',
+	linkLabel: 'See all the tools',
 } as const;
+
+/** The same link once the members app has said how many tools it lists. */
+export function seeAllLabel(count: number): string {
+	return `See all ${count} tools`;
+}
 
 /**
  * Browse by use (TIN-9181): plain links under the heading into the members
@@ -48,7 +57,7 @@ export const TOOLS_USES = [
 	{ key: 'play', label: 'Play' },
 ] as const;
 
-/** The other words of the carousel and of the hero button. */
+/** The other words of the window and of the hero button. */
 export const TOOLS_SHOP = {
 	/** The main button of the home hero. */
 	heroLabel: 'Browse tools',
@@ -56,8 +65,4 @@ export const TOOLS_SHOP = {
 	searchButton: 'Search',
 	/** The name of the links by use, for a screen reader. */
 	usesLabel: 'Browse by what you are doing',
-	/** The name of the row of cards, for a screen reader. */
-	rowLabel: 'Tools to borrow, in a row',
-	earlier: 'Earlier tools',
-	later: 'More tools',
 } as const;

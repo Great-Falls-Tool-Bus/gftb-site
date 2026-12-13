@@ -155,7 +155,7 @@ try {
 				body: '<!doctype html><title>Sign in</title>',
 			});
 		}
-		// CARDS_URL in src/lib/tools/cards.ts, the Tools carousel's read: an answer
+		// CARDS_URL in src/lib/tools/cards.ts, the Tools window's read: an answer
 		// with no tools, as e2e/support/network.ts gives.
 		if (url === 'https://members.greatfallstoolbus.org/tools/cards.json') {
 			return route.fulfill({

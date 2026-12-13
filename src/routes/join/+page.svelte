@@ -1,5 +1,5 @@
 <script lang="ts">
-	import ToolsCarousel from '#lib/components/ToolsCarousel.svelte';
+	import ToolsWindow from '#lib/components/ToolsWindow.svelte';
 	import { INTEREST_PATH, JOIN_STEPS, MEMBER_INTAKE } from '#lib/membership.js';
 
 	// MEMBER_INTAKE in src/lib/membership.ts selects the intake message. The member app owns
@@ -78,7 +78,7 @@
 		</div>
 	</article>
 
-	<!-- The shared Tools carousel at the foot of the page, so a reader who came
-	     here to join can see what there is to borrow. -->
-	<ToolsCarousel />
+	<!-- The smaller Tools window at the foot of the page: four tools, so a
+	     reader who came here to join can see what there is to borrow. -->
+	<ToolsWindow compact />
 </div>

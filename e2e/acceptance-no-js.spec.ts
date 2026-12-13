@@ -59,10 +59,10 @@ test.describe('JavaScript disabled', () => {
 		await expect(page.locator('#faq')).toContainText('Thursdays, 3 to 4 PM ET');
 		await expect(page.locator('#faq').getByText(/Thursdays, 3 to 4 PM ET/u)).toHaveCount(1);
 		await expect(page.getByRole('heading', { name: 'Notes & Goals' })).toBeVisible();
-		// The Tools carousel sits directly under the hero (operator direction of
-		// December 12, 2026). With scripts off it is the heading, the links by
-		// use, the search form and one link to the members Tools pages: no card
-		// and no empty row.
+		// The Tools window sits directly under the hero (operator direction of
+		// December 12, 2026). With scripts off it is the heading, the search
+		// form, the links by use and one link to the members Tools pages: no
+		// card and no empty window.
 		await expect(page.getByRole('heading', { name: TOOLS_SECTION.heading, level: 2 })).toBeVisible();
 		await expect(page.locator('.page-shell > #tools:first-child + #goals + #faq')).toHaveCount(1);
 		await expect(page.locator('#tools').getByRole('link')).toHaveCount(1 + TOOLS_USES.length);
@@ -81,8 +81,8 @@ test.describe('JavaScript disabled', () => {
 		await expect(search.getByLabel(TOOLS_SHOP.searchLabel)).toHaveAttribute('name', 'q');
 		await expect(search.getByRole('button', { name: TOOLS_SHOP.searchButton })).toBeVisible();
 		await expect(page.locator('#tools .tools-shop__card')).toHaveCount(0);
-		const rail = await page.locator('#tools .tools-shop__rail').boundingBox();
-		expect(rail?.height ?? 0, 'the card row takes no room with scripts off').toBe(0);
+		const frame = await page.locator('#tools .tools-shop__window').boundingBox();
+		expect(frame?.height ?? 0, 'the window takes no room with scripts off').toBe(0);
 		// exact: the log entry's own title ("First public log entry") would
 		// otherwise substring-match this heading query.
 		await expect(page.getByRole('heading', { name: 'Public log', exact: true })).toBeVisible();
@@ -204,8 +204,8 @@ test.describe('JavaScript disabled', () => {
 				),
 			].map((m) => `${m[1]} ${m[2]}`);
 			// Header Tools and Sign in. On / the hero's Browse tools button and the
-			// carousel's "See every tool" link. On /join the plain Apply and Sign in
-			// and the carousel's link (operator direction of December 12, 2026).
+			// window's "See all the tools" link. On /join the plain Apply and Sign in
+			// and the window's link (operator direction of December 12, 2026).
 			// Then the members footer, whose Tools link opens /tools (TIN-3814).
 			const page_ = {
 				'/': ['tools /tools', 'tools /tools'],
@@ -222,14 +222,15 @@ test.describe('JavaScript disabled', () => {
 				'contribution /contribution',
 				'mailbox /membership',
 			]);
-			// The carousel's links by use: marked anchors to the members Tools page at one use.
+			// The home window's links by use: marked anchors to the members Tools
+			// page at one use. The smaller window on /join has none.
 			const useAnchors = [
 				...html.matchAll(
 					/<a\b[^>]*\sdata-public-member="tools"[^>]*\shref="https:\/\/members\.greatfallstoolbus\.org\/tools\?use=([a-z]+)"/gu,
 				),
 			].map((m) => m[1]);
-			expect(useAnchors, path).toEqual(path === '/contact' ? [] : TOOLS_USES.map((use) => use.key));
-			// The one members address that is not an anchor is the carousel's search form.
+			expect(useAnchors, path).toEqual(path === '/' ? TOOLS_USES.map((use) => use.key) : []);
+			// The one members address that is not an anchor is the window's search form.
 			const searchForms = html.match(/<form\b[^>]*\saction="https:\/\/members\.greatfallstoolbus\.org\/tools"/gu) ?? [];
 			expect(searchForms.length, path).toBe(path === '/contact' ? 0 : 1);
 			expect(memberUrls.length, path).toBe(memberAnchors.length + useAnchors.length + searchForms.length);
@@ -257,8 +258,9 @@ test.describe('JavaScript disabled', () => {
 			'href',
 			'https://members.greatfallstoolbus.org/apply',
 		);
-		// The same carousel closes the page, again as a heading, a search form and one link.
-		await expect(page.locator('.page-shell > #tools').getByRole('link')).toHaveCount(1 + TOOLS_USES.length);
+		// The smaller window closes the page, again as a heading, a search form and one link.
+		await expect(page.locator('.page-shell > #tools').getByRole('link')).toHaveCount(1);
+		await expect(page.locator('.page-shell > #tools form[role="search"]')).toHaveCount(1);
 	});
 
 	test('the contact form degrades to a plain POST plus an email fallback', async ({ page }) => {
@@ -349,7 +351,7 @@ test.describe('JavaScript enabled', () => {
 		// The only third parties the page may talk to are the contact API origin,
 		// the gated membership manifest, one credentialed fetch (operator
 		// interview 2026-10-04, src/lib/gated/manifest.ts), and the Tools
-		// carousel's one read with no cookie (src/lib/tools/cards.ts).
+		// window's one read with no cookie (src/lib/tools/cards.ts).
 		for (const url of guard.attempted) {
 			expect(url.startsWith(FORM_ORIGIN) || url === MANIFEST_URL || url === CARDS_URL, url).toBe(true);
 		}
@@ -374,7 +376,7 @@ test.describe('JavaScript enabled', () => {
 		await page.goto('/');
 		await page.waitForLoadState('networkidle');
 		// The gated membership manifest (src/lib/gated/manifest.ts) and the Tools
-		// carousel's read (src/lib/tools/cards.ts) are the exceptions.
+		// window's read (src/lib/tools/cards.ts) are the exceptions.
 		const rootOrigins = new Set(
 			requested.filter((url) => url !== MANIFEST_URL && url !== CARDS_URL).map((url) => new URL(url).origin),
 		);
