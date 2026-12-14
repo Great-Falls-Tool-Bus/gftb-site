@@ -964,6 +964,19 @@ dd {
 	.site-footer {
 		backdrop-filter: none;
 	}
+
+	/* A dialog sits over the page's text. With no blur behind it, the text
+	 * would show through the 70 percent fill, so the fill is solid here. */
+	.rsvp-dialog {
+		background: var(--glass-panel);
+	}
+}
+
+/* The same where the browser has no backdrop blur at all. */
+@supports not (backdrop-filter: blur(1px)) {
+	.rsvp-dialog {
+		background: var(--glass-panel);
+	}
 }
 
 /* ===== Hero backdrop (restoration: the old apex falls hero) =====

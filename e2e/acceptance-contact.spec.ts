@@ -170,7 +170,7 @@ test.describe('input bounds and rate limiting', () => {
 		await openContact(page, guardedPage, { status: 413 });
 		await fillValidForm(page, { message: 'x'.repeat(20_000) });
 		await submit(page);
-		await expect(page.getByRole('alert')).toContainText('We could not reach the contact service.');
+		await expect(page.getByRole('alert')).toContainText('did not accept the message. Keep it to 5000 characters.');
 	});
 
 	test('a rate-limited submission surfaces the fallback instead of a silent failure', async ({ page, guardedPage }) => {
@@ -179,7 +179,7 @@ test.describe('input bounds and rate limiting', () => {
 		await submit(page);
 
 		const alert = page.getByRole('alert');
-		await expect(alert).toContainText('We could not reach the contact service.');
+		await expect(alert).toContainText('Too many messages came from this connection. Try again in 15 minutes.');
 		await expect(alert.getByRole('link', { name: 'send the same note by email' })).toBeVisible();
 		await expect(page.locator('.form-notice--success')).toHaveCount(0);
 	});

@@ -22,15 +22,19 @@ export interface ContactPayload {
 export const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 /**
- * The reply address rule of the members site's contact route: one plain
- * address of at most 254 characters, with no comma, angle bracket, quote,
- * parenthesis, semicolon or colon. The route puts it in Reply-To only.
+ * The reply address rule of the members site's contact route, character for
+ * character (`isPlainReplyAddress` there): one plain address of at most 254
+ * characters, with no comma, angle bracket, quote, parenthesis, semicolon,
+ * colon, backslash, square bracket, white space or control character. The
+ * route puts it in Reply-To only.
  */
-export const REPLY_ADDRESS_RE = /^[^\s@,<>"'();:]+@[^\s@,<>"'();:]+\.[^\s@,<>"'();:]+$/;
+export const REPLY_ADDRESS_RE = /^[^\s@,<>"'();:\\[\]]+@[^\s@,<>"'();:\\[\]]+\.[^\s@,<>"'();:\\[\]]+$/;
 export const REPLY_ADDRESS_MAX = 254;
+// eslint-disable-next-line no-control-regex
+const REPLY_ADDRESS_CONTROL_RE = /[\u0000-\u001f\u007f-\u009f\u2028\u2029]/;
 
 export function isReplyAddress(email: string): boolean {
-	return email.length <= REPLY_ADDRESS_MAX && REPLY_ADDRESS_RE.test(email);
+	return email.length <= REPLY_ADDRESS_MAX && !REPLY_ADDRESS_CONTROL_RE.test(email) && REPLY_ADDRESS_RE.test(email);
 }
 
 export function emptyContactValues(): ContactFormValues {
@@ -78,6 +82,61 @@ export function toContactPayload(values: ContactFormValues, altcha = ''): Contac
 export const CONTACT_API_URL = 'https://members.greatfallstoolbus.org/api/contact';
 /** Where their proof-of-work widget fetches its challenge. */
 export const CONTACT_CHALLENGE_URL = 'https://members.greatfallstoolbus.org/api/contact/challenge';
+
+/** Why a send did not go through, so the form can say what to do next. */
+export type ContactFailure =
+	| 'invalid-email'
+	| 'name'
+	| 'message'
+	| 'verification'
+	| 'rate-limited'
+	| 'busy'
+	| 'server'
+	| 'rejected'
+	| 'unreachable'
+	| 'timeout';
+
+/**
+ * Read a refusal of the members site's contact route, `{ ok: false, error }`.
+ * A 400 names what it refused: the proof of work, the email, the name or the
+ * message. A 413 is a message that is too long. A 429 is this connection's
+ * limit of 10 posts in 15 minutes, or the hourly total for everyone.
+ */
+export function contactFailureFor(status: number, body: unknown = null): ContactFailure {
+	const message =
+		body && typeof body === 'object' && 'error' in body && typeof body.error === 'string' ? body.error : '';
+	if (status === 400) {
+		if (/verif/iu.test(message)) return 'verification';
+		if (/email/iu.test(message)) return 'invalid-email';
+		if (/^name /iu.test(message)) return 'name';
+		if (/^message /iu.test(message)) return 'message';
+		return 'rejected';
+	}
+	if (status === 413) return 'message';
+	if (status === 429) return /hour/iu.test(message) ? 'busy' : 'rate-limited';
+	if (status >= 500) return 'server';
+	return 'rejected';
+}
+
+export const CONTACT_FAILURE_COPY: Record<ContactFailure, string> = {
+	'invalid-email':
+		'The contact service did not accept that email address. Use one plain address with no spaces, commas or brackets.',
+	name: 'The contact service did not accept the name. Keep it on one line, 200 characters at most.',
+	message: 'The contact service did not accept the message. Keep it to 5000 characters.',
+	verification: 'The human check needs to run again. Wait a moment, then try again.',
+	'rate-limited': 'Too many messages came from this connection. Try again in 15 minutes.',
+	busy: 'The keyholders got many messages this hour. Try again later.',
+	server: 'The contact service had a problem on its side. Try again in a few minutes.',
+	rejected: 'The contact service did not accept the message.',
+	unreachable: 'We could not reach the contact service.',
+	timeout: 'The contact service took too long to answer.',
+};
+
+/** The field a refusal points at, when it names one. */
+export function contactFailureField(failure: ContactFailure): ContactField | null {
+	if (failure === 'invalid-email') return 'email';
+	return failure === 'name' || failure === 'message' ? failure : null;
+}
 
 /** The form handler's challenge route. The list signup alone still uses it. */
 export function formsChallengeUrl(endpoint: string): string {

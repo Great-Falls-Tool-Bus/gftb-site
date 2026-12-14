@@ -2,12 +2,16 @@
 	import {
 		buildMailtoHref,
 		CONTACT_API_URL,
+		CONTACT_FAILURE_COPY,
+		contactFailureField,
+		contactFailureFor,
 		CONTACT_CHALLENGE_URL,
 		emptyContactValues,
 		hasErrors,
 		isHoneypotTripped,
 		toContactPayload,
 		validateContactForm,
+		type ContactFailure,
 		type ContactFieldErrors,
 		type ContactFormValues,
 	} from '#lib/contact-form.js';
@@ -47,6 +51,13 @@
 		}
 	}
 
+	function fail(failure: ContactFailure) {
+		status = 'error';
+		submitError = CONTACT_FAILURE_COPY[failure];
+		const field = contactFailureField(failure);
+		if (field) fieldErrors = { [field]: 'Check this and try again.' };
+	}
+
 	async function handleSubmit(event: SubmitEvent) {
 		event.preventDefault();
 		submitError = '';
@@ -71,14 +82,15 @@
 				body: JSON.stringify(toContactPayload(values, altchaPayload)),
 				signal: controller.signal,
 			});
-			if (!response.ok) throw new Error(`The contact service answered ${response.status}.`);
+			if (!response.ok) {
+				// The members site says why it refused. Each reason gets its own line.
+				const body: unknown = await response.json().catch(() => null);
+				fail(contactFailureFor(response.status, body));
+				return;
+			}
 			status = 'success';
 		} catch (error) {
-			status = 'error';
-			submitError =
-				error instanceof DOMException && error.name === 'AbortError'
-					? 'The contact service took too long to answer.'
-					: 'We could not reach the contact service.';
+			fail(error instanceof DOMException && error.name === 'AbortError' ? 'timeout' : 'unreachable');
 		} finally {
 			clearTimeout(timer);
 		}

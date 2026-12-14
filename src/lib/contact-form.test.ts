@@ -2,6 +2,9 @@ import { describe, expect, it } from 'vitest';
 import {
 	buildMailtoHref,
 	CONTACT_API_URL,
+	CONTACT_FAILURE_COPY,
+	contactFailureField,
+	contactFailureFor,
 	CONTACT_CHALLENGE_URL,
 	formsChallengeUrl,
 	isReplyAddress,
@@ -63,10 +66,44 @@ describe('contact form decisions', () => {
 			'ada:x@example.org',
 			"o'hara@example.org",
 			'ada @example.org',
+			'ada[x]@example.org',
+			'ada@[192.0.2.1].example.org',
+			'ada\\x@example.org',
+			'ada\u0000@example.org',
+			'ada\u0085@example.org',
 			`${'a'.repeat(250)}@example.org`,
 		]) {
 			expect(isReplyAddress(bad), bad).toBe(false);
 		}
+	});
+
+	it('reads each refusal of the members site and gives it its own line', () => {
+		const refusal = (status: number, error?: string) => contactFailureFor(status, error ? { ok: false, error } : null);
+		expect(refusal(400, 'a valid email is required')).toBe('invalid-email');
+		expect(refusal(400, 'name must be 1 to 200 characters')).toBe('name');
+		expect(refusal(400, 'name contains a control character')).toBe('name');
+		expect(refusal(400, 'message must be 1 to 5000 characters')).toBe('message');
+		expect(refusal(400, 'message contains a control character')).toBe('message');
+		expect(refusal(400, 'verification required')).toBe('verification');
+		expect(refusal(400, 'verification failed')).toBe('verification');
+		expect(refusal(400, 'verification already used')).toBe('verification');
+		expect(refusal(400, 'unexpected field')).toBe('rejected');
+		expect(refusal(400)).toBe('rejected');
+		expect(refusal(413, 'payload too large')).toBe('message');
+		expect(refusal(429, 'rate limited')).toBe('rate-limited');
+		expect(refusal(429, 'too many messages this hour')).toBe('busy');
+		expect(refusal(503, 'unavailable')).toBe('server');
+		expect(refusal(403, 'origin not allowed')).toBe('rejected');
+		expect(contactFailureFor(400, 'not an object')).toBe('rejected');
+
+		const lines = Object.values(CONTACT_FAILURE_COPY);
+		expect(new Set(lines).size).toBe(lines.length);
+		expect(CONTACT_FAILURE_COPY['rate-limited']).toContain('Try again in 15 minutes');
+		expect(CONTACT_FAILURE_COPY.busy).toContain('Try again later');
+		expect(contactFailureField('invalid-email')).toBe('email');
+		expect(contactFailureField('name')).toBe('name');
+		expect(contactFailureField('message')).toBe('message');
+		expect(contactFailureField('busy')).toBeNull();
 	});
 
 	it('provides an equivalent email fallback', () => {
