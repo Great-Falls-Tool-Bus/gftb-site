@@ -1,0 +1,176 @@
+// The public give page (TIN-3818; Jess, December 16, 2026: "Yes, anyone can
+// give"). The committed //:build leaves PUBLIC_GIVE_PAGE off, so there /give
+// is a 404 and nothing links to it: the closed rows below run on every build.
+// //:give_page_browser_test serves a build with the flag on, where the open
+// rows run. Every members address is stubbed: no request reaches the members
+// site or Stripe, and no real person's details are used.
+import type { Page } from '@playwright/test';
+import { GIVE_CHALLENGE_URL, GIVE_CHECKOUT_URL } from '../src/lib/give';
+import { GIVE_COPY, GIVE_FAILURE_COPY } from '../src/lib/give-copy';
+import { expect, test } from './support/fixtures';
+import { installExternalGuard, SOLVABLE_CHALLENGE, stubChallenge, stubContactEndpoint } from './support/network';
+
+const STRIPE_PAGE = 'https://checkout.stripe.com/c/pay/cs_test_e2efixture';
+
+async function pageIsBuilt(page: Page): Promise<boolean> {
+	const response = await page.request.get('/give/');
+	return response.status() === 200;
+}
+
+async function stubGiveChallenge(page: Page): Promise<void> {
+	await page.route(GIVE_CHALLENGE_URL, (route) =>
+		route.fulfill({
+			status: 200,
+			contentType: 'application/json',
+			headers: {
+				'access-control-allow-origin': new URL(route.request().headers().origin ?? 'http://localhost').origin,
+			},
+			body: JSON.stringify(SOLVABLE_CHALLENGE),
+		}),
+	);
+}
+
+interface CheckoutCapture {
+	readonly payloads: Array<Record<string, unknown>>;
+}
+
+async function stubCheckout(page: Page, answer: { status: number; body: unknown }): Promise<CheckoutCapture> {
+	const payloads: Array<Record<string, unknown>> = [];
+	await page.route(GIVE_CHECKOUT_URL, async (route) => {
+		payloads.push(JSON.parse(route.request().postData() ?? '{}'));
+		await route.fulfill({
+			status: answer.status,
+			contentType: 'application/json',
+			headers: {
+				'access-control-allow-origin': new URL(route.request().headers().origin ?? 'http://localhost').origin,
+			},
+			body: JSON.stringify(answer.body),
+		});
+	});
+	// The hosted page stands in as a blank page on Stripe's address.
+	await page.route('https://checkout.stripe.com/**', (route) =>
+		route.fulfill({ status: 200, contentType: 'text/html', body: '<!doctype html><title>Stripe fixture</title>' }),
+	);
+	return { payloads };
+}
+
+async function openGive(page: Page, baseUrl: string, path = '/give/'): Promise<void> {
+	await installExternalGuard(page, baseUrl);
+	// The tool inquiry's widget solves the contact challenge, the card step's the give one.
+	await stubChallenge(page);
+	await stubGiveChallenge(page);
+	await page.goto(path);
+	await page.waitForLoadState('domcontentloaded');
+}
+
+async function waitForProof(page: Page): Promise<void> {
+	const widget = page.getByTestId('give-card').locator('altcha-widget');
+	await expect
+		.poll(async () => widget.evaluate((element) => (element as { state?: string }).state), { timeout: 15_000 })
+		.toBe('verified');
+}
+
+test.describe('give page, closed build', () => {
+	test('is not built and nothing links to it', async ({ page, guardedPage }) => {
+		test.skip(await pageIsBuilt(page), 'this build carries the give page');
+		const response = await page.request.get('/give/');
+		expect(response.status()).toBe(404);
+		for (const path of ['/', '/join/', '/contact/']) {
+			await guardedPage(path);
+			await expect(page.locator('a[href^="/give"]')).toHaveCount(0);
+		}
+	});
+});
+
+test.describe('give page, open build', () => {
+	test('shows the four ways to give, with scripts off', async ({ browser, baseUrl, page }) => {
+		test.skip(!(await pageIsBuilt(page)), 'the give page is off in this build');
+		const context = await browser.newContext({ javaScriptEnabled: false });
+		const noScript = await context.newPage();
+		await installExternalGuard(noScript, baseUrl);
+		const response = await noScript.goto('/give/');
+		expect(response?.status()).toBe(200);
+		await expect(noScript.getByRole('heading', { level: 1, name: GIVE_COPY.title })).toBeVisible();
+		for (const name of [GIVE_COPY.cardTitle, GIVE_COPY.cashTitle, GIVE_COPY.checkTitle, GIVE_COPY.toolsTitle]) {
+			await expect(noScript.getByRole('heading', { level: 3, name })).toBeVisible();
+		}
+		await expect(noScript.getByText(GIVE_COPY.cashBody)).toBeVisible();
+		await expect(noScript.getByText(GIVE_COPY.checkBody)).toBeVisible();
+		await expect(noScript.getByText(GIVE_COPY.fineTax)).toBeVisible();
+		await expect(noScript.getByRole('link', { name: GIVE_COPY.fineRefund })).toHaveAttribute('href', '/refund-policy/');
+		expect(await noScript.title()).toBe('Give | Great Falls Tool Bus');
+		await context.close();
+	});
+
+	test('the card step posts the amount and proof, then opens the Stripe page', async ({ page, baseUrl }) => {
+		test.skip(!(await pageIsBuilt(page)), 'the give page is off in this build');
+		await openGive(page, baseUrl);
+		const capture = await stubCheckout(page, { status: 200, body: { ok: true, url: STRIPE_PAGE } });
+		await page.getByRole('radio', { name: '$50' }).check();
+		await waitForProof(page);
+		await page.getByRole('button', { name: GIVE_COPY.cardButton }).click();
+		await page.waitForURL(STRIPE_PAGE);
+		expect(capture.payloads).toHaveLength(1);
+		expect(capture.payloads[0]).toMatchObject({ amount: 50, website: '' });
+		expect(typeof capture.payloads[0].altcha).toBe('string');
+		expect(Object.keys(capture.payloads[0]).sort()).toEqual(['altcha', 'amount', 'website']);
+	});
+
+	test('an other amount out of range stays on the page and posts nothing', async ({ page, baseUrl }) => {
+		test.skip(!(await pageIsBuilt(page)), 'the give page is off in this build');
+		await openGive(page, baseUrl);
+		const capture = await stubCheckout(page, { status: 200, body: { ok: true, url: STRIPE_PAGE } });
+		await page.getByRole('radio', { name: 'Other' }).check();
+		await page.getByLabel(GIVE_COPY.cardOtherLabel).fill('3');
+		await page.getByRole('button', { name: GIVE_COPY.cardButton }).click();
+		await expect(page.getByTestId('give-card-error')).toHaveText(GIVE_FAILURE_COPY.amount);
+		expect(capture.payloads).toHaveLength(0);
+	});
+
+	test('a closed members switch says card giving is not open, and the page stays', async ({ page, baseUrl }) => {
+		test.skip(!(await pageIsBuilt(page)), 'the give page is off in this build');
+		await openGive(page, baseUrl);
+		await stubCheckout(page, { status: 503, body: { ok: false, error: 'card giving unavailable' } });
+		await waitForProof(page);
+		await page.getByRole('button', { name: GIVE_COPY.cardButton }).click();
+		await expect(page.getByTestId('give-card-error')).toHaveText(GIVE_FAILURE_COPY.closed);
+		expect(new URL(page.url()).pathname).toBe('/give/');
+	});
+
+	test('an answer that is not a Stripe page is never followed', async ({ page, baseUrl }) => {
+		test.skip(!(await pageIsBuilt(page)), 'the give page is off in this build');
+		await openGive(page, baseUrl);
+		await stubCheckout(page, { status: 200, body: { ok: true, url: 'https://evil.example.invalid/pay' } });
+		await waitForProof(page);
+		await page.getByRole('button', { name: GIVE_COPY.cardButton }).click();
+		await expect(page.getByTestId('give-card-error')).toHaveText(GIVE_FAILURE_COPY.unreachable);
+		expect(new URL(page.url()).pathname).toBe('/give/');
+	});
+
+	test('the tool inquiry posts to the contact route with its topic', async ({ page, baseUrl }) => {
+		test.skip(!(await pageIsBuilt(page)), 'the give page is off in this build');
+		await openGive(page, baseUrl);
+		const capture = await stubContactEndpoint(page, { status: 200, body: { ok: true } });
+		const tools = page.locator('#tools');
+		await tools.locator('#contact-name').fill('Visitor Fixture');
+		await tools.locator('#contact-email').fill('visitor@example.invalid');
+		await tools.getByLabel(GIVE_COPY.toolsMessageLabel).fill('A bench grinder in good working order.');
+		await tools.getByRole('button', { name: 'Send to keyholders' }).click();
+		await expect(tools.getByRole('status')).toContainText('Your note has been sent');
+		expect(capture.payloads).toHaveLength(1);
+		expect(capture.payloads[0]).toMatchObject({
+			name: 'Visitor Fixture',
+			email: 'visitor@example.invalid',
+			message: 'A bench grinder in good working order.',
+			topic: 'tool_donation',
+		});
+	});
+
+	test('says thanks or cancelled when Stripe sends the giver back', async ({ page, baseUrl }) => {
+		test.skip(!(await pageIsBuilt(page)), 'the give page is off in this build');
+		await openGive(page, baseUrl, '/give/?gift=thanks');
+		await expect(page.getByTestId('give-thanks')).toHaveText(GIVE_COPY.thanks);
+		await page.goto('/give/?gift=cancelled');
+		await expect(page.getByTestId('give-cancelled')).toHaveText(GIVE_COPY.cancelled);
+	});
+});

@@ -42,6 +42,7 @@ export const E2E_SPECS = [
 	'acceptance-sharp-edges.spec.ts',
 	'brand-vectors-permission.spec.ts',
 	'footer.spec.ts',
+	'give.spec.ts',
 	'hero-parallax.spec.ts',
 	'home-goals.spec.ts',
 	'home-hours.spec.ts',

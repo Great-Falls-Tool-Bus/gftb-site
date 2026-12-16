@@ -11,6 +11,7 @@ export const SITE_NAME = 'Great Falls Tool Bus';
 const PAGE_NAMES: Readonly<Record<string, string>> = {
 	'/log': 'Public log',
 	'/contact': 'Contact',
+	'/give': 'Give',
 	'/join': 'Join',
 	'/legal': 'Legal',
 	'/privacy': 'Privacy',

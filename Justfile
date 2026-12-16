@@ -104,6 +104,11 @@ test-coverage:
 test-e2e:
     cd {{ root }} && BUILD_COMMIT_SHA="${BUILD_COMMIT_SHA:-$(git rev-parse HEAD)}" bazelisk test //:e2e_test
 
+# The public give page spec over a build with PUBLIC_GIVE_PAGE=1 (TIN-3818).
+# //:e2e_test runs the same spec's closed rows over the committed build.
+test-give-page:
+    cd {{ root }} && BUILD_COMMIT_SHA="${BUILD_COMMIT_SHA:-$(git rev-parse HEAD)}" bazelisk test //:give_page_browser_test
+
 # Refresh tools/chromium/nix-paths.json from the flake's e2e-chromium output
 # and realise it for this host. The Chromium revision must equal the one the
 # locked @playwright/test drives; tools/chromium/pin.py refuses otherwise.

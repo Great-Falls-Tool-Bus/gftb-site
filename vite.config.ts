@@ -103,6 +103,10 @@ export default defineConfig({
 		// default, exactly 1 turns it on.
 		__MEMBERSHIP_PUBLIC__: JSON.stringify(process.env.PUBLIC_MEMBERSHIP_PUBLIC === '1'),
 		__MEMBERSHIP_FIXTURE__: JSON.stringify(['1', 'true'].includes(process.env.PUBLIC_MEMBERSHIP_FIXTURE ?? '')),
+		// The public give page (TIN-3818). Off by default, exactly 1 builds
+		// /give. The committed //:build leaves it off, so production has no
+		// /give until Jess opens it (src/lib/give-flag.ts).
+		__GIVE_PAGE__: JSON.stringify(process.env.PUBLIC_GIVE_PAGE === '1'),
 	},
 
 	build: {
