@@ -35,6 +35,11 @@ declare global {
 	// Build-time flag injected by vite.config.ts from PUBLIC_MEMBERSHIP_PUBLIC.
 	// True only in a build for the public opening. Absent outside a Vite build.
 	const __MEMBERSHIP_PUBLIC__: boolean | undefined;
+
+	// Build-time flag injected by vite.config.ts from PUBLIC_GIVE_PAGE. True
+	// only in a build that carries the public give page. Absent outside a Vite
+	// build. Only src/routes/give/+page.ts reads it.
+	const __GIVE_PAGE__: boolean | undefined;
 }
 
 export {};

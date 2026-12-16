@@ -16,7 +16,13 @@ export interface ContactPayload {
 	message: string;
 	website: string;
 	altcha?: string;
+	/** The give page's tool inquiry (TIN-3818): same route, its own subject. */
+	topic?: ContactTopic;
 }
+
+/** The one topic the members site's contact route admits. */
+export const TOOL_DONATION_TOPIC = 'tool_donation';
+export type ContactTopic = typeof TOOL_DONATION_TOPIC;
 
 /** Shared by the contact form and the list signup: one email shape, one home. */
 export const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -63,7 +69,7 @@ export function hasErrors(errors: ContactFieldErrors): boolean {
 	return Object.keys(errors).length > 0;
 }
 
-export function toContactPayload(values: ContactFormValues, altcha = ''): ContactPayload {
+export function toContactPayload(values: ContactFormValues, altcha = '', topic?: ContactTopic): ContactPayload {
 	const payload: ContactPayload = {
 		name: values.name.trim(),
 		email: values.email.trim(),
@@ -71,6 +77,7 @@ export function toContactPayload(values: ContactFormValues, altcha = ''): Contac
 		website: values.website,
 	};
 	if (altcha) payload.altcha = altcha;
+	if (topic) payload.topic = topic;
 	return payload;
 }
 

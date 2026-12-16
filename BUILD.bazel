@@ -726,7 +726,7 @@ js_test(
     timeout = "long",
 )
 
-# Every e2e spec (R583, TIN-7477): the 27 e2e/*.spec.ts files over the same
+# Every e2e spec (R583, TIN-7477): the 28 e2e/*.spec.ts files over the same
 # declared //:build and loopback harness as //:browser_smoke_test, with the
 # Chromium that //tools/chromium resolves (the Nix store Chromium of a lab
 # host; `just chromium-pin`). It replaces the host `pnpm exec playwright test`
@@ -765,6 +765,69 @@ js_test(
     # Local only, through `local` and not a no-remote-exec tag: rules_js
     # copies the tags onto every copy-to-bin action, which would then differ
     # from //:browser_smoke_test's copies of the same specs and sources.
+    local = True,
+    tags = [
+        "browser-acceptance",
+        "exclusive-if-local",
+        "manual",
+    ],
+    timeout = "eternal",
+    toolchains = ["//tools/chromium:resolved"],
+)
+
+# The public give page (TIN-3818). //:build leaves PUBLIC_GIVE_PAGE off, so
+# production has no /give. This second build turns it on for one purpose:
+# //:give_page_browser_test, which runs e2e/give.spec.ts's open rows over it.
+# Nothing publishes or scans this tree.
+js_run_binary(
+    name = "build_give_page",
+    args = ["--workspace", "$(rootpath :app_workspace)", "--output-dir", "build-give-page"],
+    env = {
+        "PUBLIC_GIVE_PAGE": "1",
+        "PUBLIC_SUBSCRIBE_CAPTURE": "1",
+    },
+    srcs = [":app_workspace"],
+    out_dirs = ["build-give-page"],
+    patch_node_fs = False,
+    stamp = 1,
+    tags = [
+        "manual",
+        "sveltekit-app-build",
+    ],
+    tool = ":vite_build_bin",
+)
+
+# The give page spec over //:build_give_page, local like //:e2e_test, with the
+# same Nix Chromium. `just test-give-page` runs it.
+js_test(
+    name = "give_page_browser_test",
+    args = [
+        "--config",
+        "give.config.ts",
+        "--chromium-env",
+        "GF_E2E_CHROMIUM_EXECUTABLE",
+        "--revision-env",
+        "GF_E2E_CHROMIUM_REVISION",
+        "--label",
+        "give-page-spec",
+        "--deadline-ms",
+        "1200000",
+    ],
+    data = [
+        ":app_srcs",
+        ":build_give_page",
+        ":e2e_srcs",
+        ":node_modules/@playwright/test",
+    ],
+    entry_point = "e2e/bazel/run-browser-acceptance.mjs",
+    patch_node_fs = False,
+    env = {
+        "FONTCONFIG_FILE": "$(GF_E2E_FONTCONFIG_FILE)",
+        "GF_BROWSER_SMOKE_BUILD_DIR": "$(rootpath :build_give_page)",
+        "GF_E2E_CHROMIUM_EXECUTABLE": "$(GF_E2E_CHROMIUM_EXECUTABLE)",
+        "GF_E2E_CHROMIUM_REVISION": "$(GF_E2E_CHROMIUM_REVISION)",
+        "PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD": "1",
+    },
     local = True,
     tags = [
         "browser-acceptance",
@@ -841,6 +904,42 @@ js_test(
     timeout = "short",
 )
 
+# The give page's draft copy waits for Jess's read (TIN-3818), so the served
+# //:build must carry no give code: no members give address and no copy
+# literal of src/lib/give-copy.ts, and no /give page. No browser, no server.
+js_test(
+    name = "give_page_off_build_test",
+    args = [
+        "$(rootpath :build)",
+        "$(rootpath src/lib/give-copy.ts)",
+    ],
+    data = [
+        "src/lib/give-copy.ts",
+        ":build",
+    ],
+    entry_point = "scripts/check-give-page-off.mjs",
+    timeout = "short",
+)
+
+# The same check the other way over //:build_give_page: every string is there,
+# which proves the off check can see them. `just test-give-page` runs it.
+js_test(
+    name = "give_page_on_build_test",
+    args = [
+        "$(rootpath :build_give_page)",
+        "$(rootpath src/lib/give-copy.ts)",
+        "--expect",
+        "present",
+    ],
+    data = [
+        "src/lib/give-copy.ts",
+        ":build_give_page",
+    ],
+    entry_point = "scripts/check-give-page-off.mjs",
+    tags = ["manual"],
+    timeout = "short",
+)
+
 test_suite(
     name = "ci_validation_suite",
     tests = [
@@ -848,6 +947,7 @@ test_suite(
         ":browser_smoke_test",
         ":current_source_secret_scan_test",
         ":eslint_test",
+        ":give_page_off_build_test",
         ":goals_manifest_drift_test",
         ":hours_manifest_drift_test",
         ":log_manifest_drift_test",

@@ -14,9 +14,17 @@
 		type ContactFailure,
 		type ContactFieldErrors,
 		type ContactFormValues,
+		type ContactTopic,
 	} from '#lib/contact-form.js';
 	import { loadAltchaWidget, resolveAltcha, watchAltcha } from '#lib/altcha-loader.js';
 	import { CONTACT_NEXT_STEP, CONTACT_SENT_NEXT_STEP } from '#lib/contact-copy.js';
+
+	// The give page's tool inquiry passes its topic and its own
+	// question. The contact page passes neither.
+	const {
+		topic,
+		messageLabel = 'What would you like to ask or help with?',
+	}: { topic?: ContactTopic; messageLabel?: string } = $props();
 
 	const keyholders = 'keyholders@latoolb.us';
 	const requestTimeoutMs = 15_000;
@@ -79,7 +87,7 @@
 			const response = await fetch(CONTACT_API_URL, {
 				method: 'POST',
 				headers: { 'content-type': 'application/json' },
-				body: JSON.stringify(toContactPayload(values, altchaPayload)),
+				body: JSON.stringify(toContactPayload(values, altchaPayload, topic)),
 				signal: controller.signal,
 			});
 			if (!response.ok) {
@@ -155,7 +163,7 @@
 		/>
 		{#if fieldErrors.email}<p id="contact-email-error" class="field-error">{fieldErrors.email}</p>{/if}
 
-		<label for="contact-message">What would you like to ask or help with?</label>
+		<label for="contact-message">{messageLabel}</label>
 		<textarea
 			id="contact-message"
 			name="message"

@@ -292,6 +292,23 @@ describe('leak-scan detections', () => {
 		]) {
 			expect(idsFiring(leaked), leaked).toContain('gated-member-app-url');
 		}
+		// Jess, December 16, 2026, "Yes, anyone can give": the give page's card
+		// step posts to the members give route and fetches its challenge.
+		for (const sanctioned of [
+			`const u="${MEMBERS}/api/give/checkout";`,
+			`challengeurl="${MEMBERS}/api/give/challenge"`,
+		]) {
+			expect(idsFiring(sanctioned), sanctioned).not.toContain('gated-member-app-url');
+		}
+		for (const leaked of [
+			`"${MEMBERS}/api/give"`,
+			`"${MEMBERS}/api/give/other"`,
+			`"${MEMBERS}/api/give/checkout/x"`,
+			`"${MEMBERS}/api/give/challenge.json"`,
+			`"${MEMBERS}/api/gifts"`,
+		]) {
+			expect(idsFiring(leaked), leaked).toContain('gated-member-app-url');
+		}
 		// Anything else that only starts like a notices address still fails.
 		for (const leaked of [
 			`"${MEMBERS}/notices-admin"`,
