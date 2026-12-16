@@ -445,6 +445,11 @@ describe('leak-scan over the checked-in public inputs', () => {
 		// interview 2026-10-04). Only the manifest URL may name it: the
 		// gated-member-app-url rule refuses every other member-app address.
 		expect(ALLOWED_HOSTS).toContain('members.greatfallstoolbus.org');
+		// The footer's xoxd.ai group links each service's bare home page
+		// (TIN-3814). The bare apex xoxd.ai stays off the list.
+		expect(ALLOWED_HOSTS).toContain('search.xoxd.ai');
+		expect(ALLOWED_HOSTS).toContain('latranslate.xoxd.ai');
+		expect(ALLOWED_HOSTS).not.toContain('xoxd.ai');
 	});
 });
 
