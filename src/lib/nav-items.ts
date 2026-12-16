@@ -31,7 +31,7 @@ interface HeaderNavItem extends NavItemBase {
 interface FooterNavItem extends NavItemBase {
 	primary?: never;
 	/** Which footer group this item is demoted into. */
-	footerGroup: 'About' | 'Get involved' | 'Site';
+	footerGroup: 'About' | 'Get involved' | 'Site' | 'xoxd.ai';
 	/**
 	 * Destination leaves the site — the footer renders it through
 	 * ExternalLink (rel/target + the [↗] mark) instead of a bare anchor.
@@ -102,6 +102,24 @@ export const navItems: NavItem[] = [
 	{ label: 'Legal', href: '/legal/', match: ['/legal'], footerGroup: 'Site' },
 	// Same-origin resource, not an outbound destination, so a plain anchor.
 	{ label: 'Sitemap', href: '/sitemap.xml', match: [], footerGroup: 'Site' },
+	// Two public services run by xoxd.ai in Lewiston (Jess, December 16, 2026,
+	// TIN-3814 comment 2c94aef3). Each label is the service's own page title.
+	// The address is its bare home page: no query, no tracking parameter and
+	// nothing about the visitor. ExternalLink sends no referrer.
+	{
+		label: 'Great Falls Metasearch',
+		href: 'https://search.xoxd.ai/',
+		match: [],
+		footerGroup: 'xoxd.ai',
+		external: true,
+	},
+	{
+		label: 'LA voice translator',
+		href: 'https://latranslate.xoxd.ai/',
+		match: [],
+		footerGroup: 'xoxd.ai',
+		external: true,
+	},
 ];
 
 /** Header bar items — derived, never hand-duplicated. */
@@ -109,7 +127,7 @@ export const primaryNavItems: NavItem[] = navItems.filter((item) => item.primary
 
 /** Footer-demoted items, grouped in `navItems` order within each group. */
 export const footerNavGroups: Array<{ heading: string; items: NavItem[] }> = (
-	['About', 'Get involved', 'Site'] as const
+	['About', 'Get involved', 'Site', 'xoxd.ai'] as const
 ).map((heading) => ({
 	heading,
 	items: navItems.filter((item) => item.footerGroup === heading),
