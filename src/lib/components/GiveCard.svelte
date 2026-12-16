@@ -111,7 +111,13 @@
 </script>
 
 <form
-	bind:this={formEl} class="contact-form give-card" data-testid="give-card" onsubmit={handleSubmit} onfocusin={startProof} novalidate>
+	bind:this={formEl}
+	class="contact-form give-card"
+	data-testid="give-card"
+	onsubmit={handleSubmit}
+	onfocusin={startProof}
+	novalidate
+>
 	{#if status === 'error' && failure}
 		<div id="give-card-error" class="form-notice form-notice--error" role="alert" data-testid="give-card-error">
 			<p>{GIVE_FAILURE_COPY[failure]}</p>
