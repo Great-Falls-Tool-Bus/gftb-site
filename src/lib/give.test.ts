@@ -149,6 +149,13 @@ describe('the give copy', () => {
 		}
 	});
 
+	it('names the recipient and the merchant of a card gift, by first name only', () => {
+		// Decision 0026 section 3 item 3. The full merchant name is Jess's to give.
+		expect(GIVE_COPY.cardRecipient).toMatch(/\bJess is the recipient and the merchant\./u);
+		expect(GIVE_COPY.cardRecipient).not.toMatch(/Jess\s+[A-Z]/u);
+		expect(read('src/lib/components/GivePage.svelte')).toContain('{GIVE_COPY.cardRecipient}');
+	});
+
 	it('never ties membership to money on the page', () => {
 		for (const text of ALL_COPY) expect(membershipCopyViolations(text), text).toEqual([]);
 		expect(membershipCopyViolations(visibleSourceText(read('src/lib/components/GivePage.svelte')))).toEqual([]);

@@ -54,6 +54,7 @@
 			<section id="card" aria-labelledby="card-title">
 				<h3 id="card-title">{GIVE_COPY.cardTitle}</h3>
 				<p>{GIVE_COPY.cardBody}</p>
+				<p data-testid="give-recipient">{GIVE_COPY.cardRecipient}</p>
 				<GiveCard />
 			</section>
 
