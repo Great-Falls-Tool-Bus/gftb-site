@@ -97,7 +97,7 @@ test-coverage:
     cd {{ root }} && bazelisk build //:unit_test_coverage
     cd {{ root }} && python3 scripts/bazel_output.py materialize --source bazel-bin/coverage --destination coverage --required-path index.html
 
-# All 27 e2e specs (R583, TIN-7477) against the declared //:build, with the
+# All 28 e2e specs (R583, TIN-7477) against the declared //:build, with the
 # Chromium that tools/chromium resolves from the Nix store
 # (tools/chromium/nix-paths.json, refreshed by `just chromium-pin`). No CDN
 # browser, no patchelf, no preview server.

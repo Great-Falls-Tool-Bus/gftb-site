@@ -726,7 +726,7 @@ js_test(
     timeout = "long",
 )
 
-# Every e2e spec (R583, TIN-7477): the 27 e2e/*.spec.ts files over the same
+# Every e2e spec (R583, TIN-7477): the 28 e2e/*.spec.ts files over the same
 # declared //:build and loopback harness as //:browser_smoke_test, with the
 # Chromium that //tools/chromium resolves (the Nix store Chromium of a lab
 # host; `just chromium-pin`). It replaces the host `pnpm exec playwright test`
