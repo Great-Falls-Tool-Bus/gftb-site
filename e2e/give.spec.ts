@@ -136,6 +136,18 @@ test.describe('give page, open build', () => {
 		expect(challenges).toHaveLength(1);
 	});
 
+	test('does not scroll sideways at 768 pixels with the two-row footer', async ({ page, baseUrl }) => {
+		test.skip(!(await pageIsBuilt(page)), 'the give page is off in this build');
+		await page.setViewportSize({ width: 768, height: 1024 });
+		await openGive(page, baseUrl);
+		await expect(page.locator('.site-footer__inner')).toBeVisible();
+		const measured = await page.evaluate(() => ({
+			scrollWidth: document.documentElement.scrollWidth,
+			clientWidth: document.documentElement.clientWidth,
+		}));
+		expect(measured.scrollWidth, 'no sideways scroll').toBeLessThanOrEqual(measured.clientWidth);
+	});
+
 	test('an other amount out of range stays on the page and posts nothing', async ({ page, baseUrl }) => {
 		test.skip(!(await pageIsBuilt(page)), 'the give page is off in this build');
 		await openGive(page, baseUrl);

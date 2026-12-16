@@ -23,6 +23,7 @@
 	} from '#lib/give.js';
 	import { GIVE_COPY, GIVE_FAILURE_COPY } from '#lib/give-copy.js';
 	import { loadAltchaWidget, resolveAltcha, watchAltcha } from '#lib/altcha-loader.js';
+	import { onMount } from 'svelte';
 
 	const requestTimeoutMs = 15_000;
 	type Status = 'idle' | 'submitting' | 'error';
@@ -34,7 +35,14 @@
 	let failure = $state<GiveFailure | null>(null);
 	let altchaPayload = $state('');
 	let widgetEl = $state<HTMLElement | undefined>();
+	let formEl = $state<HTMLFormElement | undefined>();
 	let proofStarted = false;
+
+	// A visitor can focus the form before the page hydrates, when no focus
+	// handler is attached yet. Start the proof then too.
+	onMount(() => {
+		if (formEl?.contains(document.activeElement)) startProof();
+	});
 
 	const dollars = $derived(preset === 'other' ? giftDollars(other) : giftDollars(preset));
 
@@ -102,7 +110,8 @@
 	}
 </script>
 
-<form class="contact-form give-card" data-testid="give-card" onsubmit={handleSubmit} onfocusin={startProof} novalidate>
+<form
+	bind:this={formEl} class="contact-form give-card" data-testid="give-card" onsubmit={handleSubmit} onfocusin={startProof} novalidate>
 	{#if status === 'error' && failure}
 		<div id="give-card-error" class="form-notice form-notice--error" role="alert" data-testid="give-card-error">
 			<p>{GIVE_FAILURE_COPY[failure]}</p>
