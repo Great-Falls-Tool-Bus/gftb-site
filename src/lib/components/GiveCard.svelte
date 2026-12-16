@@ -5,15 +5,19 @@
 	// there. No card field exists on this site. The members site refuses with
 	// 404 while its switch is closed and with 503 while card giving is not
 	// open, and the component says so.
+	//
+	// The proof of work starts when the visitor first focuses the form, or at
+	// the latest on submit, never at page load. So opening the page sends
+	// nothing to the members site, and a closed members switch shows no error
+	// until the visitor acts.
 	import {
 		checkoutUrlFrom,
-		GIFT_MAX_DOLLARS,
-		GIFT_MIN_DOLLARS,
 		GIFT_PRESETS,
 		giftDollars,
 		giveFailureFor,
 		GIVE_CHALLENGE_URL,
 		GIVE_CHECKOUT_URL,
+		proofFor,
 		toGivePayload,
 		type GiveFailure,
 	} from '#lib/give.js';
@@ -30,6 +34,7 @@
 	let failure = $state<GiveFailure | null>(null);
 	let altchaPayload = $state('');
 	let widgetEl = $state<HTMLElement | undefined>();
+	let proofStarted = false;
 
 	const dollars = $derived(preset === 'other' ? giftDollars(other) : giftDollars(preset));
 
@@ -44,6 +49,12 @@
 			altchaPayload = payload;
 		});
 	});
+
+	function startProof() {
+		if (proofStarted) return;
+		proofStarted = true;
+		(widgetEl as (HTMLElement & { solve?: () => unknown }) | undefined)?.solve?.();
+	}
 
 	function fail(next: GiveFailure) {
 		status = 'error';
@@ -61,13 +72,15 @@
 			return;
 		}
 		status = 'submitting';
+		proofStarted = true;
+		const proof = altchaPayload || (await proofFor(widgetEl, requestTimeoutMs));
 		const controller = new AbortController();
 		const timer = setTimeout(() => controller.abort(), requestTimeoutMs);
 		try {
 			const response = await fetch(GIVE_CHECKOUT_URL, {
 				method: 'POST',
 				headers: { 'content-type': 'application/json' },
-				body: JSON.stringify(toGivePayload(dollars, website, altchaPayload)),
+				body: JSON.stringify(toGivePayload(dollars, website, proof)),
 				signal: controller.signal,
 			});
 			const body: unknown = await response.json().catch(() => null);
@@ -89,9 +102,9 @@
 	}
 </script>
 
-<form class="contact-form give-card" data-testid="give-card" onsubmit={handleSubmit} novalidate>
+<form class="contact-form give-card" data-testid="give-card" onsubmit={handleSubmit} onfocusin={startProof} novalidate>
 	{#if status === 'error' && failure}
-		<div class="form-notice form-notice--error" role="alert" data-testid="give-card-error">
+		<div id="give-card-error" class="form-notice form-notice--error" role="alert" data-testid="give-card-error">
 			<p>{GIVE_FAILURE_COPY[failure]}</p>
 		</div>
 	{/if}
@@ -117,10 +130,9 @@
 			name="amount"
 			inputmode="numeric"
 			pattern="[0-9]*"
-			min={GIFT_MIN_DOLLARS}
-			max={GIFT_MAX_DOLLARS}
 			bind:value={other}
 			aria-invalid={failure === 'amount' ? 'true' : undefined}
+			aria-describedby={failure === 'amount' ? 'give-card-error' : undefined}
 		/>
 	{/if}
 
@@ -133,7 +145,7 @@
 		bind:this={widgetEl}
 		challengeurl={GIVE_CHALLENGE_URL}
 		name="altcha"
-		auto="onload"
+		auto="off"
 		label="Human verification"
 	></altcha-widget>
 

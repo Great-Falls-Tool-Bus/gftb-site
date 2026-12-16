@@ -66,3 +66,38 @@ export function giftReturnFrom(search: string): GiftReturn {
 	const value = new URLSearchParams(search).get('gift');
 	return value === 'thanks' || value === 'cancelled' ? value : null;
 }
+
+/** The widget surface the card step uses. */
+interface ProofWidget {
+	readonly payload?: string;
+	solve?: () => unknown;
+	addEventListener: EventTarget['addEventListener'];
+	removeEventListener: EventTarget['removeEventListener'];
+}
+
+/**
+ * Start the card step's proof of work now and wait for it. The widget does not
+ * start at page load (`auto="off"`), so no request reaches the members site
+ * until the visitor acts. Resolves to the proof, or to an empty string when
+ * the widget errs or `timeoutMs` passes: the post then goes without one and
+ * the members site says why.
+ */
+export function proofFor(widget: ProofWidget | undefined, timeoutMs: number): Promise<string> {
+	if (!widget) return Promise.resolve('');
+	if (widget.payload) return Promise.resolve(widget.payload);
+	return new Promise((resolve) => {
+		const done = (payload: string) => {
+			clearTimeout(timer);
+			widget.removeEventListener('statechange', onState);
+			resolve(payload);
+		};
+		const onState = (event: Event) => {
+			const detail = (event as CustomEvent<{ state?: string; payload?: string }>).detail;
+			if (detail?.state === 'verified') done(detail.payload ?? widget.payload ?? '');
+			else if (detail?.state === 'error') done('');
+		};
+		const timer = setTimeout(() => done(''), timeoutMs);
+		widget.addEventListener('statechange', onState);
+		widget.solve?.();
+	});
+}

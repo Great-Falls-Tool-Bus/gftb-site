@@ -686,6 +686,7 @@ class RepositoryContractTests(unittest.TestCase):
             ":bazel_output_contract_test",
             ":browser_smoke_test",
             ":current_source_secret_scan_test",
+            ":give_page_off_build_test",
             ":goals_manifest_drift_test",
             ":hours_manifest_drift_test",
             ":log_manifest_drift_test",
@@ -1025,6 +1026,10 @@ class RepositoryContractTests(unittest.TestCase):
         give = re.search(r'js_run_binary\(\s*name = "build_give_page",.*?\n\)', self.build, re.DOTALL)
         self.assertIsNotNone(give)
         self.assertIn('"PUBLIC_GIVE_PAGE": "1"', give.group(0))
+        # The output check reads the served build itself.
+        off = bazel_target(self.build, "give_page_off_build_test")
+        self.assertIn('"$(rootpath :build)"', off)
+        self.assertIn('entry_point = "scripts/check-give-page-off.mjs"', off)
 
     def test_e2e_spec_census_covers_every_spec(self) -> None:
         # Design contract test 5 (R583): the //:e2e_test spec list is exactly

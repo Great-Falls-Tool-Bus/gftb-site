@@ -17,17 +17,18 @@ async function pageIsBuilt(page: Page): Promise<boolean> {
 	return response.status() === 200;
 }
 
-async function stubGiveChallenge(page: Page): Promise<void> {
-	await page.route(GIVE_CHALLENGE_URL, (route) =>
-		route.fulfill({
+async function stubGiveChallenge(page: Page, requests: string[] = []): Promise<void> {
+	await page.route(GIVE_CHALLENGE_URL, (route) => {
+		requests.push(route.request().url());
+		return route.fulfill({
 			status: 200,
 			contentType: 'application/json',
 			headers: {
 				'access-control-allow-origin': new URL(route.request().headers().origin ?? 'http://localhost').origin,
 			},
 			body: JSON.stringify(SOLVABLE_CHALLENGE),
-		}),
-	);
+		});
+	});
 }
 
 interface CheckoutCapture {
@@ -54,16 +55,18 @@ async function stubCheckout(page: Page, answer: { status: number; body: unknown 
 	return { payloads };
 }
 
-async function openGive(page: Page, baseUrl: string, path = '/give/'): Promise<void> {
+async function openGive(page: Page, baseUrl: string, path = '/give/', challenges: string[] = []): Promise<void> {
 	await installExternalGuard(page, baseUrl);
 	// The tool inquiry's widget solves the contact challenge, the card step's the give one.
 	await stubChallenge(page);
-	await stubGiveChallenge(page);
+	await stubGiveChallenge(page, challenges);
 	await page.goto(path);
 	await page.waitForLoadState('domcontentloaded');
 }
 
 async function waitForProof(page: Page): Promise<void> {
+	// The card step's proof starts when the visitor first focuses its form.
+	await page.getByTestId('give-card').getByRole('radio').first().focus();
 	const widget = page.getByTestId('give-card').locator('altcha-widget');
 	await expect
 		.poll(async () => widget.evaluate((element) => (element as { state?: string }).state), { timeout: 15_000 })
@@ -110,13 +113,27 @@ test.describe('give page, open build', () => {
 		await openGive(page, baseUrl);
 		const capture = await stubCheckout(page, { status: 200, body: { ok: true, url: STRIPE_PAGE } });
 		await page.getByRole('radio', { name: '$50' }).check();
-		await waitForProof(page);
+		// No wait for the proof: the submit waits for it.
 		await page.getByRole('button', { name: GIVE_COPY.cardButton }).click();
 		await page.waitForURL(STRIPE_PAGE);
 		expect(capture.payloads).toHaveLength(1);
 		expect(capture.payloads[0]).toMatchObject({ amount: 50, website: '' });
 		expect(typeof capture.payloads[0].altcha).toBe('string');
 		expect(Object.keys(capture.payloads[0]).sort()).toEqual(['altcha', 'amount', 'website']);
+	});
+
+	test('opening the page asks the members site for nothing and shows no error until the visitor acts', async ({
+		page,
+		baseUrl,
+	}) => {
+		test.skip(!(await pageIsBuilt(page)), 'the give page is off in this build');
+		const challenges: string[] = [];
+		await openGive(page, baseUrl, '/give/', challenges);
+		await page.waitForTimeout(2_000);
+		expect(challenges).toEqual([]);
+		await expect(page.getByTestId('give-card-error')).toHaveCount(0);
+		await waitForProof(page);
+		expect(challenges).toHaveLength(1);
 	});
 
 	test('an other amount out of range stays on the page and posts nothing', async ({ page, baseUrl }) => {
@@ -127,6 +144,7 @@ test.describe('give page, open build', () => {
 		await page.getByLabel(GIVE_COPY.cardOtherLabel).fill('3');
 		await page.getByRole('button', { name: GIVE_COPY.cardButton }).click();
 		await expect(page.getByTestId('give-card-error')).toHaveText(GIVE_FAILURE_COPY.amount);
+		await expect(page.getByLabel(GIVE_COPY.cardOtherLabel)).toHaveAttribute('aria-describedby', 'give-card-error');
 		expect(capture.payloads).toHaveLength(0);
 	});
 

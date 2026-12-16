@@ -38,7 +38,7 @@ declare global {
 
 	// Build-time flag injected by vite.config.ts from PUBLIC_GIVE_PAGE. True
 	// only in a build that carries the public give page. Absent outside a Vite
-	// build; src/lib/give-flag.ts guards it and resolves to off.
+	// build. Only src/routes/give/+page.ts reads it.
 	const __GIVE_PAGE__: boolean | undefined;
 }
 

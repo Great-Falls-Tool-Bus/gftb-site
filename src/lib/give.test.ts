@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { toContactPayload, TOOL_DONATION_TOPIC } from './contact-form';
 import {
 	checkoutUrlFrom,
@@ -12,10 +12,10 @@ import {
 	giveFailureFor,
 	GIVE_CHALLENGE_URL,
 	GIVE_CHECKOUT_URL,
+	proofFor,
 	toGivePayload,
 } from './give';
 import { GIVE_COPY, GIVE_FAILURE_COPY } from './give-copy';
-import { GIVE_PAGE_ENABLED } from './give-flag';
 import { membershipCopyViolations, sentences, visibleSourceText } from './membership-copy';
 
 const ROOT = path.resolve(import.meta.dirname, '..', '..');
@@ -23,8 +23,11 @@ const read = (relative: string) => readFileSync(path.join(ROOT, relative), 'utf8
 const ALL_COPY = [...Object.values(GIVE_COPY), ...Object.values(GIVE_FAILURE_COPY)];
 
 describe('the give page flag', () => {
-	it('is off outside a build that sets it', () => {
-		expect(GIVE_PAGE_ENABLED).toBe(false);
+	it('imports the page only behind the build-time constant', () => {
+		const load = read('src/routes/give/+page.ts');
+		expect(load).toContain("const givePage = __GIVE_PAGE__ ? () => import('#lib/components/GivePage.svelte') : null;");
+		// The route's own component holds no copy and no give import.
+		expect(read('src/routes/give/+page.svelte')).not.toMatch(/give-copy|#lib\/give|GiveCard/u);
 	});
 
 	// The committed //:build leaving PUBLIC_GIVE_PAGE unset is held by
@@ -147,7 +150,47 @@ describe('the give copy', () => {
 
 	it('never ties membership to money on the page', () => {
 		for (const text of ALL_COPY) expect(membershipCopyViolations(text), text).toEqual([]);
-		expect(membershipCopyViolations(visibleSourceText(read('src/routes/give/+page.svelte')))).toEqual([]);
+		expect(membershipCopyViolations(visibleSourceText(read('src/lib/components/GivePage.svelte')))).toEqual([]);
 		expect(GIVE_COPY.lead).toMatch(/never changes anyone’s membership/u);
+	});
+
+	it('says nothing on the return line that an unchecked link could make false', () => {
+		// Anyone can open ?gift=thanks: the line claims no payment and no receipt.
+		expect(GIVE_COPY.thanks).not.toMatch(/receipt|has your payment|was received|charged/iu);
+	});
+});
+
+describe('proofFor', () => {
+	class FakeWidget extends EventTarget {
+		payload = '';
+		solve = vi.fn();
+		emit(state: string, payload = '') {
+			this.dispatchEvent(new CustomEvent('statechange', { detail: { state, payload } }));
+		}
+	}
+
+	it('answers a proof already made without starting another', async () => {
+		const widget = new FakeWidget();
+		widget.payload = 'made';
+		expect(await proofFor(widget, 1_000)).toBe('made');
+		expect(widget.solve).not.toHaveBeenCalled();
+	});
+
+	it('starts the widget and waits for it to verify', async () => {
+		const widget = new FakeWidget();
+		const proof = proofFor(widget, 1_000);
+		expect(widget.solve).toHaveBeenCalledTimes(1);
+		widget.emit('verifying');
+		widget.emit('verified', 'fresh');
+		expect(await proof).toBe('fresh');
+	});
+
+	it('answers no proof on an error, a timeout or no widget', async () => {
+		const failing = new FakeWidget();
+		const errored = proofFor(failing, 1_000);
+		failing.emit('error');
+		expect(await errored).toBe('');
+		expect(await proofFor(new FakeWidget(), 5)).toBe('');
+		expect(await proofFor(undefined, 5)).toBe('');
 	});
 });

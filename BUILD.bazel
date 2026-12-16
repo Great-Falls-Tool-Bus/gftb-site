@@ -904,6 +904,42 @@ js_test(
     timeout = "short",
 )
 
+# The give page's draft copy waits for Jess's read (TIN-3818), so the served
+# //:build must carry no give code: no members give address and no copy
+# literal of src/lib/give-copy.ts, and no /give page. No browser, no server.
+js_test(
+    name = "give_page_off_build_test",
+    args = [
+        "$(rootpath :build)",
+        "$(rootpath src/lib/give-copy.ts)",
+    ],
+    data = [
+        "src/lib/give-copy.ts",
+        ":build",
+    ],
+    entry_point = "scripts/check-give-page-off.mjs",
+    timeout = "short",
+)
+
+# The same check the other way over //:build_give_page: every string is there,
+# which proves the off check can see them. `just test-give-page` runs it.
+js_test(
+    name = "give_page_on_build_test",
+    args = [
+        "$(rootpath :build_give_page)",
+        "$(rootpath src/lib/give-copy.ts)",
+        "--expect",
+        "present",
+    ],
+    data = [
+        "src/lib/give-copy.ts",
+        ":build_give_page",
+    ],
+    entry_point = "scripts/check-give-page-off.mjs",
+    tags = ["manual"],
+    timeout = "short",
+)
+
 test_suite(
     name = "ci_validation_suite",
     tests = [
@@ -911,6 +947,7 @@ test_suite(
         ":browser_smoke_test",
         ":current_source_secret_scan_test",
         ":eslint_test",
+        ":give_page_off_build_test",
         ":goals_manifest_drift_test",
         ":hours_manifest_drift_test",
         ":log_manifest_drift_test",

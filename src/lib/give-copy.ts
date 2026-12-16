@@ -40,7 +40,9 @@ export const GIVE_COPY = Object.freeze({
 	fineTax: 'The Tool Bus makes no promise that a gift is tax deductible.',
 	fineRefund: 'Refund policy',
 
-	thanks: 'Thank you. Stripe has your payment and sends the receipt.',
+	// Anyone can open ?gift=thanks, and nothing checks it against a payment,
+	// so the line claims neither a payment nor a receipt.
+	thanks: 'You are back from Stripe. If you finished paying there, thank you.',
 	cancelled: 'Your card payment was cancelled. Nothing was charged.',
 });
 
