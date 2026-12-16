@@ -22,7 +22,7 @@ export function copyLiterals(source) {
 		.join('\n');
 	for (const match of code.matchAll(/'((?:[^'\\\n]|\\.)*)'/gu)) {
 		const text = match[1];
-		if (text.length >= MIN_LENGTH && text.includes(" ") && !text.includes("\\")) found.add(text);
+		if (text.length >= MIN_LENGTH && text.includes(' ') && !text.includes('\\')) found.add(text);
 	}
 	return [...found];
 }
@@ -75,7 +75,12 @@ export function check(buildDir, copySource, expect = 'absent') {
 const isMain = process.argv[1] && resolve(process.argv[1]) === resolve(new URL(import.meta.url).pathname);
 if (isMain) {
 	const [buildDir, copyPath, flag, mode] = process.argv.slice(2);
-	if (!buildDir || !copyPath || (flag !== undefined && flag !== '--expect') || !['absent', 'present', undefined].includes(mode)) {
+	if (
+		!buildDir ||
+		!copyPath ||
+		(flag !== undefined && flag !== '--expect') ||
+		!['absent', 'present', undefined].includes(mode)
+	) {
 		console.error('usage: check-give-page-off.mjs <build-dir> <give-copy.ts> [--expect absent|present]');
 		process.exit(2);
 	}
