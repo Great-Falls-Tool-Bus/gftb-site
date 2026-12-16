@@ -1022,7 +1022,7 @@ class RepositoryContractTests(unittest.TestCase):
         listed = re.findall(r"^\t'([a-z0-9-]+\.spec\.ts)',$", self.e2e_config.split("export const E2E_SPECS = [", 1)[1].split("];", 1)[0], re.MULTILINE)
         on_disk = sorted(path.name for path in (ROOT / "e2e").glob("*.spec.ts"))
         self.assertEqual(listed, on_disk)
-        self.assertEqual(len(on_disk), 27, "the 27-spec census of R583; update this count with the list")
+        self.assertEqual(len(on_disk), 28, "the 28-spec census of R583; update this count with the list")
         self.assertIn("testMatch: E2E_SPECS.map(", self.e2e_config)
 
     def test_chromium_toolchain_never_reaches_lint(self) -> None:

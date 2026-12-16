@@ -5,10 +5,10 @@
 	import { TOOL_DONATION_TOPIC } from '#lib/contact-form.js';
 	import { giftReturnFrom, type GiftReturn } from '#lib/give.js';
 	import { GIVE_COPY } from '#lib/give-copy.js';
+	import { onMount } from 'svelte';
 
-	// The public give page (TIN-3818; Jess, December 16, 2026: "Yes, anyone can
-	// give", by card, cash, check or a tool donation inquiry). Built only when
-	// PUBLIC_GIVE_PAGE is exactly 1. The card step posts to the members site,
+	// The public give page: anyone can give, by card, cash, check or a tool
+	// donation inquiry. Built only when PUBLIC_GIVE_PAGE is exactly 1. The card step posts to the members site,
 	// which runs it in Stripe test mode only until Jess opens it. Cash and check
 	// are handed to a keyholder. The tool inquiry is the contact form with its
 	// topic, which mails each keyholder. The copy waits for Jess's read
@@ -17,7 +17,7 @@
 	// Stripe sends the giver back here with ?gift=thanks or ?gift=cancelled.
 	// The served HTML has neither notice. It is read after mount.
 	let returned = $state<GiftReturn>(null);
-	$effect(() => {
+	onMount(() => {
 		returned = giftReturnFrom(window.location.search);
 	});
 </script>

@@ -97,7 +97,10 @@ test.describe('give page, open build', () => {
 		await expect(noScript.getByText(GIVE_COPY.cashBody)).toBeVisible();
 		await expect(noScript.getByText(GIVE_COPY.checkBody)).toBeVisible();
 		await expect(noScript.getByText(GIVE_COPY.fineTax)).toBeVisible();
-		await expect(noScript.getByRole('link', { name: GIVE_COPY.fineRefund })).toHaveAttribute('href', '/refund-policy/');
+		await expect(noScript.locator('#fine-print').getByRole('link', { name: GIVE_COPY.fineRefund })).toHaveAttribute(
+			'href',
+			'/refund-policy/',
+		);
 		expect(await noScript.title()).toBe('Give | Great Falls Tool Bus');
 		await context.close();
 	});
