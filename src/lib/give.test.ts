@@ -27,11 +27,10 @@ describe('the give page flag', () => {
 		expect(GIVE_PAGE_ENABLED).toBe(false);
 	});
 
-	it('is read from exactly PUBLIC_GIVE_PAGE=1 and the committed build leaves it unset', () => {
+	// The committed //:build leaving PUBLIC_GIVE_PAGE unset is held by
+	// scripts/test-bazel-cutover-contracts.py, which reads BUILD.bazel.
+	it('is read from exactly PUBLIC_GIVE_PAGE=1', () => {
 		expect(read('vite.config.ts')).toContain("__GIVE_PAGE__: JSON.stringify(process.env.PUBLIC_GIVE_PAGE === '1')");
-		const build = /js_run_binary\(\s*name = "build",[\s\S]*?\n\)/u.exec(read('BUILD.bazel'))?.[0] ?? '';
-		expect(build).toContain('name = "build"');
-		expect(build).not.toContain('PUBLIC_GIVE_PAGE');
 	});
 
 	it('links the page from nowhere while it is closed', () => {

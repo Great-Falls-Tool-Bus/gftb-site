@@ -19,7 +19,7 @@
 	import { loadAltchaWidget, resolveAltcha, watchAltcha } from '#lib/altcha-loader.js';
 	import { CONTACT_NEXT_STEP, CONTACT_SENT_NEXT_STEP } from '#lib/contact-copy.js';
 
-	// The give page's tool inquiry (TIN-3818) passes its topic and its own
+	// The give page's tool inquiry passes its topic and its own
 	// question. The contact page passes neither.
 	const {
 		topic,

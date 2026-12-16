@@ -1016,6 +1016,16 @@ class RepositoryContractTests(unittest.TestCase):
             with self.subTest(flake=gone):
                 self.assertNotIn(gone, self.flake)
 
+    def test_committed_build_leaves_the_give_page_off(self) -> None:
+        # The public give page is built only by //:build_give_page. The served
+        # //:build never sets PUBLIC_GIVE_PAGE, so /give stays a 404 there.
+        build = re.search(r'js_run_binary\(\s*name = "build",.*?\n\)', self.build, re.DOTALL)
+        self.assertIsNotNone(build)
+        self.assertNotIn("PUBLIC_GIVE_PAGE", build.group(0))
+        give = re.search(r'js_run_binary\(\s*name = "build_give_page",.*?\n\)', self.build, re.DOTALL)
+        self.assertIsNotNone(give)
+        self.assertIn('"PUBLIC_GIVE_PAGE": "1"', give.group(0))
+
     def test_e2e_spec_census_covers_every_spec(self) -> None:
         # Design contract test 5 (R583): the //:e2e_test spec list is exactly
         # e2e/*.spec.ts, so a new spec cannot skip the Bazel lane.

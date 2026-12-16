@@ -1,5 +1,5 @@
 <script lang="ts">
-	// The card step of the public give page (TIN-3818). The browser posts the
+	// The card step of the public give page. The browser posts the
 	// amount and an ALTCHA proof to the members site, which makes a Stripe-hosted
 	// Checkout and answers its address. This component then sends the browser
 	// there. No card field exists on this site. The members site refuses with
