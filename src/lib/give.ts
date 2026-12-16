@@ -76,6 +76,23 @@ interface ProofWidget {
 }
 
 /**
+ * Start the widget's proof of work. The widget script loads after the page,
+ * so a visitor can act before `altcha-widget` is defined and has no `solve`
+ * yet. Then the solve waits for the definition.
+ */
+export function startProofWhenReady(
+	widget: Pick<ProofWidget, 'solve'> | undefined,
+	registry: Pick<CustomElementRegistry, 'whenDefined'> | undefined = globalThis.customElements,
+): void {
+	if (!widget) return;
+	if (typeof widget.solve === 'function') {
+		widget.solve();
+		return;
+	}
+	void registry?.whenDefined('altcha-widget').then(() => widget.solve?.());
+}
+
+/**
  * Start the card step's proof of work now and wait for it. The widget does not
  * start at page load (`auto="off"`), so no request reaches the members site
  * until the visitor acts. Resolves to the proof, or to an empty string when
@@ -98,6 +115,6 @@ export function proofFor(widget: ProofWidget | undefined, timeoutMs: number): Pr
 		};
 		const timer = setTimeout(() => done(''), timeoutMs);
 		widget.addEventListener('statechange', onState);
-		widget.solve?.();
+		startProofWhenReady(widget);
 	});
 }

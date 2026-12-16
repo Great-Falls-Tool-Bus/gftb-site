@@ -13,6 +13,7 @@ import {
 	GIVE_CHALLENGE_URL,
 	GIVE_CHECKOUT_URL,
 	proofFor,
+	startProofWhenReady,
 	toGivePayload,
 } from './give';
 import { GIVE_COPY, GIVE_FAILURE_COPY } from './give-copy';
@@ -192,5 +193,30 @@ describe('proofFor', () => {
 		expect(await errored).toBe('');
 		expect(await proofFor(new FakeWidget(), 5)).toBe('');
 		expect(await proofFor(undefined, 5)).toBe('');
+	});
+});
+
+describe('startProofWhenReady', () => {
+	it('solves at once when the widget is defined', () => {
+		const solve = vi.fn();
+		startProofWhenReady({ solve }, { whenDefined: vi.fn() });
+		expect(solve).toHaveBeenCalledTimes(1);
+	});
+
+	it('waits for the widget definition when the visitor acts first', async () => {
+		let define: () => void = () => {};
+		const defined = new Promise<CustomElementConstructor>((resolve) => {
+			define = () => resolve((() => {}) as unknown as CustomElementConstructor);
+		});
+		const widget: { solve?: () => unknown } = {};
+		const whenDefined = vi.fn(() => defined);
+		startProofWhenReady(widget, { whenDefined });
+		expect(whenDefined).toHaveBeenCalledWith('altcha-widget');
+		const solve = vi.fn();
+		widget.solve = solve;
+		define();
+		await defined;
+		await Promise.resolve();
+		expect(solve).toHaveBeenCalledTimes(1);
 	});
 });

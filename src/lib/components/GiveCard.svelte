@@ -18,6 +18,7 @@
 		GIVE_CHALLENGE_URL,
 		GIVE_CHECKOUT_URL,
 		proofFor,
+		startProofWhenReady,
 		toGivePayload,
 		type GiveFailure,
 	} from '#lib/give.js';
@@ -61,7 +62,7 @@
 	function startProof() {
 		if (proofStarted) return;
 		proofStarted = true;
-		(widgetEl as (HTMLElement & { solve?: () => unknown }) | undefined)?.solve?.();
+		startProofWhenReady(widgetEl as (HTMLElement & { solve?: () => unknown }) | undefined);
 	}
 
 	function fail(next: GiveFailure) {
