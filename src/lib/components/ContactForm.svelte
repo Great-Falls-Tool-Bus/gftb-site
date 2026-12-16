@@ -1,20 +1,23 @@
 <script lang="ts">
 	import {
 		buildMailtoHref,
-		contactApiUrl,
-		contactChallengeUrl,
+		CONTACT_API_URL,
+		CONTACT_FAILURE_COPY,
+		contactFailureField,
+		contactFailureFor,
+		CONTACT_CHALLENGE_URL,
 		emptyContactValues,
 		hasErrors,
 		isHoneypotTripped,
 		toContactPayload,
 		validateContactForm,
+		type ContactFailure,
 		type ContactFieldErrors,
 		type ContactFormValues,
 	} from '#lib/contact-form.js';
 	import { loadAltchaWidget, resolveAltcha, watchAltcha } from '#lib/altcha-loader.js';
 	import { CONTACT_NEXT_STEP, CONTACT_SENT_NEXT_STEP } from '#lib/contact-copy.js';
 
-	const formEndpoint = 'https://forms.latoolb.us';
 	const keyholders = 'keyholders@latoolb.us';
 	const requestTimeoutMs = 15_000;
 	type Status = 'idle' | 'submitting' | 'success' | 'error';
@@ -48,6 +51,13 @@
 		}
 	}
 
+	function fail(failure: ContactFailure) {
+		status = 'error';
+		submitError = CONTACT_FAILURE_COPY[failure];
+		const field = contactFailureField(failure);
+		if (field) fieldErrors = { [field]: 'Check this and try again.' };
+	}
+
 	async function handleSubmit(event: SubmitEvent) {
 		event.preventDefault();
 		submitError = '';
@@ -66,20 +76,21 @@
 		const controller = new AbortController();
 		const timer = setTimeout(() => controller.abort(), requestTimeoutMs);
 		try {
-			const response = await fetch(contactApiUrl(formEndpoint), {
+			const response = await fetch(CONTACT_API_URL, {
 				method: 'POST',
 				headers: { 'content-type': 'application/json' },
 				body: JSON.stringify(toContactPayload(values, altchaPayload)),
 				signal: controller.signal,
 			});
-			if (!response.ok) throw new Error(`The contact service answered ${response.status}.`);
+			if (!response.ok) {
+				// The members site says why it refused. Each reason gets its own line.
+				const body: unknown = await response.json().catch(() => null);
+				fail(contactFailureFor(response.status, body));
+				return;
+			}
 			status = 'success';
 		} catch (error) {
-			status = 'error';
-			submitError =
-				error instanceof DOMException && error.name === 'AbortError'
-					? 'The contact service took too long to answer.'
-					: 'We could not reach the contact service.';
+			fail(error instanceof DOMException && error.name === 'AbortError' ? 'timeout' : 'unreachable');
 		} finally {
 			clearTimeout(timer);
 		}
@@ -111,7 +122,7 @@
 		<p>{CONTACT_SENT_NEXT_STEP}</p>
 	</div>
 {:else}
-	<form class="contact-form" method="post" action={contactApiUrl(formEndpoint)} onsubmit={handleSubmit} novalidate>
+	<form class="contact-form" method="post" action={CONTACT_API_URL} onsubmit={handleSubmit} novalidate>
 		{#if status === 'error'}
 			<div class="form-notice form-notice--error" role="alert">
 				<p>{submitError} You can retry or <a href={mailtoHref}>send the same note by email</a>.</p>
@@ -162,13 +173,14 @@
 
 		<altcha-widget
 			bind:this={widgetEl}
-			challengeurl={contactChallengeUrl(formEndpoint)}
+			challengeurl={CONTACT_CHALLENGE_URL}
 			name="altcha"
 			auto="onload"
 			label="Human verification"
 		></altcha-widget>
 		<p class="form-help">
-			A private, puzzle-free proof-of-work check accompanies the request. If it is unavailable, you can still send.
+			A private, puzzle-free proof-of-work check runs in your browser before the message goes. If it cannot run, email
+			us instead.
 		</p>
 
 		<button class="button" type="submit" disabled={status === 'submitting'}>

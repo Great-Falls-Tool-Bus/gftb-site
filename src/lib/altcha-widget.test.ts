@@ -73,7 +73,7 @@ function loadWidget(fetchImpl: (url: string, options: Record<string, unknown>) =
 	const Widget = registry.get('altcha-widget');
 	if (!Widget) throw new Error('ALTCHA widget did not register');
 	const widget = new Widget();
-	widget.setAttribute('challengeurl', 'https://forms.latoolb.us/api/challenge');
+	widget.setAttribute('challengeurl', 'https://members.greatfallstoolbus.org/api/contact/challenge');
 	widget._payload = '';
 	widget._state = 'unverified';
 	widget._solving = false;
@@ -142,5 +142,5 @@ describe('vendored ALTCHA widget protocol', () => {
 });
 
 function challengeUrl(): string {
-	return 'https://forms.latoolb.us/api/challenge';
+	return 'https://members.greatfallstoolbus.org/api/contact/challenge';
 }

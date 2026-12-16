@@ -39,10 +39,10 @@
 
 			<h2>Contact form and work session RSVPs</h2>
 			<p>
-				The <a href="/contact">contact form</a> sends your name, email address and message through our form relay to
-				<code>keyholders@latoolb.us</code>, a private address read by keyholders. A short proof-of-work check runs in
-				your browser before sending, in place of a tracking-based captcha. We keep your message for as long as it takes
-				to answer it and keep the conversation going; ask us to delete it at any time by writing to the same address.
+				The <a href="/contact">contact form</a> sends your name, email address and message to the members site at
+				<code>members.greatfallstoolbus.org</code>, which emails them to each keyholder. A short proof-of-work check
+				runs in your browser before sending, in place of a tracking-based captcha. A keyholder's reply goes to the
+				address you gave. Ask us to delete your message at any time by writing to <code>keyholders@latoolb.us</code>.
 			</p>
 			<p>
 				An RSVP for a work session on the bus, sent from the home page, goes the same way: your email address, and the
@@ -50,9 +50,10 @@
 				in your browser.
 			</p>
 			<p>
-				For both forms, the relay adds your connection's IP address to the message, and the keyholders list keeps a
-				private archive of what it receives, read only by keyholders. Ask us to delete a message at any time by writing
-				to <code>keyholders@latoolb.us</code>.
+				For both forms, the members site keeps the message for at most 7 days, until it is emailed, and then deletes it.
+				No mailing list receives it and no archive keeps it. Your connection's IP address is used to limit how many
+				messages one connection can send and is not stored with the message. The keyholders keep the emails they
+				receive. Ask us to delete a message at any time by writing to <code>keyholders@latoolb.us</code>.
 			</p>
 			<p>
 				The public discussion list, <code>discuss@latoolb.us</code>, keeps a

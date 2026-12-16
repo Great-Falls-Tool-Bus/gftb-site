@@ -7,7 +7,14 @@ import { HOME_LOG_COUNT, publicLogs } from '../src/lib/public-logs';
 import { TOOLS_SECTION, TOOLS_SHOP, TOOLS_USES } from '../src/lib/tools-copy';
 import { NOTICES_FEED_URL } from '../src/lib/notices/feed';
 import { CARDS_URL } from '../src/lib/tools/cards';
-import { CHALLENGE_URL, CONTACT_URL, FORM_ORIGIN, installExternalGuard, stubChallenge } from './support/network';
+import {
+	CHALLENGE_URL,
+	CONTACT_ORIGIN,
+	CONTACT_URL,
+	FORM_ORIGIN,
+	installExternalGuard,
+	stubChallenge,
+} from './support/network';
 import { forceTierMax } from './support/wiper-tier';
 
 /**
@@ -237,10 +244,15 @@ test.describe('JavaScript disabled', () => {
 				),
 			].map((m) => m[1]);
 			expect(useAnchors, path).toEqual(path === '/' ? TOOLS_USES.map((use) => use.key) : []);
-			// The one members address that is not an anchor is the window's search form.
+			// The members addresses that are not anchors: the window's search form,
+			// and on /contact the contact form's action and its challenge address.
 			const searchForms = html.match(/<form\b[^>]*\saction="https:\/\/members\.greatfallstoolbus\.org\/tools"/gu) ?? [];
 			expect(searchForms.length, path).toBe(path === '/contact' ? 0 : 1);
-			expect(memberUrls.length, path).toBe(memberAnchors.length + useAnchors.length + searchForms.length);
+			const contactRoute = memberUrls.filter((url) => url === CONTACT_URL || url === CHALLENGE_URL);
+			expect(contactRoute, path).toEqual(path === '/contact' ? [CONTACT_URL, CHALLENGE_URL] : []);
+			expect(memberUrls.length, path).toBe(
+				memberAnchors.length + useAnchors.length + searchForms.length + contactRoute.length,
+			);
 			const joinAnchors = html.match(/<a\b[^>]*\shref=["']?(?:https:\/\/greatfallstoolbus\.org)?\/join[^>]*>/gu) ?? [];
 			expect(joinAnchors.length, path).toBe(path === '/' ? 3 : 2);
 			for (const anchor of joinAnchors) expect(anchor, path).toMatch(/\sdata-public-join="(?:header|hero|footer)"/u);
@@ -355,13 +367,17 @@ test.describe('JavaScript enabled', () => {
 		expect(await unresolvedHomeHashes(page), 'hydrated home hash targets without matching elements').toEqual([]);
 		expect(pageErrors, 'uncaught page errors').toEqual([]);
 		expect(consoleErrors, 'console errors and warnings').toEqual([]);
-		// The only third parties the page may talk to are the contact API origin,
+		// The only third parties the page may talk to are the form handler, the
+		// members contact route and its challenge,
 		// the gated membership manifest, one credentialed fetch (operator
 		// interview 2026-10-04, src/lib/gated/manifest.ts), the Tools window's one
 		// read with no cookie (src/lib/tools/cards.ts) and the Notices band's
 		// (src/lib/notices/feed.ts).
 		for (const url of guard.attempted) {
-			expect(url.startsWith(FORM_ORIGIN) || MEMBER_READS.includes(url), url).toBe(true);
+			expect(
+				url.startsWith(FORM_ORIGIN) || url === CONTACT_URL || url === CHALLENGE_URL || MEMBER_READS.includes(url),
+				url,
+			).toBe(true);
 		}
 	};
 
@@ -392,7 +408,7 @@ test.describe('JavaScript enabled', () => {
 		rootOrigins.delete(new URL(baseUrl).origin);
 		expect([...rootOrigins]).toEqual([]);
 
-		// The contact page may talk to exactly the form origin.
+		// The contact page may talk to exactly the members contact route's origin.
 		requested.length = 0;
 		// Idle can precede hydration and its auto=onload challenge fetch.
 		const challenge = page.waitForRequest((request) => request.url() === CHALLENGE_URL && request.method() === 'GET');
@@ -402,6 +418,6 @@ test.describe('JavaScript enabled', () => {
 			requested.filter((url) => !MEMBER_READS.includes(url)).map((url) => new URL(url).origin),
 		);
 		contactOrigins.delete(new URL(baseUrl).origin);
-		expect([...contactOrigins]).toEqual([FORM_ORIGIN]);
+		expect([...contactOrigins]).toEqual([CONTACT_ORIGIN]);
 	});
 });

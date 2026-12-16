@@ -279,6 +279,19 @@ describe('leak-scan detections', () => {
 		]) {
 			expect(idsFiring(sanctioned), sanctioned).not.toContain('gated-member-app-url');
 		}
+		// Jess, December 13, 2026, "Mail each keyholder directly (Recommended)":
+		// the contact form and the RSVP dialog post to the members contact route.
+		for (const sanctioned of [`const u="${MEMBERS}/api/contact";`, `challengeurl="${MEMBERS}/api/contact/challenge"`]) {
+			expect(idsFiring(sanctioned), sanctioned).not.toContain('gated-member-app-url');
+		}
+		for (const leaked of [
+			`"${MEMBERS}/api/contacts"`,
+			`"${MEMBERS}/api/contact/other"`,
+			`"${MEMBERS}/api/contact/challenge/x"`,
+			`"${MEMBERS}/api/contact.json"`,
+		]) {
+			expect(idsFiring(leaked), leaked).toContain('gated-member-app-url');
+		}
 		// Anything else that only starts like a notices address still fails.
 		for (const leaked of [
 			`"${MEMBERS}/notices-admin"`,
@@ -425,6 +438,8 @@ describe('leak-scan over the checked-in public inputs', () => {
 		expect(ALLOWED_MAILBOXES).toEqual(['keyholders@latoolb.us', 'discuss@latoolb.us']);
 		for (const host of ALLOWED_HOSTS) expect(host).not.toMatch(/^\*|\s/u);
 		expect(ALLOWED_HOSTS).toContain('greatfallstoolbus.org');
+		// The form handler keeps the list signup. The contact form and the RSVP
+		// dialog post to the members host below.
 		expect(ALLOWED_HOSTS).toContain('forms.latoolb.us');
 		// The gated manifest's host, protected by Cloudflare Access (operator
 		// interview 2026-10-04). Only the manifest URL may name it: the

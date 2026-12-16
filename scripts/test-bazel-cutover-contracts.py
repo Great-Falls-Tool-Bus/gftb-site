@@ -783,15 +783,17 @@ class RepositoryContractTests(unittest.TestCase):
                     {
                         "purpose": "contact-submit",
                         "module": "src/lib/components/ContactForm.svelte",
-                        "url": "https://forms.latoolb.us/api/contact",
+                        "url": "https://members.greatfallstoolbus.org/api/contact",
                         "method": "POST",
                     },
                     # Operator interview 2026-10-02: the work session RSVP
-                    # rides the contact relay as a contact message.
+                    # rides the contact route as a contact message. Jess,
+                    # 2026-12-13: both post to the members site, which mails
+                    # each keyholder directly.
                     {
                         "purpose": "contact-submit",
                         "module": "src/lib/components/RsvpDialog.svelte",
-                        "url": "https://forms.latoolb.us/api/contact",
+                        "url": "https://members.greatfallstoolbus.org/api/contact",
                         "method": "POST",
                     },
                 ]
@@ -907,7 +909,9 @@ class RepositoryContractTests(unittest.TestCase):
         contact = (ROOT / "src/lib/components/ContactForm.svelte").read_text(encoding="utf-8")
         home = (ROOT / "src/routes/+page.svelte").read_text(encoding="utf-8")
         contact_page = (ROOT / "src/routes/contact/+page.svelte").read_text(encoding="utf-8")
-        self.assertIn("forms.latoolb.us", contact)
+        contact_lib = (ROOT / "src/lib/contact-form.ts").read_text(encoding="utf-8")
+        self.assertIn("CONTACT_API_URL", contact)
+        self.assertIn("https://members.greatfallstoolbus.org/api/contact", contact_lib)
         self.assertIn('href="/contact"', home)
         self.assertIn("keyholders@latoolb.us", contact_page)
 

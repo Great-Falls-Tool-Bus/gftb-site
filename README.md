@@ -1,7 +1,8 @@
 # Great Falls Tool Bus public site
 
 This repository holds the pages, goals and build logs for the Great Falls Tool Bus in Lewiston and Auburn, Maine.
-SvelteKit builds the static site. The contact form sends requests to `forms.latoolb.us`.
+SvelteKit builds the static site. The contact form and the work session RSVP send requests to the members site at
+`members.greatfallstoolbus.org`. The list signup sends requests to `forms.latoolb.us`.
 
 Fork the repository and start the development server in its pinned Nix shell.
 
