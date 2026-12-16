@@ -129,8 +129,8 @@ describe('the tool donation inquiry', () => {
 describe('the give copy', () => {
 	it('keeps the house copy rules', () => {
 		for (const text of ALL_COPY) {
-			expect(text, text).not.toContain('—');
-			expect(text, text).not.toMatch(/\s–\s|\s--\s/u);
+			expect(text, text).not.toContain(String.fromCodePoint(0x2014));
+			expect(text, text).not.toMatch(new RegExp(`\\s${String.fromCodePoint(0x2013)}\\s|\\s--\\s`, 'u'));
 			for (const sentence of sentences(text)) expect(sentence, sentence).not.toMatch(/;/u);
 		}
 	});
