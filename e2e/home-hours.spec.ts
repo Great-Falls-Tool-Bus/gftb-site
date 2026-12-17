@@ -828,7 +828,9 @@ test.describe('on the log pages', () => {
 		expect(await documentOverflow(page)).toBeLessThanOrEqual(0);
 	});
 
-	test('phone: the home page marquee sits above the list, under the heading, and the aside is gone', async ({ page }) => {
+	test('phone: the home page marquee sits above the list, under the heading, and the aside is gone', async ({
+		page,
+	}) => {
 		await withSteppedSessions(page);
 		await page.emulateMedia({ reducedMotion: 'no-preference' });
 		await page.setViewportSize({ width: 390, height: 844 });
