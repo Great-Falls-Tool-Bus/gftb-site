@@ -11,7 +11,10 @@
 	// After the page loads, the component asks the members site once whether
 	// card giving is open. Closed, it shows the closed line in place of the form
 	// and its check box, so a visitor fills in nothing first and the widget never
-	// loads. Without script the served HTML has no form, only the noscript line.
+	// loads. The card lead and the recipient line show only while it is open.
+	// Without script the page cannot ask, so the served HTML has no form and
+	// its noscript line says card giving needs JavaScript, which is true whether
+	// card giving is open or closed.
 	//
 	// The proof of work starts when the visitor first focuses the form, or at
 	// the latest on submit, never at page load.
@@ -135,6 +138,8 @@
 </script>
 
 {#if giving === 'open'}
+	<p>{GIVE_COPY.cardBody}</p>
+	<p data-testid="give-recipient">{GIVE_COPY.cardRecipient}</p>
 	<form
 		class="contact-form give-card"
 		data-testid="give-card"

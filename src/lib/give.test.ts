@@ -145,6 +145,19 @@ describe('the card step', () => {
 		expect(GIVE_FAILURE_COPY.unreachable).toBe('The members site could not be reached. Try again in a moment.');
 	});
 
+	it('says a card gift is possible only while card giving is open', () => {
+		const card = read('src/lib/components/GiveCard.svelte');
+		const open = card.slice(card.indexOf("{#if giving === 'open'}"), card.indexOf("{:else if giving === 'closed'}"));
+		const rest = card.slice(card.indexOf("{:else if giving === 'closed'}"));
+		for (const line of ['{GIVE_COPY.cardBody}', '{GIVE_COPY.cardRecipient}', 'GIVE_COPY.cardButton']) {
+			expect(open, line).toContain(line);
+			expect(rest, line).not.toContain(line);
+		}
+		// Scripts off: the JavaScript line, which is true open or closed.
+		expect(rest).toContain('<noscript><p>{GIVE_COPY.cardNoScript}</p></noscript>');
+		expect(read('src/lib/components/GivePage.svelte')).not.toMatch(/cardBody|cardRecipient|cardNoScript/u);
+	});
+
 	it('reads the Stripe return', () => {
 		expect(giftReturnFrom('?gift=thanks')).toBe('thanks');
 		expect(giftReturnFrom('?gift=cancelled')).toBe('cancelled');
@@ -192,12 +205,14 @@ describe('the give copy', () => {
 		// Decision 0026 section 3 item 3. The full merchant name is Jess's to give.
 		expect(GIVE_COPY.cardRecipient).toMatch(/\bJess is the recipient and the merchant\./u);
 		expect(GIVE_COPY.cardRecipient).not.toMatch(/Jess\s+[A-Z]/u);
-		expect(read('src/lib/components/GivePage.svelte')).toContain('{GIVE_COPY.cardRecipient}');
+		expect(read('src/lib/components/GiveCard.svelte')).toContain('{GIVE_COPY.cardRecipient}');
 	});
 
 	it('never ties membership to money on the page', () => {
 		for (const text of ALL_COPY) expect(membershipCopyViolations(text), text).toEqual([]);
-		expect(membershipCopyViolations(visibleSourceText(read('src/lib/components/GivePage.svelte')))).toEqual([]);
+		for (const source of ['src/lib/components/GivePage.svelte', 'src/lib/components/GiveCard.svelte']) {
+			expect(membershipCopyViolations(visibleSourceText(read(source))), source).toEqual([]);
+		}
 		expect(GIVE_COPY.lead).toMatch(/never changes anyone’s membership/u);
 	});
 

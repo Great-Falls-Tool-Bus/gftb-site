@@ -10,8 +10,9 @@
 	// The public give page: anyone can give, by card, cash, check or a tool
 	// donation inquiry. Only src/routes/give/+page.ts imports this, and only in
 	// a build with PUBLIC_GIVE_PAGE=1. The card step posts to the members site.
-	// While that site's give switch is closed the closed line stands in place of
-	// the card form, and the other three ways work. Cash and check are handed to
+	// GiveCard holds everything under the Card heading. While the members give
+	// switch is closed it shows the closed line alone, and with scripts off the
+	// JavaScript line alone. The other three ways work. Cash and check are handed to
 	// a keyholder. The tool inquiry is the contact form with its topic, which
 	// mails each keyholder. Jess ratified the copy on December 16, 2026
 	// (src/lib/give-copy.ts).
@@ -53,8 +54,6 @@
 
 			<section id="card" aria-labelledby="card-title">
 				<h3 id="card-title">{GIVE_COPY.cardTitle}</h3>
-				<p>{GIVE_COPY.cardBody}</p>
-				<p data-testid="give-recipient">{GIVE_COPY.cardRecipient}</p>
 				<GiveCard />
 			</section>
 

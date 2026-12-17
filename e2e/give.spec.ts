@@ -207,11 +207,43 @@ test.describe('give page, open build', () => {
 		await expect(page.locator('#card altcha-widget')).toHaveCount(0);
 		await expect(page.getByRole('button', { name: GIVE_COPY.cardButton })).toHaveCount(0);
 		await expect(page.getByTestId('give-card-error')).toHaveCount(0);
-		await expect(page.getByTestId('give-recipient')).toBeVisible();
+		// No sentence says a card gift is possible.
+		await expect(page.getByTestId('give-recipient')).toHaveCount(0);
+		await expect(page.getByText(GIVE_COPY.cardBody)).toHaveCount(0);
+		await expect(page.locator('#card p')).toHaveCount(1);
 		await expect(page.getByText(GIVE_COPY.cashBody)).toBeVisible();
 		await expect(page.getByText(GIVE_COPY.checkBody)).toBeVisible();
 		await expect(page.locator('#tools').getByRole('button', { name: 'Send to keyholders' })).toBeVisible();
 		// One question and its follow-up, both to the challenge. Nothing is posted.
+		expect(asked).toEqual([`GET ${GIVE_CHALLENGE_URL}`, `GET ${GIVE_CHALLENGE_URL}`]);
+	});
+
+	test('a members site that does not answer at load shows the unreachable line in place of the card form', async ({
+		page,
+		baseUrl,
+	}) => {
+		test.skip(!(await pageIsBuilt(page)), 'the give page is off in this build');
+		await installExternalGuard(page, baseUrl);
+		await stubChallenge(page);
+		const asked: string[] = [];
+		for (const url of [GIVE_CHALLENGE_URL, GIVE_CHECKOUT_URL]) {
+			await page.route(url, (route) => {
+				asked.push(`${route.request().method()} ${url}`);
+				return route.abort('failed');
+			});
+		}
+		await page.goto('/give/');
+		await expect(page.getByTestId('give-card-unreachable')).toHaveText(
+			'The members site could not be reached. Try again in a moment.',
+		);
+		await expect(page.getByTestId('give-card')).toHaveCount(0);
+		await expect(page.getByTestId('give-card-closed')).toHaveCount(0);
+		await expect(page.getByTestId('give-recipient')).toHaveCount(0);
+		await expect(page.getByText(GIVE_COPY.cardBody)).toHaveCount(0);
+		await expect(page.locator('#card p')).toHaveCount(1);
+		await expect(page.getByText(GIVE_COPY.cashBody)).toBeVisible();
+		await expect(page.getByText(GIVE_COPY.checkBody)).toBeVisible();
+		await expect(page.locator('#tools').getByRole('button', { name: 'Send to keyholders' })).toBeVisible();
 		expect(asked).toEqual([`GET ${GIVE_CHALLENGE_URL}`, `GET ${GIVE_CHALLENGE_URL}`]);
 	});
 
@@ -223,7 +255,12 @@ test.describe('give page, open build', () => {
 		await noScript.goto('/give/');
 		await expect(noScript.getByTestId('give-card')).toHaveCount(0);
 		// The <noscript> line is inert markup to Playwright's DOM query, so read the HTML.
-		expect(await noScript.content()).toContain(`<noscript><p>${GIVE_COPY.cardNoScript}</p></noscript>`);
+		const html = await noScript.content();
+		expect(html).toContain(`<noscript><p>${GIVE_COPY.cardNoScript}</p></noscript>`);
+		// The JavaScript line is true open or closed. No other card sentence is served.
+		for (const line of [GIVE_COPY.cardBody, GIVE_COPY.cardRecipient, GIVE_COPY.cardButton, GIVE_FAILURE_COPY.closed]) {
+			expect(html, line).not.toContain(line);
+		}
 		await expect(noScript.getByText(GIVE_COPY.cashBody)).toBeVisible();
 		await expect(noScript.getByText(GIVE_COPY.checkBody)).toBeVisible();
 		await context.close();
