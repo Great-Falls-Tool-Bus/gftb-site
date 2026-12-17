@@ -36,14 +36,19 @@ export function toGivePayload(amount: number, website: string, altcha = ''): Giv
 }
 
 /** Why the card step did not go on to Stripe. */
-export type GiveFailure = 'amount' | 'verification' | 'rate-limited' | 'busy' | 'closed' | 'unreachable' | 'timeout';
+export type GiveFailure =
+	'amount' | 'verification' | 'rate-limited' | 'address-limit' | 'busy' | 'closed' | 'unreachable' | 'timeout';
 
 /** Read a refusal of the members site's give route, `{ ok: false, error }`. */
 export function giveFailureFor(status: number, body: unknown = null): GiveFailure {
 	const message =
 		body && typeof body === 'object' && 'error' in body && typeof body.error === 'string' ? body.error : '';
 	if (status === 400) return /^amount /iu.test(message) ? 'amount' : 'verification';
-	if (status === 429) return /hour/iu.test(message) ? 'busy' : 'rate-limited';
+	if (status === 429) {
+		// The address limit lasts an hour, so it gets its own line.
+		if (message === 'address limit reached') return 'address-limit';
+		return /hour/iu.test(message) ? 'busy' : 'rate-limited';
+	}
 	if (status === 404 || status === 503) return 'closed';
 	return 'unreachable';
 }

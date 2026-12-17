@@ -1,8 +1,8 @@
-// Copy for the public give page (TIN-3818). Every string here waits for Jess's
-// read before the page is built for production: it carries dollar amounts,
-// recipient wording and the cash and check steps, which the operating rules
-// hold for her (docs/operating-rules.md, "Page copy"). The list of open items
-// is FOR-JESS.md in the lane's receipt folder.
+// Copy for the public give page (TIN-3818). Jess read and ratified this
+// wording on December 16, 2026, the recipient line included. It carries dollar
+// amounts, recipient wording and the cash and check steps, which the operating
+// rules hold for her read (docs/operating-rules.md, "Page copy"), so a change
+// to any of it goes back to her.
 //
 // Rules this copy keeps: no tax deductibility claim, no nonprofit or entity
 // status, no address and no payee name for a check, none of which is in the
@@ -18,10 +18,10 @@ export const GIVE_COPY = Object.freeze({
 
 	cardTitle: 'Card',
 	cardBody: 'Give once by card on a page Stripe hosts. The Tool Bus never sees your card number.',
-	// DRAFT, waits for Jess's read. Decision 0026 section 3 item 3 asks the page
-	// to name the recipient and the merchant before any live card gift. Item 1
-	// names them: a personal Stripe account controlled by Jess, for now. The
-	// merchant name as Stripe shows it is hers to give, so none is written here.
+	// Decision 0026 section 3 item 3 asks the page to name the recipient and
+	// the merchant before any live card gift. Item 1 names them: a personal
+	// Stripe account controlled by Jess, for now. Ratified by Jess on
+	// December 16, 2026. The merchant name as Stripe shows it is not written here.
 	cardRecipient:
 		'For now, card gifts go to a personal Stripe account that Jess controls. Jess is the recipient and the merchant.',
 	cardAmountLegend: 'Amount',
@@ -58,6 +58,7 @@ export const GIVE_FAILURE_COPY = Object.freeze({
 	amount: GIVE_COPY.cardAmountError,
 	verification: 'The check that you are a person did not pass. Try again.',
 	'rate-limited': 'Too many tries from this connection. Wait a few minutes and try again.',
+	'address-limit': 'Too many tries from this connection. Try again in an hour.',
 	busy: 'Card giving is busy this hour. Try again later, or give by cash or check.',
 	closed: 'Card giving is not open yet. Cash, check and tools work today.',
 	unreachable: 'The members site could not be reached. Try again in a moment.',

@@ -374,7 +374,7 @@
 							auto="onload"
 							label="Human verification"
 						></altcha-widget>
-						<p class="form-help">A private, puzzle-free proof-of-work check accompanies the request.</p>
+						<p class="form-help">A short check runs in your browser, with no puzzle to solve.</p>
 
 						<div class="subscribe-capture__actions">
 							<button class="button" type="submit" disabled={status === 'submitting'}>

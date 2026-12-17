@@ -187,15 +187,13 @@
 			label="Human verification"
 		></altcha-widget>
 		<p class="form-help">
-			A private, puzzle-free proof-of-work check runs in your browser before the message goes. If it cannot run, email
-			us instead.
+			A short check runs in your browser, with no puzzle to solve. If it cannot run, email us instead.
 		</p>
 
 		<button class="button" type="submit" disabled={status === 'submitting'}>
 			{status === 'submitting' ? 'Sending…' : 'Send to keyholders'}
 		</button>
-		<p>A keyholder reads every message and replies by email, usually within three business days.</p>
-		<p>{CONTACT_NEXT_STEP}</p>
+		<p class="form-next">{CONTACT_NEXT_STEP}</p>
 		<noscript>
 			<p>Email <a href={`mailto:${keyholders}`}>{keyholders}</a> if JavaScript is unavailable.</p>
 		</noscript>

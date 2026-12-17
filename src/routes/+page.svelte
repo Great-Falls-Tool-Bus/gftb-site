@@ -104,7 +104,7 @@
 			     the meta description carriers, pinned by
 			     e2e/acceptance-copy-deslop.spec.ts) and the triad tail was
 			     removed as motion slop. -->
-			<p class="lede">The Great Falls Tool Bus is a community-run tool library.</p>
+			<p class="lede">A community-run tool library in Lewiston–Auburn, Maine.</p>
 			<!-- The pitch (operator ruling 2026-09-19): a club member's four
 			     invitation lines, verbatim, as part of the hero rather than as
 			     Notes & Goals rows. The author credit is live in the consented
@@ -228,16 +228,13 @@
 						     rows themselves (src/content/goals/8x-benefit-*.md). A row
 						     that is not live says so in its own words. -->
 						<p class="muted">
-							{MEMBER_INTAKE === 'open'
-								? 'Applications are open. Members get:'
-								: 'Applications are not open yet. Members get:'}
+							{MEMBER_INTAKE === 'open' ? 'Applications are open.' : 'Applications are not open yet.'}
 						</p>
 						<ul class="plain-list">
 							{#each memberBenefits as benefit (benefit.slug)}
 								<li>{benefit.text ? `${benefit.metadata.title} ${benefit.text}` : benefit.metadata.title}</li>
 							{/each}
 						</ul>
-						<GatedSlot slot="how-membership" tag="p" />
 					</div>
 				{/if}
 				{#if publicHelpAsks.length > 0}
@@ -291,25 +288,24 @@
 				<dd>
 					<p>
 						I'm glad you asked, we're always looking for more people to join the club! Members are adults 18 and older.
-						To join, you apply, take an in-person tour of the bus with a keyholder, and a keyholder approves your
-						application.
+						You apply, tour the bus with a keyholder, and a keyholder approves your application.
 						<GatedSlot slot="how-membership" tag="span" after="." />
 					</p>
 					{#if MEMBER_INTAKE === 'closed'}
 						<p>
-							Applications are not open yet. Until they are, <a href={INTEREST_PATH}>send us a message</a> and we will let
-							you know when they open.
+							Applications are not open yet. <a href={INTEREST_PATH}>Send us a message</a> and we will let you know when they
+							open.
 						</p>
 					{/if}
 					<GatedSlot slot="faq-actions" tag="div" class="join-actions" />
 				</dd>
 				<dt id="faq-contributions">Do I need to contribute money or tools to join?</dt>
 				<dd>
-					No. Contributions are optional and separate from membership, and $0 is always an option. Once you are a member
-					you can choose to contribute money, including by cash or check, if you want to. Gear and tools help too: power
-					tools, specialized hand tools like awls or precision screwdrivers, life vests (personal floatation devices),
-					skis and ski poles, snowshoes, sleds, and toboggans. Items should be in good condition and working, and if
-					you're not sure if we'd want something, <a href="/contact">send us a message</a>.
+					No. Contributions are optional and separate from membership. Members can choose to contribute money, including
+					by cash or check. Gear and tools help too: power tools, specialized hand tools like awls or precision
+					screwdrivers, life vests (personal floatation devices), skis and ski poles, snowshoes, sleds, and toboggans.
+					Items should be in good condition and working. If you're not sure if we'd want something,
+					<a href="/contact">send us a message</a>.
 				</dd>
 				<dt>Why do you have a purple bus? Is the Tool Bus part of CityLink?</dt>
 				<dd>
@@ -330,8 +326,8 @@
 				<dt>When can I visit the bus?</dt>
 				<dd>
 					Jess is usually working on the bus Thursdays, 3 to 4 PM ET. Please use the
-					<a href="/contact">contact form</a> to confirm before traveling. Exact location details are shared directly,
-					and dated sessions are listed under <a href="#hours">Work sessions on the bus</a> just below.
+					<a href="/contact">contact form</a> to confirm before traveling. We share the exact location directly. See
+					<a href="#hours">Work sessions on the bus</a> for dates.
 				</dd>
 			</dl>
 			<p class="credit muted">
@@ -364,7 +360,10 @@
 			     body. The full entry lives on its permalink. Superseded in
 			     scope by operator ruling 2026-09-01: latest five minified logs
 			     on home — up to five citation rows render instead of one; the
-			     citation form and never-inline-body clauses stand. -->
+			     citation form and never-inline-body clauses stand. On
+			     2026-12-16 Jess asked for less wording and a simpler layout
+			     (operator interview of that day). The read-more link went
+			     with that, since the title is the same link. -->
 			{#each latestLogs as entry (entry.slug)}
 				<article class="log-entry">
 					<!-- Featured-image home integration (deferred item of the
@@ -389,7 +388,6 @@
 						{#if summaryDiffersFromTitle(entry.metadata)}
 							<p>{entry.metadata.summary}</p>
 						{/if}
-						<p class="log-entry__more"><a href={`/log/${entry.slug}`}>Read the full entry</a></p>
 					</header>
 				</article>
 			{/each}
@@ -400,23 +398,19 @@
 			<p class="muted">No log entries have been published yet.</p>
 		{/if}
 
-		<p><a href="/log">Older log entries</a></p>
+		<p class="section-more"><a class="button button--secondary" href="/log">All log entries</a></p>
 	</section>
 
-	<!-- The contact form lives on its own page; home links to it. Operator
-	     ruling 2026-09-19: a button row under the sentence, the same house
-	     pattern as the hero CTA row, pointing at the contact page and the
-	     sanctioned public discussion board (already a nav-items.ts
-	     destination). -->
+	<!-- The contact form lives on its own page. This row links to it and to the
+	     public discussion archive, under the name the header and footer use. -->
 	<section class="section reveal-armed" use:reveal={{ delay: 350 }} id="contact" aria-labelledby="contact-title">
 		<div class="section-heading">
-			<h2 id="contact-title">Contact and discussion</h2>
-			<p>Reach a keyholder through the <a href="/contact">contact page</a>.</p>
+			<h2 id="contact-title">Contact</h2>
 		</div>
 		<div class="button-row">
 			<a class="button" href="/contact">Contact a keyholder</a>
 			<ExternalLink href="https://lists.latoolb.us/hyperkitty/list/discuss@latoolb.us/" class="button button--secondary"
-				>Discussion board</ExternalLink
+				>Discussion archive</ExternalLink
 			>
 		</div>
 	</section>

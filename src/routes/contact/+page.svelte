@@ -23,13 +23,11 @@
 			     review. -->
 			<h1 id="contact-title">Contact</h1>
 			<p>
-				The form emails each keyholder directly, and a keyholder replies to the address you give. You can also write to <a
-					href="mailto:keyholders@latoolb.us">keyholders@latoolb.us</a
-				>.
+				This form emails each keyholder. One of them replies to the address you give, usually within three business
+				days. You can also write to <a href="mailto:keyholders@latoolb.us">keyholders@latoolb.us</a>.
 			</p>
 			<p>
-				For open project conversation, email <a href="mailto:discuss@latoolb.us">discuss@latoolb.us</a>
-				or read the
+				To talk in public, email <a href="mailto:discuss@latoolb.us">discuss@latoolb.us</a> or read the
 				<ExternalLink href="https://lists.latoolb.us/hyperkitty/list/discuss@latoolb.us/"
 					>public discussion archive</ExternalLink
 				>.
@@ -49,7 +47,7 @@
 				width="196"
 				height="196"
 			/>
-			<p>Permanent public address: <strong>greatfallstoolbus.org</strong></p>
+			<p><strong>greatfallstoolbus.org</strong></p>
 		</div>
 	</section>
 

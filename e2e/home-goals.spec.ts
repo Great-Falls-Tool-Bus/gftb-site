@@ -149,7 +149,6 @@ test('every note carries an Edit link to its own source and the section links th
 	}
 	const collection = section(page).getByRole('link', { name: 'Edit these notes on GitHub' });
 	await expect(collection).toHaveAttribute('href', `${sourceMap.repoUrl}/tree/${sourceMap.branch}/src/content/goals`);
-	await expect(section(page).locator('.source-link')).toContainText('These notes live in git.');
 });
 
 const pane = (page: Page) => page.locator('#goals .wiper');

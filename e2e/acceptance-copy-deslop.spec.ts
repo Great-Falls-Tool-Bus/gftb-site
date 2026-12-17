@@ -169,8 +169,8 @@ test.describe('copy de-slop acceptance (restoration PR-5)', () => {
 		// The credit is a <small>, not a <footer>: a second footer element on the
 		// page breaks the strict-mode locator in e2e/home-goals.spec.ts.
 		await expect(page.locator('#status footer')).toHaveCount(0);
-		// Under the 2026-09-19 ruling, the sentence links to contact before the two button links.
-		await expect(page.locator('#contact a')).toHaveCount(3);
+		// Two button links: the contact page, then the discussion archive.
+		await expect(page.locator('#contact a')).toHaveCount(2);
 		await expect(page.locator('#contact a').first()).toHaveAttribute('href', '/contact');
 	});
 

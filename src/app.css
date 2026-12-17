@@ -1242,6 +1242,11 @@ dd {
 	min-width: 0;
 }
 
+/* The element reset sets p to a zero top margin, so the gap is given here. */
+.contact-copy > p {
+	margin-top: var(--prose-gap);
+}
+
 .contact-form {
 	position: relative;
 	display: grid;
@@ -1304,13 +1309,15 @@ dd {
 }
 
 .form-help,
+.form-next,
 .field-error {
 	margin: 0;
 	font-size: 0.86rem;
 }
 
 /* Helper text and field errors inherit their container's local roles. */
-.form-help {
+.form-help,
+.form-next {
 	color: var(--fg-muted);
 }
 
@@ -1359,11 +1366,11 @@ dd {
 	color: var(--fg-muted);
 }
 
-/* Keep the existing four-rem section rhythm. Inset the new glass surface
+/* Sections sit 2.5rem apart. Inset the new glass surface
  * on every edge, with a smaller phone inset. The first section needs no
  * extra margin or rule because .page-shell already separates it from hero. */
 .section {
-	margin-top: 4rem;
+	margin-top: 2.5rem;
 	border-top: 1px solid var(--rule);
 	padding: clamp(1rem, 3vw, 2rem);
 }
@@ -1405,7 +1412,7 @@ html.motion-safe-ready .reveal-armed.reveal-in {
 }
 
 .faq dt {
-	margin-top: 2rem;
+	margin-top: 1.5rem;
 	font-family: var(--font-display);
 	font-size: 1.15rem;
 	font-weight: 700;
@@ -1429,8 +1436,8 @@ html.motion-safe-ready .reveal-armed.reveal-in {
 }
 
 /* The join actions (src/lib/gated/manifest.ts): Apply as the house button,
- * Sign in as a plain link beside it with the same 3rem tap height. Wraps to
- * its own line on a phone rather than squeezing. They start at the prose's
+ * Sign in as the secondary button beside it. Wraps to its own line on a phone
+ * rather than squeezing. They start at the prose's
  * left edge, the same 1.5rem under it as the hero's .button-row, on the home
  * FAQ and on /join alike. On the home FAQ they are mounted by <GatedSlot>
  * with the manifest, with no hiding rule and no reserved space, so the page
@@ -1443,20 +1450,24 @@ html.motion-safe-ready .reveal-armed.reveal-in {
 	margin-top: 1.5rem;
 }
 
-.join-actions__sign-in {
-	display: inline-flex;
-	align-items: center;
-	min-height: 3rem;
-	font-weight: 700;
-}
-
 .join-steps {
 	padding-left: 1.5rem;
+	list-style: decimal;
+}
+
+.join-steps + p,
+#contributions-title + p {
+	margin-top: var(--prose-gap);
 }
 
 .section-heading {
 	max-width: 48rem;
-	margin-bottom: 2rem;
+	margin-bottom: 1.25rem;
+}
+
+/* The one link at the foot of a section, as a house button. */
+.section-more {
+	margin-top: 1.75rem;
 }
 
 /* The Tools shop window (src/lib/components/ToolsWindow.svelte): one glass
@@ -1856,7 +1867,6 @@ html.js .tools-shop:is([data-tools-shop='idle'], [data-tools-shop='loading']) .t
 	padding: clamp(1rem, 3vw, 2rem);
 }
 
-/* E3 (UI-QA 2026-08-30): air between the read-more and the next paragraph. */
 /* A build sheet in a log entry (2026-09-19): a plain aside for the callout,
  * the PDF in an object element sized as a letter page, and a one-line
  * provenance note. No card chrome, no radius; paper shows the link instead. */
@@ -1946,24 +1956,6 @@ html.js .tools-shop:is([data-tools-shop='idle'], [data-tools-shop='loading']) .t
 
 :where(.log-entry__body li + li) {
 	margin-top: 0.4rem;
-}
-
-.log-entry__more {
-	margin-top: 0.75rem;
-	font-family: var(--font-sans);
-	font-weight: 700;
-}
-
-.log-entry__more a {
-	/* E2 (UI-QA 2026-08-30): standalone link takes the full line box (>= 24px). */
-	display: inline-block;
-	text-decoration: underline;
-	text-underline-offset: 3px;
-}
-
-.log-entry__more a:hover,
-.log-entry__more a:focus-visible {
-	text-decoration-thickness: 2px;
 }
 
 /* ===== Work sessions on the bus (operator interview 2026-10-02) =====
@@ -2704,6 +2696,10 @@ html.motion-safe-ready .hours-band--marquee[data-hours-mode='rules'] .hours-band
 	line-height: 1.3;
 }
 
+.goal-aside .plain-list {
+	padding-left: 0;
+}
+
 .goal-aside .plain-list li + li {
 	margin-top: 0.35rem;
 }
@@ -2879,6 +2875,21 @@ pre.shiki span {
 	aspect-ratio: 3 / 2;
 }
 
+/* From 40rem a home log row sets its thumb at the right, beside the text.
+ * The log index keeps the thumb above the title: its list must stay taller
+ * than the sticky work sessions aside beside it. */
+@media (min-width: 40rem) {
+	#log > .log-entry {
+		display: flow-root;
+	}
+
+	#log .featured-image--thumb {
+		float: right;
+		width: 14rem;
+		margin: 0 0 0 1.5rem;
+	}
+}
+
 .featured-image--hero {
 	margin-top: 2rem;
 }
@@ -2952,6 +2963,12 @@ pre.shiki span {
 .external-link:hover .external-link__mark,
 .external-link:focus-visible .external-link__mark {
 	color: var(--link);
+}
+
+/* On a button the mark takes the label's ink: the muted ink is unreadable on
+ * the accent fill. */
+.button.external-link .external-link__mark {
+	color: inherit;
 }
 
 figcaption {

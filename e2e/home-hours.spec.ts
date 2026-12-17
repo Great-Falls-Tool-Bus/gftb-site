@@ -828,7 +828,9 @@ test.describe('on the log pages', () => {
 		expect(await documentOverflow(page)).toBeLessThanOrEqual(0);
 	});
 
-	test('phone: the home page marquee sits above the list, under the intro, and the aside is gone', async ({ page }) => {
+	test('phone: the home page marquee sits above the list, under the heading, and the aside is gone', async ({
+		page,
+	}) => {
 		await withSteppedSessions(page);
 		await page.emulateMedia({ reducedMotion: 'no-preference' });
 		await page.setViewportSize({ width: 390, height: 844 });
@@ -841,7 +843,7 @@ test.describe('on the log pages', () => {
 		const order = await page.evaluate(() => {
 			const top = (selector: string) => document.querySelector(selector)!.getBoundingClientRect();
 			return {
-				introBottom: top('.log-layout__main > p.muted').bottom,
+				introBottom: top('.log-layout__main > h1').bottom,
 				bandTop: top('#hours-inline').top,
 				bandBottom: top('#hours-inline').bottom,
 				listTop: top('.log-list').top,

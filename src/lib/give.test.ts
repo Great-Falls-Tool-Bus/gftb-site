@@ -98,12 +98,21 @@ describe('the card step', () => {
 		[400, { error: 'verification failed' }, 'verification'],
 		[400, { error: 'verification already used' }, 'verification'],
 		[429, { error: 'rate limited' }, 'rate-limited'],
+		[429, { error: 'address limit reached' }, 'address-limit'],
 		[429, { error: 'too many gifts this hour' }, 'busy'],
 		[404, null, 'closed'],
 		[503, { error: 'card giving unavailable' }, 'closed'],
 		[500, null, 'unreachable'],
 	])('reads %i %j as %s', (status, body, failure) => {
 		expect(giveFailureFor(status, body)).toBe(failure);
+	});
+
+	it.each([
+		['rate limited', 'Too many tries from this connection. Wait a few minutes and try again.'],
+		['address limit reached', 'Too many tries from this connection. Try again in an hour.'],
+		['too many gifts this hour', 'Card giving is busy this hour. Try again later, or give by cash or check.'],
+	])('shows the true wait for a 429 that says %j', (error, line) => {
+		expect(GIVE_FAILURE_COPY[giveFailureFor(429, { ok: false, error })]).toBe(line);
 	});
 
 	it('reads the Stripe return', () => {
