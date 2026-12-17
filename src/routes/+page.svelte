@@ -362,8 +362,8 @@
 			     on home — up to five citation rows render instead of one; the
 			     citation form and never-inline-body clauses stand. On
 			     2026-12-16 Jess asked for less wording and a simpler layout
-			     (TIN-3814 f38678a0 and 6566f4fa). The read-more link went with
-			     that, since the title is the same link. -->
+			     (operator interview of that day). The read-more link went
+			     with that, since the title is the same link. -->
 			{#each latestLogs as entry (entry.slug)}
 				<article class="log-entry">
 					<!-- Featured-image home integration (deferred item of the
