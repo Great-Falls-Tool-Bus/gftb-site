@@ -301,11 +301,10 @@
 				</dd>
 				<dt id="faq-contributions">Do I need to contribute money or tools to join?</dt>
 				<dd>
-					No. Contributions are optional and separate from membership, and $0 is always an option. Members can choose to
-					contribute money, including by cash or check. Gear and tools help too: power tools, specialized hand tools
-					like awls or precision screwdrivers, life vests (personal floatation devices), skis and ski poles, snowshoes,
-					sleds, and toboggans. Items should be in good condition and working. If you're not sure if we'd want
-					something,
+					No. Contributions are optional and separate from membership. Members can choose to contribute money, including
+					by cash or check. Gear and tools help too: power tools, specialized hand tools like awls or precision
+					screwdrivers, life vests (personal floatation devices), skis and ski poles, snowshoes, sleds, and toboggans.
+					Items should be in good condition and working. If you're not sure if we'd want something,
 					<a href="/contact">send us a message</a>.
 				</dd>
 				<dt>Why do you have a purple bus? Is the Tool Bus part of CityLink?</dt>
@@ -357,11 +356,14 @@
 
 		{#if latestLogs.length > 0}
 			<!-- Operator ruling 2026-08-30: the home row is a concise citation
-			     (title, date, summary), never the inline
+			     (title, date, summary, one read-more link), never the inline
 			     body. The full entry lives on its permalink. Superseded in
 			     scope by operator ruling 2026-09-01: latest five minified logs
 			     on home — up to five citation rows render instead of one; the
-			     citation form and never-inline-body clauses stand. -->
+			     citation form and never-inline-body clauses stand. On
+			     2026-12-16 Jess asked for less wording and a simpler layout
+			     (TIN-3814 f38678a0 and 6566f4fa). The read-more link went with
+			     that, since the title is the same link. -->
 			{#each latestLogs as entry (entry.slug)}
 				<article class="log-entry">
 					<!-- Featured-image home integration (deferred item of the

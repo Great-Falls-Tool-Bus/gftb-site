@@ -187,7 +187,7 @@
 			label="Human verification"
 		></altcha-widget>
 		<p class="form-help">
-			A short check runs in your browser before the message goes. If it cannot run, email us instead.
+			A short check runs in your browser, with no puzzle to solve. If it cannot run, email us instead.
 		</p>
 
 		<button class="button" type="submit" disabled={status === 'submitting'}>

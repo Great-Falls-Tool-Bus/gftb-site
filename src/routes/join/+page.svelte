@@ -64,9 +64,9 @@
 			<section id="contributions" aria-labelledby="contributions-title">
 				<h2 id="contributions-title">Contributions are optional</h2>
 				<p>
-					Membership never depends on money, gear, or tools. Contributions are separate from membership, and $0 is
-					always an option. Members choose whether to contribute and how much, including by cash or check. Gear and
-					tools in good working condition help too. If you're not sure if we'd want something,
+					Membership never depends on money, gear, or tools. $0 is always an option. Members choose whether to
+					contribute and how much, including by cash or check. Gear and tools in good working condition help too. If
+					you're not sure if we'd want something,
 					<a href="/contact">send us a message</a>.
 				</p>
 			</section>

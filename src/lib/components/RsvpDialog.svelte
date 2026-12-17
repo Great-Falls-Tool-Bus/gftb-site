@@ -321,7 +321,7 @@
 							label="Human verification"
 						></altcha-widget>
 						<p class="form-help">
-							A short check runs in your browser before the RSVP goes. If it cannot run, send your RSVP by email
+							A short check runs in your browser, with no puzzle to solve. If it cannot run, send your RSVP by email
 							instead.
 						</p>
 
