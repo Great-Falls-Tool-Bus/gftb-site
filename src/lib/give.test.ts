@@ -3,8 +3,8 @@ import path from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
 import { toContactPayload, TOOL_DONATION_TOPIC } from './contact-form';
 import {
+	cardGivingState,
 	checkoutUrlFrom,
-	failureAfterNoAnswer,
 	GIFT_MAX_DOLLARS,
 	GIFT_MIN_DOLLARS,
 	GIFT_PRESETS,
@@ -122,11 +122,27 @@ describe('the card step', () => {
 		expect(GIVE_FAILURE_COPY[giveFailureFor(429, { ok: false, error })]).toBe(line);
 	});
 
-	it('reads an answer the browser hid as a closed switch, and no answer as unreachable', async () => {
-		// A closed members switch answers 404 with no cross-origin header.
-		expect(await failureAfterNoAnswer(() => Promise.resolve({ type: 'opaque' }))).toBe('closed');
-		expect(await failureAfterNoAnswer(() => Promise.reject(new TypeError('Failed to fetch')))).toBe('unreachable');
+	it('asks the members site whether card giving is open', async () => {
+		const hidden = () => Promise.reject(new TypeError('Failed to fetch'));
+		const modes: string[] = [];
+		const ask = (cors: () => Promise<{ status: number }>, noCors: () => Promise<{ status: number }>) =>
+			cardGivingState((mode) => {
+				modes.push(mode);
+				return mode === 'cors' ? cors() : noCors();
+			});
+		// Open: the challenge is readable. No second request is made.
+		expect(await ask(() => Promise.resolve({ status: 200 }), hidden)).toBe('open');
+		expect(modes).toEqual(['cors']);
+		// A readable 429 still comes from an open route.
+		expect(await ask(() => Promise.resolve({ status: 429 }), hidden)).toBe('open');
+		// Closed, as the members site answers today: 404 with no cross-origin header.
+		expect(await ask(hidden, () => Promise.resolve({ status: 0 }))).toBe('closed');
+		expect(await ask(() => Promise.resolve({ status: 404 }), hidden)).toBe('closed');
+		expect(await ask(() => Promise.resolve({ status: 503 }), hidden)).toBe('closed');
+		// Nothing answered at all.
+		expect(await ask(hidden, hidden)).toBe('unreachable');
 		expect(GIVE_FAILURE_COPY.closed).toBe('Card giving is not open yet. Cash, check and tools work today.');
+		expect(GIVE_FAILURE_COPY.unreachable).toBe('The members site could not be reached. Try again in a moment.');
 	});
 
 	it('reads the Stripe return', () => {

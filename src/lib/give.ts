@@ -53,21 +53,31 @@ export function giveFailureFor(status: number, body: unknown = null): GiveFailur
 	return 'unreachable';
 }
 
+/** Whether the members site takes card gifts now. */
+export type CardGiving = 'open' | 'closed' | 'unreachable';
+
 /**
- * Why a card post got no answer the page could read. While the members give
- * switch is closed, its routes answer 404 with no cross-origin header. The
- * browser hides that answer, so `fetch` rejects exactly as it does when the
- * network is down. `probe` is a second request in no-cors mode: it resolves
- * when the members site answered anything at all and rejects when nothing
- * answered. An open give route always sends the cross-origin header, so an
- * answer the page cannot read means the switch is closed.
+ * Ask the members site whether card giving is open. `get` requests the give
+ * challenge in the given mode. Open, that route answers with the cross-origin
+ * header, so the page can read it. While the members give switch is closed,
+ * the route answers 404 with no such header: the browser hides the answer and
+ * the request rejects exactly as it does when the network is down. A second
+ * request in no-cors mode tells the two apart. It resolves when the members
+ * site answered anything at all and rejects when nothing answered.
  */
-export async function failureAfterNoAnswer(probe: () => Promise<unknown>): Promise<GiveFailure> {
+export async function cardGivingState(
+	get: (mode: 'cors' | 'no-cors') => Promise<{ readonly status: number }>,
+): Promise<CardGiving> {
 	try {
-		await probe();
-		return 'closed';
+		const answer = await get('cors');
+		return answer.status === 404 || answer.status === 503 ? 'closed' : 'open';
 	} catch {
-		return 'unreachable';
+		try {
+			await get('no-cors');
+			return 'closed';
+		} catch {
+			return 'unreachable';
+		}
 	}
 }
 

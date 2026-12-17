@@ -134,18 +134,20 @@ test.describe('give page, open build', () => {
 		expect(Object.keys(capture.payloads[0]).sort()).toEqual(['altcha', 'amount', 'website']);
 	});
 
-	test('opening the page asks the members site for nothing and shows no error until the visitor acts', async ({
+	test('opening the page asks the members site once whether card giving is open, and shows no error', async ({
 		page,
 		baseUrl,
 	}) => {
 		test.skip(!(await pageIsBuilt(page)), 'the give page is off in this build');
 		const challenges: string[] = [];
 		await openGive(page, baseUrl, '/give/', challenges);
+		await expect(page.getByTestId('give-card')).toBeVisible();
 		await page.waitForTimeout(2_000);
-		expect(challenges).toEqual([]);
-		await expect(page.getByTestId('give-card-error')).toHaveCount(0);
-		await waitForProof(page);
 		expect(challenges).toHaveLength(1);
+		await expect(page.getByTestId('give-card-error')).toHaveCount(0);
+		await expect(page.getByTestId('give-card-closed')).toHaveCount(0);
+		await waitForProof(page);
+		expect(challenges).toHaveLength(2);
 	});
 
 	test('does not scroll sideways at 768 pixels with the two-row footer', async ({ page, baseUrl }) => {
@@ -172,49 +174,91 @@ test.describe('give page, open build', () => {
 		expect(capture.payloads).toHaveLength(0);
 	});
 
-	test('a closed members switch says card giving is not open, and the page stays', async ({ page, baseUrl }) => {
+	// The members site as it answers today, with its give switch closed: 404 on
+	// both routes and no cross-origin header, so the browser hides the answer.
+	// This is also the page after a back-out on the members side.
+	test('a closed members switch shows the closed line in place of the card form, and the other ways stay', async ({
+		page,
+		baseUrl,
+	}) => {
+		test.skip(!(await pageIsBuilt(page)), 'the give page is off in this build');
+		await installExternalGuard(page, baseUrl);
+		await stubChallenge(page);
+		const asked: string[] = [];
+		for (const url of [GIVE_CHALLENGE_URL, GIVE_CHECKOUT_URL]) {
+			await page.route(url, async (route) => {
+				asked.push(`${route.request().method()} ${url}`);
+				await route.fulfill({ status: 404, contentType: 'text/html', body: '<!doctype html><title>Not found</title>' });
+			});
+		}
+		await page.goto('/give/');
+		await expect(page.getByTestId('give-card-closed')).toHaveText(
+			'Card giving is not open yet. Cash, check and tools work today.',
+		);
+		// No card form, no check box and no error: there is nothing to fill in.
+		await expect(page.getByTestId('give-card')).toHaveCount(0);
+		await expect(page.locator('#card altcha-widget')).toHaveCount(0);
+		await expect(page.getByRole('button', { name: GIVE_COPY.cardButton })).toHaveCount(0);
+		await expect(page.getByTestId('give-card-error')).toHaveCount(0);
+		await expect(page.getByTestId('give-recipient')).toBeVisible();
+		await expect(page.getByText(GIVE_COPY.cashBody)).toBeVisible();
+		await expect(page.getByText(GIVE_COPY.checkBody)).toBeVisible();
+		await expect(page.locator('#tools').getByRole('button', { name: 'Send to keyholders' })).toBeVisible();
+		// One question and its follow-up, both to the challenge. Nothing is posted.
+		expect(asked).toEqual([`GET ${GIVE_CHALLENGE_URL}`, `GET ${GIVE_CHALLENGE_URL}`]);
+	});
+
+	test('with scripts off, the card form is absent and the other ways stay', async ({ browser, baseUrl, page }) => {
+		test.skip(!(await pageIsBuilt(page)), 'the give page is off in this build');
+		const context = await browser.newContext({ javaScriptEnabled: false });
+		const noScript = await context.newPage();
+		await installExternalGuard(noScript, baseUrl);
+		await noScript.goto('/give/');
+		await expect(noScript.getByTestId('give-card')).toHaveCount(0);
+		await expect(noScript.getByText(GIVE_COPY.cardNoScript)).toBeVisible();
+		await expect(noScript.getByText(GIVE_COPY.cashBody)).toBeVisible();
+		await expect(noScript.getByText(GIVE_COPY.checkBody)).toBeVisible();
+		await context.close();
+	});
+
+	test('a card post refused with 503 puts the closed line in place of the form', async ({ page, baseUrl }) => {
 		test.skip(!(await pageIsBuilt(page)), 'the give page is off in this build');
 		await openGive(page, baseUrl);
 		await stubCheckout(page, { status: 503, body: { ok: false, error: 'card giving unavailable' } });
 		await waitForProof(page);
 		await page.getByRole('button', { name: GIVE_COPY.cardButton }).click();
-		await expect(page.getByTestId('give-card-error')).toHaveText(GIVE_FAILURE_COPY.closed);
+		await expect(page.getByTestId('give-card-closed')).toHaveText(GIVE_FAILURE_COPY.closed);
+		await expect(page.getByTestId('give-card')).toHaveCount(0);
 		expect(new URL(page.url()).pathname).toBe('/give/');
 	});
 
-	// The members site as it answers today, with its give switch closed: 404 on
-	// both routes and no cross-origin header, so the browser hides the answer.
-	test('a members site that answers 404 says card giving is not open, and the other ways stay', async ({
-		page,
-		baseUrl,
-	}) => {
-		test.skip(!(await pageIsBuilt(page)), 'the give page is off in this build');
-		await openGive(page, baseUrl);
-		const posts: string[] = [];
-		for (const url of [GIVE_CHALLENGE_URL, GIVE_CHECKOUT_URL]) {
-			await page.route(url, async (route) => {
-				if (route.request().method() === 'POST') posts.push(route.request().postData() ?? '');
-				await route.fulfill({ status: 404, contentType: 'text/html', body: '<!doctype html><title>Not found</title>' });
-			});
-		}
-		await page.getByRole('radio', { name: '$20' }).check();
-		await page.getByRole('button', { name: GIVE_COPY.cardButton }).click();
-		await expect(page.getByTestId('give-card-error')).toHaveText(GIVE_FAILURE_COPY.closed, { timeout: 30_000 });
-		expect(GIVE_FAILURE_COPY.closed).toBe('Card giving is not open yet. Cash, check and tools work today.');
-		expect(new URL(page.url()).pathname).toBe('/give/');
-		await expect(page.getByText(GIVE_COPY.cashBody)).toBeVisible();
-		await expect(page.getByText(GIVE_COPY.checkBody)).toBeVisible();
-		await expect(page.locator('#tools').getByRole('button', { name: 'Send to keyholders' })).toBeVisible();
-		await expect(page.getByRole('button', { name: GIVE_COPY.cardButton })).toBeEnabled();
-	});
-
-	test('a readable 404 from the members site says the same', async ({ page, baseUrl }) => {
+	test('a readable 404 from the members site does the same', async ({ page, baseUrl }) => {
 		test.skip(!(await pageIsBuilt(page)), 'the give page is off in this build');
 		await openGive(page, baseUrl);
 		await stubCheckout(page, { status: 404, body: { ok: false, error: 'not found' } });
 		await waitForProof(page);
 		await page.getByRole('button', { name: GIVE_COPY.cardButton }).click();
-		await expect(page.getByTestId('give-card-error')).toHaveText(GIVE_FAILURE_COPY.closed);
+		await expect(page.getByTestId('give-card-closed')).toHaveText(GIVE_FAILURE_COPY.closed);
+	});
+
+	// An answer with no cross-origin header while the switch is open, such as
+	// one from the edge: the page cannot read it, and the switch is not closed.
+	test('a hidden answer while card giving is open says the members site could not be reached', async ({
+		page,
+		baseUrl,
+	}) => {
+		test.skip(!(await pageIsBuilt(page)), 'the give page is off in this build');
+		await openGive(page, baseUrl);
+		await page.route(GIVE_CHECKOUT_URL, (route) =>
+			route.fulfill({ status: 429, contentType: 'text/html', body: '<!doctype html><title>Slow down</title>' }),
+		);
+		await waitForProof(page);
+		await page.getByRole('button', { name: GIVE_COPY.cardButton }).click();
+		await expect(page.getByTestId('give-card-error')).toHaveText(
+			'The members site could not be reached. Try again in a moment.',
+		);
+		await expect(page.getByTestId('give-card')).toBeVisible();
+		await expect(page.getByTestId('give-card-closed')).toHaveCount(0);
 	});
 
 	for (const [error, line] of [
