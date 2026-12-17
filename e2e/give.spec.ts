@@ -176,7 +176,10 @@ test.describe('give page, open build', () => {
 
 	// The members site as it answers today, with its give switch closed: 404 on
 	// both routes and no cross-origin header, so the browser hides the answer.
-	// This is also the page after a back-out on the members side.
+	// This is also the page after a back-out on the members side. Playwright
+	// lets the page read any answer it fulfills, so the hidden answer is played
+	// as the browser reports it: the first request fails, and the no-cors
+	// follow-up gets its 404.
 	test('a closed members switch shows the closed line in place of the card form, and the other ways stay', async ({
 		page,
 		baseUrl,
@@ -185,12 +188,16 @@ test.describe('give page, open build', () => {
 		await installExternalGuard(page, baseUrl);
 		await stubChallenge(page);
 		const asked: string[] = [];
-		for (const url of [GIVE_CHALLENGE_URL, GIVE_CHECKOUT_URL]) {
-			await page.route(url, async (route) => {
-				asked.push(`${route.request().method()} ${url}`);
+		await page.route(GIVE_CHECKOUT_URL, (route) => {
+			asked.push(`${route.request().method()} ${GIVE_CHECKOUT_URL}`);
+			return route.abort('failed');
+		});
+		await page.route(GIVE_CHALLENGE_URL, async (route) => {
+			asked.push(`${route.request().method()} ${GIVE_CHALLENGE_URL}`);
+			if (asked.length === 1) await route.abort('failed');
+			else
 				await route.fulfill({ status: 404, contentType: 'text/html', body: '<!doctype html><title>Not found</title>' });
-			});
-		}
+		});
 		await page.goto('/give/');
 		await expect(page.getByTestId('give-card-closed')).toHaveText(
 			'Card giving is not open yet. Cash, check and tools work today.',
@@ -215,7 +222,8 @@ test.describe('give page, open build', () => {
 		await installExternalGuard(noScript, baseUrl);
 		await noScript.goto('/give/');
 		await expect(noScript.getByTestId('give-card')).toHaveCount(0);
-		await expect(noScript.getByText(GIVE_COPY.cardNoScript)).toBeVisible();
+		// The <noscript> line is inert markup to Playwright's DOM query, so read the HTML.
+		expect(await noScript.content()).toContain(`<noscript><p>${GIVE_COPY.cardNoScript}</p></noscript>`);
 		await expect(noScript.getByText(GIVE_COPY.cashBody)).toBeVisible();
 		await expect(noScript.getByText(GIVE_COPY.checkBody)).toBeVisible();
 		await context.close();
@@ -243,15 +251,14 @@ test.describe('give page, open build', () => {
 
 	// An answer with no cross-origin header while the switch is open, such as
 	// one from the edge: the page cannot read it, and the switch is not closed.
+	// The hidden answer is played as the failed request the browser reports.
 	test('a hidden answer while card giving is open says the members site could not be reached', async ({
 		page,
 		baseUrl,
 	}) => {
 		test.skip(!(await pageIsBuilt(page)), 'the give page is off in this build');
 		await openGive(page, baseUrl);
-		await page.route(GIVE_CHECKOUT_URL, (route) =>
-			route.fulfill({ status: 429, contentType: 'text/html', body: '<!doctype html><title>Slow down</title>' }),
-		);
+		await page.route(GIVE_CHECKOUT_URL, (route) => route.abort('failed'));
 		await waitForProof(page);
 		await page.getByRole('button', { name: GIVE_COPY.cardButton }).click();
 		await expect(page.getByTestId('give-card-error')).toHaveText(
