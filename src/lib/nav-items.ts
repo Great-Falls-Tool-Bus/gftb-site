@@ -47,6 +47,11 @@ export type NavItem = HeaderNavItem | FooterNavItem;
 // spec reads it, and the leak scan still allows the address.
 export const SHOW_TRANSLATOR_LINK: boolean = false;
 
+// The give page exists only in a build with PUBLIC_GIVE_PAGE=1, which //:build
+// sets (TIN-3818). vite.config.ts defines the constant. A plain build, a unit
+// test and a browser spec that imports this file see no constant and no link.
+const GIVE_PAGE_BUILT: boolean = typeof __GIVE_PAGE__ === 'undefined' ? false : __GIVE_PAGE__ === true;
+
 export const navItems: NavItem[] = [
 	{ label: 'Log', href: '/log/', match: ['/log'], primary: true },
 	{ label: 'Contact', href: '/contact/', match: ['/contact'], primary: true },
@@ -103,6 +108,9 @@ export const navItems: NavItem[] = [
 		footerGroup: 'Get involved',
 		external: true,
 	},
+	...(GIVE_PAGE_BUILT
+		? [{ label: 'Give', href: '/give/', match: ['/give'], footerGroup: 'Get involved' as const }]
+		: []),
 	{ label: 'Privacy', href: '/privacy/', match: ['/privacy'], footerGroup: 'Site' },
 	{ label: 'Refund policy', href: '/refund-policy/', match: ['/refund-policy'], footerGroup: 'Site' },
 	{ label: 'Legal', href: '/legal/', match: ['/legal'], footerGroup: 'Site' },

@@ -29,9 +29,13 @@ sent. The footer's site search is a plain GET form to
 search.xoxd.ai"). It sends the words a person typed as `q` and the fixed
 `engines=gftb`, only when they submit it, with no script. As referrer a
 current browser sends nothing or the site's address alone. The
+give page's card step posts an amount and a proof of work to the members
+site's `/api/give/checkout`, with its challenge at `/api/give/challenge`, and
+follows only a `checkout.stripe.com` address in the answer (Jess, 2026-12-16:
+"Yes, anyone can give"). This site holds no key, payment or record. The
 list signup still posts to the separately owned `forms.latoolb.us`
 API. This repo neither implements nor administers any of these three
-services. The leak scan allows the two contact addresses above.
+services. The leak scan allows the contact and give addresses above.
 
 The production image identity is exactly
 `ghcr.io/great-falls-tool-bus/gftb-site`. Publishing a `sha-<40 hex SHA>` image

@@ -4,6 +4,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { toContactPayload, TOOL_DONATION_TOPIC } from './contact-form';
 import {
 	checkoutUrlFrom,
+	failureAfterNoAnswer,
 	GIFT_MAX_DOLLARS,
 	GIFT_MIN_DOLLARS,
 	GIFT_PRESETS,
@@ -37,14 +38,20 @@ describe('the give page flag', () => {
 		expect(read('vite.config.ts')).toContain("__GIVE_PAGE__: JSON.stringify(process.env.PUBLIC_GIVE_PAGE === '1')");
 	});
 
-	it('links the page from nowhere while it is closed', () => {
+	it('links the page from the footer and the sitemap, and only in a build that has it', () => {
+		expect(read('src/lib/nav-items.ts')).toMatch(
+			/\.\.\.\(GIVE_PAGE_BUILT\s*\?\s*\[\s*\{\s*label: 'Give',\s*href: '\/give\/',[^}]*footerGroup: 'Get involved' as const\s*\}\s*,?\s*\]\s*:\s*\[\]\)/u,
+		);
+		expect(read('src/lib/nav-items.ts')).toContain(
+			"const GIVE_PAGE_BUILT: boolean = typeof __GIVE_PAGE__ === 'undefined' ? false : __GIVE_PAGE__ === true;",
+		);
+		expect(read('src/routes/sitemap.xml/+server.ts')).toContain("if (__GIVE_PAGE__) pages.push('/give/');");
+		// No other page carries a literal link, so a build without the page links to it from nowhere.
 		for (const source of [
 			'src/routes/+layout.svelte',
 			'src/routes/+page.svelte',
 			'src/routes/join/+page.svelte',
-			'src/lib/nav-items.ts',
 			'src/lib/components/ContributeMenu.svelte',
-			'src/routes/sitemap.xml/+server.ts',
 		]) {
 			expect(read(source), source).not.toMatch(/["'`/]give\//u);
 		}
@@ -113,6 +120,13 @@ describe('the card step', () => {
 		['too many gifts this hour', 'Card giving is busy this hour. Try again later, or give by cash or check.'],
 	])('shows the true wait for a 429 that says %j', (error, line) => {
 		expect(GIVE_FAILURE_COPY[giveFailureFor(429, { ok: false, error })]).toBe(line);
+	});
+
+	it('reads an answer the browser hid as a closed switch, and no answer as unreachable', async () => {
+		// A closed members switch answers 404 with no cross-origin header.
+		expect(await failureAfterNoAnswer(() => Promise.resolve({ type: 'opaque' }))).toBe('closed');
+		expect(await failureAfterNoAnswer(() => Promise.reject(new TypeError('Failed to fetch')))).toBe('unreachable');
+		expect(GIVE_FAILURE_COPY.closed).toBe('Card giving is not open yet. Cash, check and tools work today.');
 	});
 
 	it('reads the Stripe return', () => {

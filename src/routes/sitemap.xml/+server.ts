@@ -12,6 +12,8 @@ export const GET: RequestHandler = () => {
 	// Nested pages are directory-shaped (trailingSlash 'always'), so their
 	// canonical URLs carry the trailing slash the server redirects to.
 	const pages: string[] = ['/', '/log/', '/contact/', '/privacy/', '/refund-policy/', '/legal/', '/join/'];
+	// The give page is listed only in a build that has it (TIN-3818).
+	if (__GIVE_PAGE__) pages.push('/give/');
 	for (let n = 2; n <= logPageCount(); n += 1) pages.push(`/log/page/${n}/`);
 	for (const entry of publicLogs) pages.push(`/log/${entry.slug}/`);
 

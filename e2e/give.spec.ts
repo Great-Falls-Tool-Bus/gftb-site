@@ -1,9 +1,9 @@
 // The public give page (TIN-3818; Jess, December 16, 2026: "Yes, anyone can
-// give"). The committed //:build leaves PUBLIC_GIVE_PAGE off, so there /give
-// is a 404 and nothing links to it: the closed rows below run on every build.
-// //:give_page_browser_test serves a build with the flag on, where the open
-// rows run. Every members address is stubbed: no request reaches the members
-// site or Stripe, and no real person's details are used.
+// give", and giving opens when checks pass). //:build sets PUBLIC_GIVE_PAGE,
+// so /give is built and the open rows below run in //:e2e_test and in
+// //:give_page_browser_test. A plain build without the flag runs the closed
+// row. Every members address is stubbed: no request reaches the members site
+// or Stripe, and no real person's details are used.
 import type { Page } from '@playwright/test';
 import { GIVE_CHALLENGE_URL, GIVE_CHECKOUT_URL } from '../src/lib/give';
 import { GIVE_COPY, GIVE_FAILURE_COPY } from '../src/lib/give-copy';
@@ -86,6 +86,18 @@ test.describe('give page, closed build', () => {
 });
 
 test.describe('give page, open build', () => {
+	test('is built, and the footer and the sitemap link to it', async ({ page, guardedPage, request }) => {
+		test.skip(!(await pageIsBuilt(page)), 'the give page is off in this build');
+		for (const path of ['/', '/join/', '/contact/', '/give/']) {
+			await guardedPage(path);
+			const link = page.locator('.site-footer a[href="/give/"]');
+			await expect(link, path).toHaveCount(1);
+			await expect(link, path).toHaveText('Give');
+		}
+		const sitemap = await request.get('/sitemap.xml');
+		expect(await sitemap.text()).toContain('<loc>https://greatfallstoolbus.org/give/</loc>');
+	});
+
 	test('shows the four ways to give, with scripts off', async ({ browser, baseUrl, page }) => {
 		test.skip(!(await pageIsBuilt(page)), 'the give page is off in this build');
 		const context = await browser.newContext({ javaScriptEnabled: false });
@@ -169,6 +181,57 @@ test.describe('give page, open build', () => {
 		await expect(page.getByTestId('give-card-error')).toHaveText(GIVE_FAILURE_COPY.closed);
 		expect(new URL(page.url()).pathname).toBe('/give/');
 	});
+
+	// The members site as it answers today, with its give switch closed: 404 on
+	// both routes and no cross-origin header, so the browser hides the answer.
+	test('a members site that answers 404 says card giving is not open, and the other ways stay', async ({
+		page,
+		baseUrl,
+	}) => {
+		test.skip(!(await pageIsBuilt(page)), 'the give page is off in this build');
+		await openGive(page, baseUrl);
+		const posts: string[] = [];
+		for (const url of [GIVE_CHALLENGE_URL, GIVE_CHECKOUT_URL]) {
+			await page.route(url, async (route) => {
+				if (route.request().method() === 'POST') posts.push(route.request().postData() ?? '');
+				await route.fulfill({ status: 404, contentType: 'text/html', body: '<!doctype html><title>Not found</title>' });
+			});
+		}
+		await page.getByRole('radio', { name: '$20' }).check();
+		await page.getByRole('button', { name: GIVE_COPY.cardButton }).click();
+		await expect(page.getByTestId('give-card-error')).toHaveText(GIVE_FAILURE_COPY.closed, { timeout: 30_000 });
+		expect(GIVE_FAILURE_COPY.closed).toBe('Card giving is not open yet. Cash, check and tools work today.');
+		expect(new URL(page.url()).pathname).toBe('/give/');
+		await expect(page.getByText(GIVE_COPY.cashBody)).toBeVisible();
+		await expect(page.getByText(GIVE_COPY.checkBody)).toBeVisible();
+		await expect(page.locator('#tools').getByRole('button', { name: 'Send to keyholders' })).toBeVisible();
+		await expect(page.getByRole('button', { name: GIVE_COPY.cardButton })).toBeEnabled();
+	});
+
+	test('a readable 404 from the members site says the same', async ({ page, baseUrl }) => {
+		test.skip(!(await pageIsBuilt(page)), 'the give page is off in this build');
+		await openGive(page, baseUrl);
+		await stubCheckout(page, { status: 404, body: { ok: false, error: 'not found' } });
+		await waitForProof(page);
+		await page.getByRole('button', { name: GIVE_COPY.cardButton }).click();
+		await expect(page.getByTestId('give-card-error')).toHaveText(GIVE_FAILURE_COPY.closed);
+	});
+
+	for (const [error, line] of [
+		['rate limited', 'Too many tries from this connection. Wait a few minutes and try again.'],
+		['address limit reached', 'Too many tries from this connection. Try again in an hour.'],
+		['too many gifts this hour', 'Card giving is busy this hour. Try again later, or give by cash or check.'],
+	] as const) {
+		test(`a 429 that says "${error}" shows its own line`, async ({ page, baseUrl }) => {
+			test.skip(!(await pageIsBuilt(page)), 'the give page is off in this build');
+			await openGive(page, baseUrl);
+			await stubCheckout(page, { status: 429, body: { ok: false, error } });
+			await waitForProof(page);
+			await page.getByRole('button', { name: GIVE_COPY.cardButton }).click();
+			await expect(page.getByTestId('give-card-error')).toHaveText(line);
+			expect(new URL(page.url()).pathname).toBe('/give/');
+		});
+	}
 
 	test('an answer that is not a Stripe page is never followed', async ({ page, baseUrl }) => {
 		test.skip(!(await pageIsBuilt(page)), 'the give page is off in this build');

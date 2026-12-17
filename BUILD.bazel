@@ -460,7 +460,12 @@ js_run_binary(
     # flag is a committed build input, not an ambient variable, so the
     # scanned artifact is reproducible and the off-build proof in
     # e2e/subscribe-capture.spec.ts keeps running against a plain vite build.
-    env = {"PUBLIC_SUBSCRIBE_CAPTURE": "1"},
+    # The give page ships the same way (TIN-3818; Jess, December 16, 2026:
+    # giving opens when checks pass). A plain vite build has no /give.
+    env = {
+        "PUBLIC_GIVE_PAGE": "1",
+        "PUBLIC_SUBSCRIBE_CAPTURE": "1",
+    },
     srcs = [":app_workspace"],
     out_dirs = ["build"],
     patch_node_fs = False,
@@ -775,30 +780,9 @@ js_test(
     toolchains = ["//tools/chromium:resolved"],
 )
 
-# The public give page (TIN-3818). //:build leaves PUBLIC_GIVE_PAGE off, so
-# production has no /give. This second build turns it on for one purpose:
-# //:give_page_browser_test, which runs e2e/give.spec.ts's open rows over it.
-# Nothing publishes or scans this tree.
-js_run_binary(
-    name = "build_give_page",
-    args = ["--workspace", "$(rootpath :app_workspace)", "--output-dir", "build-give-page"],
-    env = {
-        "PUBLIC_GIVE_PAGE": "1",
-        "PUBLIC_SUBSCRIBE_CAPTURE": "1",
-    },
-    srcs = [":app_workspace"],
-    out_dirs = ["build-give-page"],
-    patch_node_fs = False,
-    stamp = 1,
-    tags = [
-        "manual",
-        "sveltekit-app-build",
-    ],
-    tool = ":vite_build_bin",
-)
-
-# The give page spec over //:build_give_page, local like //:e2e_test, with the
-# same Nix Chromium. `just test-give-page` runs it.
+# The give page spec alone over //:build, which carries the give page
+# (TIN-3818). //:e2e_test runs the same spec with every other one. Local like
+# //:e2e_test, with the same Nix Chromium. `just test-give-page` runs it.
 js_test(
     name = "give_page_browser_test",
     args = [
@@ -815,7 +799,7 @@ js_test(
     ],
     data = [
         ":app_srcs",
-        ":build_give_page",
+        ":build",
         ":e2e_srcs",
         ":node_modules/@playwright/test",
     ],
@@ -823,7 +807,7 @@ js_test(
     patch_node_fs = False,
     env = {
         "FONTCONFIG_FILE": "$(GF_E2E_FONTCONFIG_FILE)",
-        "GF_BROWSER_SMOKE_BUILD_DIR": "$(rootpath :build_give_page)",
+        "GF_BROWSER_SMOKE_BUILD_DIR": "$(rootpath :build)",
         "GF_E2E_CHROMIUM_EXECUTABLE": "$(GF_E2E_CHROMIUM_EXECUTABLE)",
         "GF_E2E_CHROMIUM_REVISION": "$(GF_E2E_CHROMIUM_REVISION)",
         "PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD": "1",
@@ -904,39 +888,22 @@ js_test(
     timeout = "short",
 )
 
-# The give page's draft copy waits for Jess's read (TIN-3818), so the served
-# //:build must carry no give code: no members give address and no copy
-# literal of src/lib/give-copy.ts, and no /give page. No browser, no server.
-js_test(
-    name = "give_page_off_build_test",
-    args = [
-        "$(rootpath :build)",
-        "$(rootpath src/lib/give-copy.ts)",
-    ],
-    data = [
-        "src/lib/give-copy.ts",
-        ":build",
-    ],
-    entry_point = "scripts/check-give-page-off.mjs",
-    timeout = "short",
-)
-
-# The same check the other way over //:build_give_page: every string is there,
-# which proves the off check can see them. `just test-give-page` runs it.
+# The served //:build carries the give page (TIN-3818): both members give
+# addresses and every copy literal of src/lib/give-copy.ts are in its output.
+# A build that lost the PUBLIC_GIVE_PAGE flag fails here. No browser, no server.
 js_test(
     name = "give_page_on_build_test",
     args = [
-        "$(rootpath :build_give_page)",
+        "$(rootpath :build)",
         "$(rootpath src/lib/give-copy.ts)",
         "--expect",
         "present",
     ],
     data = [
         "src/lib/give-copy.ts",
-        ":build_give_page",
+        ":build",
     ],
     entry_point = "scripts/check-give-page-off.mjs",
-    tags = ["manual"],
     timeout = "short",
 )
 
@@ -947,7 +914,7 @@ test_suite(
         ":browser_smoke_test",
         ":current_source_secret_scan_test",
         ":eslint_test",
-        ":give_page_off_build_test",
+        ":give_page_on_build_test",
         ":goals_manifest_drift_test",
         ":hours_manifest_drift_test",
         ":log_manifest_drift_test",

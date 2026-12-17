@@ -104,9 +104,8 @@ test-coverage:
 test-e2e:
     cd {{ root }} && BUILD_COMMIT_SHA="${BUILD_COMMIT_SHA:-$(git rev-parse HEAD)}" bazelisk test //:e2e_test
 
-# The public give page spec over a build with PUBLIC_GIVE_PAGE=1 (TIN-3818),
-# and the check that every give copy string is in that build, which proves
-# //:give_page_off_build_test can see them. //:e2e_test runs the closed rows.
+# The public give page spec alone over //:build (TIN-3818), and the check that
+# both members give addresses and every give copy string are in that build.
 test-give-page:
     cd {{ root }} && BUILD_COMMIT_SHA="${BUILD_COMMIT_SHA:-$(git rev-parse HEAD)}" bazelisk test //:give_page_browser_test //:give_page_on_build_test
 

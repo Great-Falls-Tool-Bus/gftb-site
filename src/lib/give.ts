@@ -12,7 +12,7 @@ export const GIVE_CHALLENGE_URL = 'https://members.greatfallstoolbus.org/api/giv
 /** Whole dollars, the members site's rule (`$lib/server/give/amount.ts` there). */
 export const GIFT_MIN_DOLLARS = 5;
 export const GIFT_MAX_DOLLARS = 500;
-/** The preset buttons. FOR-JESS: the figures are a draft. */
+/** The preset buttons. Jess ratified the figures on December 16, 2026. */
 export const GIFT_PRESETS = [10, 20, 50] as const;
 
 /** The amount as whole dollars, or null when it is outside the rule. */
@@ -51,6 +51,24 @@ export function giveFailureFor(status: number, body: unknown = null): GiveFailur
 	}
 	if (status === 404 || status === 503) return 'closed';
 	return 'unreachable';
+}
+
+/**
+ * Why a card post got no answer the page could read. While the members give
+ * switch is closed, its routes answer 404 with no cross-origin header. The
+ * browser hides that answer, so `fetch` rejects exactly as it does when the
+ * network is down. `probe` is a second request in no-cors mode: it resolves
+ * when the members site answered anything at all and rejects when nothing
+ * answered. An open give route always sends the cross-origin header, so an
+ * answer the page cannot read means the switch is closed.
+ */
+export async function failureAfterNoAnswer(probe: () => Promise<unknown>): Promise<GiveFailure> {
+	try {
+		await probe();
+		return 'closed';
+	} catch {
+		return 'unreachable';
+	}
 }
 
 /** The Stripe page the members site answered, or null when the answer is not one. */

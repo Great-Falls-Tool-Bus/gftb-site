@@ -4,7 +4,9 @@
 	// Checkout and answers its address. This component then sends the browser
 	// there. No card field exists on this site. The members site refuses with
 	// 404 while its switch is closed and with 503 while card giving is not
-	// open, and the component says so.
+	// open, and the component says so. The closed 404 carries no cross-origin
+	// header, so the browser reports it as a failed request: failureAfterNoAnswer
+	// in #lib/give.js tells it from a network that is down.
 	//
 	// The proof of work starts when the visitor first focuses the form, or at
 	// the latest on submit, never at page load. So opening the page sends
@@ -12,6 +14,7 @@
 	// until the visitor acts.
 	import {
 		checkoutUrlFrom,
+		failureAfterNoAnswer,
 		GIFT_PRESETS,
 		giftDollars,
 		giveFailureFor,
@@ -104,7 +107,20 @@
 			}
 			window.location.assign(url);
 		} catch (error) {
-			fail(error instanceof DOMException && error.name === 'AbortError' ? 'timeout' : 'unreachable');
+			if (error instanceof DOMException && error.name === 'AbortError') {
+				fail('timeout');
+			} else {
+				// No readable answer: a closed members switch, or no network.
+				fail(
+					await failureAfterNoAnswer(() =>
+						fetch(GIVE_CHALLENGE_URL, {
+							mode: 'no-cors',
+							cache: 'no-store',
+							signal: AbortSignal.timeout(requestTimeoutMs),
+						}),
+					),
+				);
+			}
 		} finally {
 			clearTimeout(timer);
 		}
