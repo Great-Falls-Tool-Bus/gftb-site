@@ -193,7 +193,7 @@
 		<button class="button" type="submit" disabled={status === 'submitting'}>
 			{status === 'submitting' ? 'Sending…' : 'Send to keyholders'}
 		</button>
-		<p class="form-help">{CONTACT_NEXT_STEP}</p>
+		<p class="form-next">{CONTACT_NEXT_STEP}</p>
 		<noscript>
 			<p>Email <a href={`mailto:${keyholders}`}>{keyholders}</a> if JavaScript is unavailable.</p>
 		</noscript>

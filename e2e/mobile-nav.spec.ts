@@ -148,7 +148,7 @@ test('contact surface keeps public discussion and private access distinct', asyn
 
 	const publicArchive = page.getByRole('link', { name: 'public discussion archive' });
 	await expect(publicArchive).toHaveAttribute('href', 'https://lists.latoolb.us/hyperkitty/list/discuss@latoolb.us/');
-	await expect(page.getByText('The form emails each keyholder directly')).toBeAttached();
+	await expect(page.getByText('This form emails each keyholder')).toBeAttached();
 });
 
 test('contact helper and validation text remain readable on the contact card', async ({ page }) => {

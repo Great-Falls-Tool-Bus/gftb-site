@@ -1309,13 +1309,15 @@ dd {
 }
 
 .form-help,
+.form-next,
 .field-error {
 	margin: 0;
 	font-size: 0.86rem;
 }
 
 /* Helper text and field errors inherit their container's local roles. */
-.form-help {
+.form-help,
+.form-next {
 	color: var(--fg-muted);
 }
 
@@ -2873,14 +2875,15 @@ pre.shiki span {
 	aspect-ratio: 3 / 2;
 }
 
-/* From 40rem a log row sets its thumb at the right, beside the text. */
+/* From 40rem a home log row sets its thumb at the right, beside the text.
+ * The log index keeps the thumb above the title: its list must stay taller
+ * than the sticky work sessions aside beside it. */
 @media (min-width: 40rem) {
-	.log-list > li,
 	#log > .log-entry {
 		display: flow-root;
 	}
 
-	.featured-image--thumb {
+	#log .featured-image--thumb {
 		float: right;
 		width: 14rem;
 		margin: 0 0 0 1.5rem;
