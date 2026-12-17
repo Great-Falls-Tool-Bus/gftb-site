@@ -177,7 +177,10 @@ test('every page has one site search in the footer, and asks search.xoxd.ai for 
 	expect(seen).toEqual([]);
 });
 
-test('the site search sends exactly q and engines, in the same tab, and never the page address', async ({ page, baseURL }) => {
+test('the site search sends exactly q and engines, in the same tab, and never the page address', async ({
+	page,
+	baseURL,
+}) => {
 	const seen = await captureSearch(page, baseURL ?? '');
 	await page.goto('/');
 	await page.locator('#site-search').fill('sewing & mending');
