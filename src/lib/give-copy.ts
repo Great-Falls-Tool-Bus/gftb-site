@@ -58,6 +58,7 @@ export const GIVE_FAILURE_COPY = Object.freeze({
 	amount: GIVE_COPY.cardAmountError,
 	verification: 'The check that you are a person did not pass. Try again.',
 	'rate-limited': 'Too many tries from this connection. Wait a few minutes and try again.',
+	'address-limit': 'Too many tries from this connection. Try again in an hour.',
 	busy: 'Card giving is busy this hour. Try again later, or give by cash or check.',
 	closed: 'Card giving is not open yet. Cash, check and tools work today.',
 	unreachable: 'The members site could not be reached. Try again in a moment.',
