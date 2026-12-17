@@ -30,7 +30,7 @@ search.xoxd.ai"). It sends the words a person typed as `q` and the fixed
 `engines=gftb`, only when they submit it, with no script and no referrer. The
 list signup still posts to the separately owned `forms.latoolb.us`
 API. This repo neither implements nor administers any of these three
-services. On the members site, the leak scan allows only those two addresses.
+services. The leak scan allows the two contact addresses above.
 
 The production image identity is exactly
 `ghcr.io/great-falls-tool-bus/gftb-site`. Publishing a `sha-<40 hex SHA>` image
