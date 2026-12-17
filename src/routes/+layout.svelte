@@ -5,6 +5,7 @@
 	import { setDeviceTilt } from '#lib/motion/device-tilt.svelte.js';
 	import SEOHead from '#lib/components/SEOHead.svelte';
 	import ExternalLink from '#lib/components/ExternalLink.svelte';
+	import SiteSearch from '#lib/components/SiteSearch.svelte';
 	import ThemeSwitcher from '#lib/components/ThemeSwitcher.svelte';
 	import ContributeMenu from '#lib/components/ContributeMenu.svelte';
 	import { buildShaShort } from '#lib/build-info.js';
@@ -296,6 +297,8 @@
 	</main>
 
 	<footer class="site-footer">
+		<!-- Above the footer grid, so the grid keeps one child per track. -->
+		<SiteSearch />
 		<div class="site-footer__inner">
 			<div class="site-footer__intro">
 				<BusMark class="site-footer__mark" />

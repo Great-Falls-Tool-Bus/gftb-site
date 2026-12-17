@@ -1,5 +1,8 @@
 import { expect, test } from '@playwright/test';
+import type { Page } from '@playwright/test';
 import { SHOW_TRANSLATOR_LINK } from '../src/lib/nav-items';
+import { skipHomeIntro } from './support/intro';
+import { installExternalGuard } from './support/network';
 
 // B4 covers the footer grid across breakpoints. In #103, a line outside its cell became an
 // extra track. Below 48rem the footer must stack.
@@ -111,6 +114,123 @@ test('the location line nests inside the intro cell, never as a grid child', asy
 	const credit = page.locator('.site-footer__credit');
 	await expect(credit).toHaveText('Logo by Chris H.');
 	expect(await credit.count()).toBe(await intro.locator('.site-footer__credit').count());
+});
+
+// TIN-3814: the site search is a plain GET form to search.xoxd.ai. Every request to that host is
+// answered here, so the suite never reaches the real service.
+interface SearchRequest {
+	method: string;
+	url: string;
+	referer: string | undefined;
+}
+
+async function captureSearch(page: Page, baseURL: string): Promise<SearchRequest[]> {
+	const seen: SearchRequest[] = [];
+	await skipHomeIntro(page);
+	await installExternalGuard(page, baseURL);
+	await page.route('https://search.xoxd.ai/**', async (route) => {
+		const request = route.request();
+		const headers = await request.allHeaders();
+		seen.push({ method: request.method(), url: request.url(), referer: headers.referer });
+		await route.fulfill({
+			status: 200,
+			contentType: 'text/html',
+			body: '<!doctype html><title>Results fixture</title>',
+		});
+	});
+	return seen;
+}
+
+/** One GET to /search with exactly q and engines. The referrer is absent or the bare site address, never a page. */
+function expectOneSearch(seen: SearchRequest[], words: string, origin: string) {
+	expect(seen).toHaveLength(1);
+	const url = new URL(seen[0].url);
+	expect(seen[0].method).toBe('GET');
+	expect(`${url.origin}${url.pathname}`).toBe('https://search.xoxd.ai/search');
+	expect([...url.searchParams.entries()].sort()).toEqual([
+		['engines', 'gftb'],
+		['q', words],
+	]);
+	expect(url.hash).toBe('');
+	// Chromium does not apply rel="noreferrer" to a form, so its default policy
+	// sends the site's origin alone. No path, query or fragment may ride along.
+	if (seen[0].referer !== undefined) expect(seen[0].referer).toBe(`${new URL(origin).origin}/`);
+}
+
+test('every page has one site search in the footer, and asks search.xoxd.ai for nothing', async ({ page, baseURL }) => {
+	const seen = await captureSearch(page, baseURL ?? '');
+	for (const path of ['/', '/join/', '/contact/', '/log/', '/legal/', '/privacy/', '/refund-policy/', '/nope']) {
+		await page.goto(path);
+		await page.waitForLoadState('networkidle');
+		await expect(page.locator('.site-search'), path).toHaveCount(1);
+		const form = page.locator('.site-footer .site-search');
+		await expect(form, path).toHaveCount(1);
+		await expect(form.locator('label'), path).toHaveText('Search this site');
+		await expect(form, path).toContainText('Results open on search.xoxd.ai.');
+		// Typing sends nothing either. Only a submit does.
+		await form.locator('#site-search').fill('sewing machine');
+	}
+	// An empty field is stopped by the browser.
+	await page.locator('#site-search').fill('');
+	await page.locator('.site-search').getByRole('button', { name: 'Search' }).click();
+	await expect(page.locator('#site-search')).toBeFocused();
+	expect(seen).toEqual([]);
+});
+
+test('the site search sends exactly q and engines, in the same tab, and never the page address', async ({
+	page,
+	baseURL,
+}) => {
+	const seen = await captureSearch(page, baseURL ?? '');
+	await page.goto('/');
+	await page.locator('#site-search').fill('sewing & mending');
+	await page.locator('.site-search').getByRole('button', { name: 'Search' }).click();
+	await expect(page).toHaveTitle('Results fixture');
+	expect(page.context().pages()).toHaveLength(1);
+	expectOneSearch(seen, 'sewing & mending', baseURL ?? '');
+});
+
+test('the home page names its two searches apart', async ({ page, baseURL }) => {
+	await captureSearch(page, baseURL ?? '');
+	await page.goto('/');
+	await expect(page.locator('form[role="search"] label')).toHaveText(['Search the tools', 'Search this site']);
+	await expect(page.locator('.site-header form')).toHaveCount(0);
+});
+
+for (const width of [320, 390, 768, 1280]) {
+	test(`the site search fits the footer at ${width}px`, async ({ page, baseURL }) => {
+		await captureSearch(page, baseURL ?? '');
+		await page.setViewportSize({ width, height: 1200 });
+		await page.goto('/contact/');
+		await page.waitForLoadState('networkidle');
+		const box = await page.evaluate(() => {
+			const edge = (selector: string) => document.querySelector(selector)!.getBoundingClientRect();
+			return {
+				left: edge('.site-search').left - edge('.site-footer__inner').left,
+				over: edge('.site-search .button').right - edge('.site-footer__inner').right,
+				button: edge('.site-search .button').height,
+				scroll: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+			};
+		});
+		expect(Math.abs(box.left)).toBeLessThan(1);
+		expect(box.over).toBeLessThanOrEqual(0);
+		expect(box.button).toBeGreaterThanOrEqual(44);
+		expect(box.scroll).toBeLessThanOrEqual(0);
+	});
+}
+
+test.describe('the site search with scripts off', () => {
+	test.use({ javaScriptEnabled: false });
+
+	test('works the same', async ({ page, baseURL }) => {
+		const seen = await captureSearch(page, baseURL ?? '');
+		await page.goto('/contact/');
+		expect(seen).toEqual([]);
+		await page.locator('#site-search').fill('refund');
+		await page.locator('#site-search').press('Enter');
+		await expect(page).toHaveTitle('Results fixture');
+		expectOneSearch(seen, 'refund', baseURL ?? '');
+	});
 });
 
 // TIN-3814: two outside services, each by its own page title, at its bare home page. They open in
