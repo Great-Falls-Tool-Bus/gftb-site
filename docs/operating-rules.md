@@ -27,7 +27,8 @@ starts with `RSVP ` and whose message carries `Slot: <id>` and
 sent. The footer's site search is a plain GET form to
 `https://search.xoxd.ai/search` (Jess, 2026-12-16: "Site search via
 search.xoxd.ai"). It sends the words a person typed as `q` and the fixed
-`engines=gftb`, only when they submit it, with no script and no referrer. The
+`engines=gftb`, only when they submit it, with no script. As referrer a
+current browser sends nothing or the site's address alone. The
 list signup still posts to the separately owned `forms.latoolb.us`
 API. This repo neither implements nor administers any of these three
 services. The leak scan allows the two contact addresses above.

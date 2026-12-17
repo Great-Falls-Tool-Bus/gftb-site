@@ -3,8 +3,10 @@
 	// GET form: no script, and the browser asks search.xoxd.ai for nothing until
 	// a person submits it. `engines=gftb` limits the search to the club's own
 	// pages, so the words reach no outside search engine. `rel="noreferrer"`
-	// keeps the page a person came from out of the request. It is separate from
-	// the Tools window's search, which opens the members Tools page.
+	// asks the browser to send no referrer. A browser that ignores it on a form
+	// sends the site's address alone, by its default policy, and not the page.
+	// It is separate from the Tools window's search, which opens the members
+	// Tools page.
 </script>
 
 <form

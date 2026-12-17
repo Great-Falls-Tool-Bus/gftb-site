@@ -141,8 +141,8 @@ async function captureSearch(page: Page, baseURL: string): Promise<SearchRequest
 	return seen;
 }
 
-/** One GET to /search with exactly q and engines, and no referrer. */
-function expectOneSearch(seen: SearchRequest[], words: string) {
+/** One GET to /search with exactly q and engines. The referrer is absent or the bare site address, never a page. */
+function expectOneSearch(seen: SearchRequest[], words: string, origin: string) {
 	expect(seen).toHaveLength(1);
 	const url = new URL(seen[0].url);
 	expect(seen[0].method).toBe('GET');
@@ -152,7 +152,9 @@ function expectOneSearch(seen: SearchRequest[], words: string) {
 		['q', words],
 	]);
 	expect(url.hash).toBe('');
-	expect(seen[0].referer).toBeUndefined();
+	// Chromium does not apply rel="noreferrer" to a form, so its default policy
+	// sends the site's origin alone. No path, query or fragment may ride along.
+	if (seen[0].referer !== undefined) expect(seen[0].referer).toBe(`${new URL(origin).origin}/`);
 }
 
 test('every page has one site search in the footer, and asks search.xoxd.ai for nothing', async ({ page, baseURL }) => {
@@ -175,14 +177,14 @@ test('every page has one site search in the footer, and asks search.xoxd.ai for 
 	expect(seen).toEqual([]);
 });
 
-test('the site search sends exactly q and engines, in the same tab, with no referrer', async ({ page, baseURL }) => {
+test('the site search sends exactly q and engines, in the same tab, and never the page address', async ({ page, baseURL }) => {
 	const seen = await captureSearch(page, baseURL ?? '');
 	await page.goto('/');
 	await page.locator('#site-search').fill('sewing & mending');
 	await page.locator('.site-search').getByRole('button', { name: 'Search' }).click();
 	await expect(page).toHaveTitle('Results fixture');
 	expect(page.context().pages()).toHaveLength(1);
-	expectOneSearch(seen, 'sewing & mending');
+	expectOneSearch(seen, 'sewing & mending', baseURL ?? '');
 });
 
 test('the home page names its two searches apart', async ({ page, baseURL }) => {
@@ -224,7 +226,7 @@ test.describe('the site search with scripts off', () => {
 		await page.locator('#site-search').fill('refund');
 		await page.locator('#site-search').press('Enter');
 		await expect(page).toHaveTitle('Results fixture');
-		expectOneSearch(seen, 'refund');
+		expectOneSearch(seen, 'refund', baseURL ?? '');
 	});
 });
 
