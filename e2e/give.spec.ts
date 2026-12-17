@@ -1,9 +1,9 @@
 // The public give page (TIN-3818; Jess, December 16, 2026: "Yes, anyone can
-// give"). The committed //:build leaves PUBLIC_GIVE_PAGE off, so there /give
-// is a 404 and nothing links to it: the closed rows below run on every build.
-// //:give_page_browser_test serves a build with the flag on, where the open
-// rows run. Every members address is stubbed: no request reaches the members
-// site or Stripe, and no real person's details are used.
+// give", and giving opens when checks pass). //:build sets PUBLIC_GIVE_PAGE,
+// so /give is built and the open rows below run in //:e2e_test and in
+// //:give_page_browser_test. A plain build without the flag runs the closed
+// row. Every members address is stubbed: no request reaches the members site
+// or Stripe, and no real person's details are used.
 import type { Page } from '@playwright/test';
 import { GIVE_CHALLENGE_URL, GIVE_CHECKOUT_URL } from '../src/lib/give';
 import { GIVE_COPY, GIVE_FAILURE_COPY } from '../src/lib/give-copy';
@@ -86,6 +86,18 @@ test.describe('give page, closed build', () => {
 });
 
 test.describe('give page, open build', () => {
+	test('is built, and the footer and the sitemap link to it', async ({ page, guardedPage, request }) => {
+		test.skip(!(await pageIsBuilt(page)), 'the give page is off in this build');
+		for (const path of ['/', '/join/', '/contact/', '/give/']) {
+			await guardedPage(path);
+			const link = page.locator('.site-footer a[href="/give/"]');
+			await expect(link, path).toHaveCount(1);
+			await expect(link, path).toHaveText('Give');
+		}
+		const sitemap = await request.get('/sitemap.xml');
+		expect(await sitemap.text()).toContain('<loc>https://greatfallstoolbus.org/give/</loc>');
+	});
+
 	test('shows the four ways to give, with scripts off', async ({ browser, baseUrl, page }) => {
 		test.skip(!(await pageIsBuilt(page)), 'the give page is off in this build');
 		const context = await browser.newContext({ javaScriptEnabled: false });
@@ -122,18 +134,20 @@ test.describe('give page, open build', () => {
 		expect(Object.keys(capture.payloads[0]).sort()).toEqual(['altcha', 'amount', 'website']);
 	});
 
-	test('opening the page asks the members site for nothing and shows no error until the visitor acts', async ({
+	test('opening the page asks the members site once whether card giving is open, and shows no error', async ({
 		page,
 		baseUrl,
 	}) => {
 		test.skip(!(await pageIsBuilt(page)), 'the give page is off in this build');
 		const challenges: string[] = [];
 		await openGive(page, baseUrl, '/give/', challenges);
+		await expect(page.getByTestId('give-card')).toBeVisible();
 		await page.waitForTimeout(2_000);
-		expect(challenges).toEqual([]);
-		await expect(page.getByTestId('give-card-error')).toHaveCount(0);
-		await waitForProof(page);
 		expect(challenges).toHaveLength(1);
+		await expect(page.getByTestId('give-card-error')).toHaveCount(0);
+		await expect(page.getByTestId('give-card-closed')).toHaveCount(0);
+		await waitForProof(page);
+		expect(challenges).toHaveLength(2);
 	});
 
 	test('does not scroll sideways at 768 pixels with the two-row footer', async ({ page, baseUrl }) => {
@@ -160,15 +174,152 @@ test.describe('give page, open build', () => {
 		expect(capture.payloads).toHaveLength(0);
 	});
 
-	test('a closed members switch says card giving is not open, and the page stays', async ({ page, baseUrl }) => {
+	// The members site as it answers today, with its give switch closed: 404 on
+	// both routes and no cross-origin header, so the browser hides the answer.
+	// This is also the page after a back-out on the members side. Playwright
+	// lets the page read any answer it fulfills, so the hidden answer is played
+	// as the browser reports it: the first request fails, and the no-cors
+	// follow-up gets its 404.
+	test('a closed members switch shows the closed line in place of the card form, and the other ways stay', async ({
+		page,
+		baseUrl,
+	}) => {
+		test.skip(!(await pageIsBuilt(page)), 'the give page is off in this build');
+		await installExternalGuard(page, baseUrl);
+		await stubChallenge(page);
+		const asked: string[] = [];
+		await page.route(GIVE_CHECKOUT_URL, (route) => {
+			asked.push(`${route.request().method()} ${GIVE_CHECKOUT_URL}`);
+			return route.abort('failed');
+		});
+		await page.route(GIVE_CHALLENGE_URL, async (route) => {
+			asked.push(`${route.request().method()} ${GIVE_CHALLENGE_URL}`);
+			if (asked.length === 1) await route.abort('failed');
+			else
+				await route.fulfill({ status: 404, contentType: 'text/html', body: '<!doctype html><title>Not found</title>' });
+		});
+		await page.goto('/give/');
+		await expect(page.getByTestId('give-card-closed')).toHaveText(
+			'Card giving is not open yet. Cash, check and tools work today.',
+		);
+		// No card form, no check box and no error: there is nothing to fill in.
+		await expect(page.getByTestId('give-card')).toHaveCount(0);
+		await expect(page.locator('#card altcha-widget')).toHaveCount(0);
+		await expect(page.getByRole('button', { name: GIVE_COPY.cardButton })).toHaveCount(0);
+		await expect(page.getByTestId('give-card-error')).toHaveCount(0);
+		// No sentence says a card gift is possible.
+		await expect(page.getByTestId('give-recipient')).toHaveCount(0);
+		await expect(page.getByText(GIVE_COPY.cardBody)).toHaveCount(0);
+		await expect(page.locator('#card p')).toHaveCount(1);
+		await expect(page.getByText(GIVE_COPY.cashBody)).toBeVisible();
+		await expect(page.getByText(GIVE_COPY.checkBody)).toBeVisible();
+		await expect(page.locator('#tools').getByRole('button', { name: 'Send to keyholders' })).toBeVisible();
+		// One question and its follow-up, both to the challenge. Nothing is posted.
+		expect(asked).toEqual([`GET ${GIVE_CHALLENGE_URL}`, `GET ${GIVE_CHALLENGE_URL}`]);
+	});
+
+	test('a members site that does not answer at load shows the unreachable line in place of the card form', async ({
+		page,
+		baseUrl,
+	}) => {
+		test.skip(!(await pageIsBuilt(page)), 'the give page is off in this build');
+		await installExternalGuard(page, baseUrl);
+		await stubChallenge(page);
+		const asked: string[] = [];
+		for (const url of [GIVE_CHALLENGE_URL, GIVE_CHECKOUT_URL]) {
+			await page.route(url, (route) => {
+				asked.push(`${route.request().method()} ${url}`);
+				return route.abort('failed');
+			});
+		}
+		await page.goto('/give/');
+		await expect(page.getByTestId('give-card-unreachable')).toHaveText(
+			'The members site could not be reached. Try again in a moment.',
+		);
+		await expect(page.getByTestId('give-card')).toHaveCount(0);
+		await expect(page.getByTestId('give-card-closed')).toHaveCount(0);
+		await expect(page.getByTestId('give-recipient')).toHaveCount(0);
+		await expect(page.getByText(GIVE_COPY.cardBody)).toHaveCount(0);
+		await expect(page.locator('#card p')).toHaveCount(1);
+		await expect(page.getByText(GIVE_COPY.cashBody)).toBeVisible();
+		await expect(page.getByText(GIVE_COPY.checkBody)).toBeVisible();
+		await expect(page.locator('#tools').getByRole('button', { name: 'Send to keyholders' })).toBeVisible();
+		expect(asked).toEqual([`GET ${GIVE_CHALLENGE_URL}`, `GET ${GIVE_CHALLENGE_URL}`]);
+	});
+
+	test('with scripts off, the card form is absent and the other ways stay', async ({ browser, baseUrl, page }) => {
+		test.skip(!(await pageIsBuilt(page)), 'the give page is off in this build');
+		const context = await browser.newContext({ javaScriptEnabled: false });
+		const noScript = await context.newPage();
+		await installExternalGuard(noScript, baseUrl);
+		await noScript.goto('/give/');
+		await expect(noScript.getByTestId('give-card')).toHaveCount(0);
+		// The <noscript> line is inert markup to Playwright's DOM query, so read the HTML.
+		const html = await noScript.content();
+		expect(html).toContain(`<noscript><p>${GIVE_COPY.cardNoScript}</p></noscript>`);
+		// The JavaScript line is true open or closed. No other card sentence is served.
+		for (const line of [GIVE_COPY.cardBody, GIVE_COPY.cardRecipient, GIVE_COPY.cardButton, GIVE_FAILURE_COPY.closed]) {
+			expect(html, line).not.toContain(line);
+		}
+		await expect(noScript.getByText(GIVE_COPY.cashBody)).toBeVisible();
+		await expect(noScript.getByText(GIVE_COPY.checkBody)).toBeVisible();
+		await context.close();
+	});
+
+	test('a card post refused with 503 puts the closed line in place of the form', async ({ page, baseUrl }) => {
 		test.skip(!(await pageIsBuilt(page)), 'the give page is off in this build');
 		await openGive(page, baseUrl);
 		await stubCheckout(page, { status: 503, body: { ok: false, error: 'card giving unavailable' } });
 		await waitForProof(page);
 		await page.getByRole('button', { name: GIVE_COPY.cardButton }).click();
-		await expect(page.getByTestId('give-card-error')).toHaveText(GIVE_FAILURE_COPY.closed);
+		await expect(page.getByTestId('give-card-closed')).toHaveText(GIVE_FAILURE_COPY.closed);
+		await expect(page.getByTestId('give-card')).toHaveCount(0);
 		expect(new URL(page.url()).pathname).toBe('/give/');
 	});
+
+	test('a readable 404 from the members site does the same', async ({ page, baseUrl }) => {
+		test.skip(!(await pageIsBuilt(page)), 'the give page is off in this build');
+		await openGive(page, baseUrl);
+		await stubCheckout(page, { status: 404, body: { ok: false, error: 'not found' } });
+		await waitForProof(page);
+		await page.getByRole('button', { name: GIVE_COPY.cardButton }).click();
+		await expect(page.getByTestId('give-card-closed')).toHaveText(GIVE_FAILURE_COPY.closed);
+	});
+
+	// An answer with no cross-origin header while the switch is open, such as
+	// one from the edge: the page cannot read it, and the switch is not closed.
+	// The hidden answer is played as the failed request the browser reports.
+	test('a hidden answer while card giving is open says the members site could not be reached', async ({
+		page,
+		baseUrl,
+	}) => {
+		test.skip(!(await pageIsBuilt(page)), 'the give page is off in this build');
+		await openGive(page, baseUrl);
+		await page.route(GIVE_CHECKOUT_URL, (route) => route.abort('failed'));
+		await waitForProof(page);
+		await page.getByRole('button', { name: GIVE_COPY.cardButton }).click();
+		await expect(page.getByTestId('give-card-error')).toHaveText(
+			'The members site could not be reached. Try again in a moment.',
+		);
+		await expect(page.getByTestId('give-card')).toBeVisible();
+		await expect(page.getByTestId('give-card-closed')).toHaveCount(0);
+	});
+
+	for (const [error, line] of [
+		['rate limited', 'Too many tries from this connection. Wait a few minutes and try again.'],
+		['address limit reached', 'Too many tries from this connection. Try again in an hour.'],
+		['too many gifts this hour', 'Card giving is busy this hour. Try again later, or give by cash or check.'],
+	] as const) {
+		test(`a 429 that says "${error}" shows its own line`, async ({ page, baseUrl }) => {
+			test.skip(!(await pageIsBuilt(page)), 'the give page is off in this build');
+			await openGive(page, baseUrl);
+			await stubCheckout(page, { status: 429, body: { ok: false, error } });
+			await waitForProof(page);
+			await page.getByRole('button', { name: GIVE_COPY.cardButton }).click();
+			await expect(page.getByTestId('give-card-error')).toHaveText(line);
+			expect(new URL(page.url()).pathname).toBe('/give/');
+		});
+	}
 
 	test('an answer that is not a Stripe page is never followed', async ({ page, baseUrl }) => {
 		test.skip(!(await pageIsBuilt(page)), 'the give page is off in this build');

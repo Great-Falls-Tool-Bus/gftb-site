@@ -4,13 +4,22 @@
 	// Checkout and answers its address. This component then sends the browser
 	// there. No card field exists on this site. The members site refuses with
 	// 404 while its switch is closed and with 503 while card giving is not
-	// open, and the component says so.
+	// open, and the component says so. The closed 404 carries no cross-origin
+	// header, so the browser reports it as a failed request: cardGivingState
+	// in #lib/give.js tells it from a network that is down.
+	//
+	// After the page loads, the component asks the members site once whether
+	// card giving is open. Closed, it shows the closed line in place of the form
+	// and its check box, so a visitor fills in nothing first and the widget never
+	// loads. The card lead and the recipient line show only while it is open.
+	// Without script the page cannot ask, so the served HTML has no form and
+	// its noscript line says card giving needs JavaScript, which is true whether
+	// card giving is open or closed.
 	//
 	// The proof of work starts when the visitor first focuses the form, or at
-	// the latest on submit, never at page load. So opening the page sends
-	// nothing to the members site, and a closed members switch shows no error
-	// until the visitor acts.
+	// the latest on submit, never at page load.
 	import {
+		cardGivingState,
 		checkoutUrlFrom,
 		GIFT_PRESETS,
 		giftDollars,
@@ -20,6 +29,7 @@
 		proofFor,
 		startProofWhenReady,
 		toGivePayload,
+		type CardGiving,
 		type GiveFailure,
 	} from '#lib/give.js';
 	import { GIVE_COPY, GIVE_FAILURE_COPY } from '#lib/give-copy.js';
@@ -36,19 +46,27 @@
 	let failure = $state<GiveFailure | null>(null);
 	let altchaPayload = $state('');
 	let widgetEl = $state<HTMLElement | undefined>();
-	let formEl = $state<HTMLFormElement | undefined>();
 	let proofStarted = false;
 
-	// A visitor can focus the form before the page hydrates, when no focus
-	// handler is attached yet. Start the proof then too.
+	// 'checking' until the members site has answered the one question.
+	let giving = $state<'checking' | CardGiving>('checking');
+
+	function askMembers(): Promise<CardGiving> {
+		return cardGivingState((mode) =>
+			fetch(GIVE_CHALLENGE_URL, { mode, cache: 'no-store', signal: AbortSignal.timeout(requestTimeoutMs) }),
+		);
+	}
+
 	onMount(() => {
-		if (formEl?.contains(document.activeElement)) startProof();
+		void askMembers().then((answer) => {
+			giving = answer;
+		});
 	});
 
 	const dollars = $derived(preset === 'other' ? giftDollars(other) : giftDollars(preset));
 
 	$effect(() => {
-		loadAltchaWidget();
+		if (giving === 'open') loadAltchaWidget();
 	});
 
 	$effect(() => {
@@ -68,6 +86,8 @@
 	function fail(next: GiveFailure) {
 		status = 'error';
 		failure = next;
+		// A closed answer puts the closed line in place of the form.
+		if (next === 'closed') giving = 'closed';
 		altchaPayload = '';
 		resolveAltcha(widgetEl);
 	}
@@ -104,69 +124,82 @@
 			}
 			window.location.assign(url);
 		} catch (error) {
-			fail(error instanceof DOMException && error.name === 'AbortError' ? 'timeout' : 'unreachable');
+			if (error instanceof DOMException && error.name === 'AbortError') {
+				fail('timeout');
+			} else {
+				// No readable answer. Ask again whether card giving is open: an
+				// open switch and a dead network both read as unreachable.
+				fail((await askMembers()) === 'closed' ? 'closed' : 'unreachable');
+			}
 		} finally {
 			clearTimeout(timer);
 		}
 	}
 </script>
 
-<form
-	bind:this={formEl}
-	class="contact-form give-card"
-	data-testid="give-card"
-	onsubmit={handleSubmit}
-	onfocusin={startProof}
-	novalidate
->
-	{#if status === 'error' && failure}
-		<div id="give-card-error" class="form-notice form-notice--error" role="alert" data-testid="give-card-error">
-			<p>{GIVE_FAILURE_COPY[failure]}</p>
-		</div>
-	{/if}
+{#if giving === 'open'}
+	<p>{GIVE_COPY.cardBody}</p>
+	<p data-testid="give-recipient">{GIVE_COPY.cardRecipient}</p>
+	<form
+		class="contact-form give-card"
+		data-testid="give-card"
+		onsubmit={handleSubmit}
+		onfocusin={startProof}
+		novalidate
+	>
+		{#if status === 'error' && failure}
+			<div id="give-card-error" class="form-notice form-notice--error" role="alert" data-testid="give-card-error">
+				<p>{GIVE_FAILURE_COPY[failure]}</p>
+			</div>
+		{/if}
 
-	<fieldset class="give-amounts">
-		<legend>{GIVE_COPY.cardAmountLegend}</legend>
-		{#each GIFT_PRESETS as amount (amount)}
+		<fieldset class="give-amounts">
+			<legend>{GIVE_COPY.cardAmountLegend}</legend>
+			{#each GIFT_PRESETS as amount (amount)}
+				<label class="give-amount">
+					<input type="radio" name="give-amount" value={String(amount)} bind:group={preset} />
+					${amount}
+				</label>
+			{/each}
 			<label class="give-amount">
-				<input type="radio" name="give-amount" value={String(amount)} bind:group={preset} />
-				${amount}
+				<input type="radio" name="give-amount" value="other" bind:group={preset} />
+				Other
 			</label>
-		{/each}
-		<label class="give-amount">
-			<input type="radio" name="give-amount" value="other" bind:group={preset} />
-			Other
-		</label>
-	</fieldset>
+		</fieldset>
 
-	{#if preset === 'other'}
-		<label for="give-other">{GIVE_COPY.cardOtherLabel}</label>
-		<input
-			id="give-other"
-			name="amount"
-			inputmode="numeric"
-			pattern="[0-9]*"
-			bind:value={other}
-			aria-invalid={failure === 'amount' ? 'true' : undefined}
-			aria-describedby={failure === 'amount' ? 'give-card-error' : undefined}
-		/>
-	{/if}
+		{#if preset === 'other'}
+			<label for="give-other">{GIVE_COPY.cardOtherLabel}</label>
+			<input
+				id="give-other"
+				name="amount"
+				inputmode="numeric"
+				pattern="[0-9]*"
+				bind:value={other}
+				aria-invalid={failure === 'amount' ? 'true' : undefined}
+				aria-describedby={failure === 'amount' ? 'give-card-error' : undefined}
+			/>
+		{/if}
 
-	<div class="honeypot" aria-hidden="true">
-		<label for="give-website">Website (leave blank)</label>
-		<input id="give-website" name="website" tabindex="-1" autocomplete="off" bind:value={website} />
-	</div>
+		<div class="honeypot" aria-hidden="true">
+			<label for="give-website">Website (leave blank)</label>
+			<input id="give-website" name="website" tabindex="-1" autocomplete="off" bind:value={website} />
+		</div>
 
-	<altcha-widget
-		bind:this={widgetEl}
-		challengeurl={GIVE_CHALLENGE_URL}
-		name="altcha"
-		auto="off"
-		label="Human verification"
-	></altcha-widget>
+		<altcha-widget
+			bind:this={widgetEl}
+			challengeurl={GIVE_CHALLENGE_URL}
+			name="altcha"
+			auto="off"
+			label="Human verification"
+		></altcha-widget>
 
-	<button class="button" type="submit" disabled={status === 'submitting'}>
-		{status === 'submitting' ? GIVE_COPY.cardBusy : GIVE_COPY.cardButton}
-	</button>
-</form>
+		<button class="button" type="submit" disabled={status === 'submitting'}>
+			{status === 'submitting' ? GIVE_COPY.cardBusy : GIVE_COPY.cardButton}
+		</button>
+	</form>
+{:else if giving === 'closed'}
+	<p data-testid="give-card-closed">{GIVE_FAILURE_COPY.closed}</p>
+{:else if giving === 'unreachable'}
+	<p data-testid="give-card-unreachable">{GIVE_FAILURE_COPY.unreachable}</p>
+{/if}
 <noscript><p>{GIVE_COPY.cardNoScript}</p></noscript>

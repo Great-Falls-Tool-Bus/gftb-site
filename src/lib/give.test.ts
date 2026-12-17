@@ -3,6 +3,7 @@ import path from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
 import { toContactPayload, TOOL_DONATION_TOPIC } from './contact-form';
 import {
+	cardGivingState,
 	checkoutUrlFrom,
 	GIFT_MAX_DOLLARS,
 	GIFT_MIN_DOLLARS,
@@ -37,14 +38,20 @@ describe('the give page flag', () => {
 		expect(read('vite.config.ts')).toContain("__GIVE_PAGE__: JSON.stringify(process.env.PUBLIC_GIVE_PAGE === '1')");
 	});
 
-	it('links the page from nowhere while it is closed', () => {
+	it('links the page from the footer and the sitemap, and only in a build that has it', () => {
+		expect(read('src/lib/nav-items.ts')).toMatch(
+			/\.\.\.\(GIVE_PAGE_BUILT\s*\?\s*\[\s*\{\s*label: 'Give',\s*href: '\/give\/',[^}]*footerGroup: 'Get involved' as const\s*\}\s*,?\s*\]\s*:\s*\[\]\)/u,
+		);
+		expect(read('src/lib/nav-items.ts')).toContain(
+			"const GIVE_PAGE_BUILT: boolean = typeof __GIVE_PAGE__ === 'undefined' ? false : __GIVE_PAGE__ === true;",
+		);
+		expect(read('src/routes/sitemap.xml/+server.ts')).toContain("if (__GIVE_PAGE__) pages.push('/give/');");
+		// No other page carries a literal link, so a build without the page links to it from nowhere.
 		for (const source of [
 			'src/routes/+layout.svelte',
 			'src/routes/+page.svelte',
 			'src/routes/join/+page.svelte',
-			'src/lib/nav-items.ts',
 			'src/lib/components/ContributeMenu.svelte',
-			'src/routes/sitemap.xml/+server.ts',
 		]) {
 			expect(read(source), source).not.toMatch(/["'`/]give\//u);
 		}
@@ -115,6 +122,42 @@ describe('the card step', () => {
 		expect(GIVE_FAILURE_COPY[giveFailureFor(429, { ok: false, error })]).toBe(line);
 	});
 
+	it('asks the members site whether card giving is open', async () => {
+		const hidden = () => Promise.reject(new TypeError('Failed to fetch'));
+		const modes: string[] = [];
+		const ask = (cors: () => Promise<{ status: number }>, noCors: () => Promise<{ status: number }>) =>
+			cardGivingState((mode) => {
+				modes.push(mode);
+				return mode === 'cors' ? cors() : noCors();
+			});
+		// Open: the challenge is readable. No second request is made.
+		expect(await ask(() => Promise.resolve({ status: 200 }), hidden)).toBe('open');
+		expect(modes).toEqual(['cors']);
+		// A readable 429 still comes from an open route.
+		expect(await ask(() => Promise.resolve({ status: 429 }), hidden)).toBe('open');
+		// Closed, as the members site answers today: 404 with no cross-origin header.
+		expect(await ask(hidden, () => Promise.resolve({ status: 0 }))).toBe('closed');
+		expect(await ask(() => Promise.resolve({ status: 404 }), hidden)).toBe('closed');
+		expect(await ask(() => Promise.resolve({ status: 503 }), hidden)).toBe('closed');
+		// Nothing answered at all.
+		expect(await ask(hidden, hidden)).toBe('unreachable');
+		expect(GIVE_FAILURE_COPY.closed).toBe('Card giving is not open yet. Cash, check and tools work today.');
+		expect(GIVE_FAILURE_COPY.unreachable).toBe('The members site could not be reached. Try again in a moment.');
+	});
+
+	it('says a card gift is possible only while card giving is open', () => {
+		const card = read('src/lib/components/GiveCard.svelte');
+		const open = card.slice(card.indexOf("{#if giving === 'open'}"), card.indexOf("{:else if giving === 'closed'}"));
+		const rest = card.slice(card.indexOf("{:else if giving === 'closed'}"));
+		for (const line of ['{GIVE_COPY.cardBody}', '{GIVE_COPY.cardRecipient}', 'GIVE_COPY.cardButton']) {
+			expect(open, line).toContain(line);
+			expect(rest, line).not.toContain(line);
+		}
+		// Scripts off: the JavaScript line, which is true open or closed.
+		expect(rest).toContain('<noscript><p>{GIVE_COPY.cardNoScript}</p></noscript>');
+		expect(read('src/lib/components/GivePage.svelte')).not.toMatch(/cardBody|cardRecipient|cardNoScript/u);
+	});
+
 	it('reads the Stripe return', () => {
 		expect(giftReturnFrom('?gift=thanks')).toBe('thanks');
 		expect(giftReturnFrom('?gift=cancelled')).toBe('cancelled');
@@ -162,12 +205,14 @@ describe('the give copy', () => {
 		// Decision 0026 section 3 item 3. The full merchant name is Jess's to give.
 		expect(GIVE_COPY.cardRecipient).toMatch(/\bJess is the recipient and the merchant\./u);
 		expect(GIVE_COPY.cardRecipient).not.toMatch(/Jess\s+[A-Z]/u);
-		expect(read('src/lib/components/GivePage.svelte')).toContain('{GIVE_COPY.cardRecipient}');
+		expect(read('src/lib/components/GiveCard.svelte')).toContain('{GIVE_COPY.cardRecipient}');
 	});
 
 	it('never ties membership to money on the page', () => {
 		for (const text of ALL_COPY) expect(membershipCopyViolations(text), text).toEqual([]);
-		expect(membershipCopyViolations(visibleSourceText(read('src/lib/components/GivePage.svelte')))).toEqual([]);
+		for (const source of ['src/lib/components/GivePage.svelte', 'src/lib/components/GiveCard.svelte']) {
+			expect(membershipCopyViolations(visibleSourceText(read(source))), source).toEqual([]);
+		}
 		expect(GIVE_COPY.lead).toMatch(/never changes anyone’s membership/u);
 	});
 

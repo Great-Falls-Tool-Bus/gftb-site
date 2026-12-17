@@ -1,11 +1,12 @@
 #!/usr/bin/env node
-// The give page's draft copy waits for Jess's read, so a build without
-// PUBLIC_GIVE_PAGE=1 must ship none of it. This reads every file a build
-// writes and refuses any members give address ("/api/give"), any plain string
-// literal of src/lib/give-copy.ts and any /give page.
+// Reads every file a build writes for the give page: the members give address
+// ("/api/give"), every plain string literal of src/lib/give-copy.ts and the
+// /give page.
 //
-// With --expect present it checks the opposite on the page-on build: every
-// one of those strings is there. That run proves the check can see them.
+// With --expect present, every one of those strings must be there. //:build
+// carries the give page (PUBLIC_GIVE_PAGE=1), and //:give_page_on_build_test
+// runs this mode over it. With --expect absent, the default, none may be
+// there: a build without the flag ships no give code.
 //
 // Usage: node scripts/check-give-page-off.mjs <build-dir> <give-copy.ts> [--expect absent|present]
 import { readFileSync, readdirSync, statSync } from 'node:fs';

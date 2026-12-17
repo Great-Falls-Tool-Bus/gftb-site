@@ -686,7 +686,7 @@ class RepositoryContractTests(unittest.TestCase):
             ":bazel_output_contract_test",
             ":browser_smoke_test",
             ":current_source_secret_scan_test",
-            ":give_page_off_build_test",
+            ":give_page_on_build_test",
             ":goals_manifest_drift_test",
             ":hours_manifest_drift_test",
             ":log_manifest_drift_test",
@@ -1017,19 +1017,22 @@ class RepositoryContractTests(unittest.TestCase):
             with self.subTest(flake=gone):
                 self.assertNotIn(gone, self.flake)
 
-    def test_committed_build_leaves_the_give_page_off(self) -> None:
-        # The public give page is built only by //:build_give_page. The served
-        # //:build never sets PUBLIC_GIVE_PAGE, so /give stays a 404 there.
+    def test_committed_build_carries_the_give_page(self) -> None:
+        # The served //:build sets PUBLIC_GIVE_PAGE to exactly 1, so /give is
+        # built. No second give build exists.
         build = re.search(r'js_run_binary\(\s*name = "build",.*?\n\)', self.build, re.DOTALL)
         self.assertIsNotNone(build)
-        self.assertNotIn("PUBLIC_GIVE_PAGE", build.group(0))
-        give = re.search(r'js_run_binary\(\s*name = "build_give_page",.*?\n\)', self.build, re.DOTALL)
-        self.assertIsNotNone(give)
-        self.assertIn('"PUBLIC_GIVE_PAGE": "1"', give.group(0))
-        # The output check reads the served build itself.
-        off = bazel_target(self.build, "give_page_off_build_test")
-        self.assertIn('"$(rootpath :build)"', off)
-        self.assertIn('entry_point = "scripts/check-give-page-off.mjs"', off)
+        self.assertIn('"PUBLIC_GIVE_PAGE": "1"', build.group(0))
+        self.assertNotIn('name = "build_give_page"', self.build)
+        self.assertNotIn('name = "give_page_off_build_test"', self.build)
+        # The output check reads the served build itself and expects the page.
+        on = bazel_target(self.build, "give_page_on_build_test")
+        self.assertIn('"$(rootpath :build)"', on)
+        self.assertIn('"present"', on)
+        self.assertIn('entry_point = "scripts/check-give-page-off.mjs"', on)
+        self.assertNotIn('"manual"', on)
+        browser = bazel_target(self.build, "give_page_browser_test")
+        self.assertIn('"GF_BROWSER_SMOKE_BUILD_DIR": "$(rootpath :build)"', browser)
 
     def test_e2e_spec_census_covers_every_spec(self) -> None:
         # Design contract test 5 (R583): the //:e2e_test spec list is exactly

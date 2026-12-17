@@ -12,7 +12,7 @@ export const GIVE_CHALLENGE_URL = 'https://members.greatfallstoolbus.org/api/giv
 /** Whole dollars, the members site's rule (`$lib/server/give/amount.ts` there). */
 export const GIFT_MIN_DOLLARS = 5;
 export const GIFT_MAX_DOLLARS = 500;
-/** The preset buttons. FOR-JESS: the figures are a draft. */
+/** The preset buttons. Jess ratified the figures on December 16, 2026. */
 export const GIFT_PRESETS = [10, 20, 50] as const;
 
 /** The amount as whole dollars, or null when it is outside the rule. */
@@ -51,6 +51,34 @@ export function giveFailureFor(status: number, body: unknown = null): GiveFailur
 	}
 	if (status === 404 || status === 503) return 'closed';
 	return 'unreachable';
+}
+
+/** Whether the members site takes card gifts now. */
+export type CardGiving = 'open' | 'closed' | 'unreachable';
+
+/**
+ * Ask the members site whether card giving is open. `get` requests the give
+ * challenge in the given mode. Open, that route answers with the cross-origin
+ * header, so the page can read it. While the members give switch is closed,
+ * the route answers 404 with no such header: the browser hides the answer and
+ * the request rejects exactly as it does when the network is down. A second
+ * request in no-cors mode tells the two apart. It resolves when the members
+ * site answered anything at all and rejects when nothing answered.
+ */
+export async function cardGivingState(
+	get: (mode: 'cors' | 'no-cors') => Promise<{ readonly status: number }>,
+): Promise<CardGiving> {
+	try {
+		const answer = await get('cors');
+		return answer.status === 404 || answer.status === 503 ? 'closed' : 'open';
+	} catch {
+		try {
+			await get('no-cors');
+			return 'closed';
+		} catch {
+			return 'unreachable';
+		}
+	}
 }
 
 /** The Stripe page the members site answered, or null when the answer is not one. */
