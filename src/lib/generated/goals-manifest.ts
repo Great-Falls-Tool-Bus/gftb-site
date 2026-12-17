@@ -155,7 +155,7 @@ export const publishedGoalEntries: GeneratedGoalEntry[] = [
 		metadata: {
 			kind: 'benefit',
 			order: 60,
-			title: 'A seat on the discuss list. A keyholder adds you.',
+			title: 'A seat on the discuss list, the club brain trust. A keyholder adds you.',
 			published: true,
 		},
 		text: '',
