@@ -24,7 +24,11 @@ directly (Recommended)"). The members site mails each keyholder directly and
 no list receives the message. The RSVP posts as a contact message whose name
 starts with `RSVP ` and whose message carries `Slot: <id>` and
 `Session: <label>` (operator interview 2026-10-02). No acknowledgement is
-sent. The list signup still posts to the separately owned `forms.latoolb.us`
+sent. The footer's site search is a plain GET form to
+`https://search.xoxd.ai/search` (Jess, 2026-12-16: "Site search via
+search.xoxd.ai"). It sends the words a person typed as `q` and the fixed
+`engines=gftb`, only when they submit it, with no script and no referrer. The
+list signup still posts to the separately owned `forms.latoolb.us`
 API. This repo neither implements nor administers either API, and the leak
 scan allows only those two members addresses.
 

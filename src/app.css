@@ -3014,6 +3014,67 @@ figcaption {
 	}
 }
 
+/* The site search (SiteSearch.svelte): a small row over the footer grid, on
+ * the grid's own width and left edge. The field keeps the opaque --panel fill,
+ * as the Tools window's field does. */
+.site-search {
+	display: grid;
+	grid-template-columns: minmax(0, 24rem);
+	gap: 0.4rem;
+	width: min(100% - 2rem, 72rem);
+	margin-inline: auto;
+	padding-top: 2rem;
+	color: var(--fg-muted);
+	font-family: var(--font-sans);
+	font-size: 0.78rem;
+}
+
+.site-search label {
+	color: var(--fg);
+	font-size: 0.85rem;
+	font-weight: 700;
+}
+
+.site-search__row {
+	display: flex;
+	gap: 0.5rem;
+}
+
+.site-search input[type='search'] {
+	flex: 1 1 8rem;
+	min-width: 0;
+	min-height: 2.75rem;
+	border: 1px solid var(--accent);
+	border-radius: 0;
+	padding: 0.5rem 0.75rem;
+	background: var(--panel);
+	color: var(--fg);
+	/* 16px or more, so a phone does not zoom the page on focus. */
+	font-size: 1rem;
+	appearance: none;
+}
+
+.site-search input[type='search']:focus-visible {
+	outline: 2px solid var(--highlight-edge);
+	outline-offset: 2px;
+}
+
+.site-search .button {
+	min-height: 2.75rem;
+	padding: 0.5rem 0.9rem;
+	font-size: 0.95rem;
+}
+
+.site-search p {
+	margin: 0;
+}
+
+@media (min-width: 48rem) {
+	.site-search {
+		width: min(100% - 4rem, 72rem);
+	}
+}
+
 /* Footer grid, carrying the old apex footer lesson (fix #103, f8b599e):
  * exactly one direct child per template track — multi-line columns nest
  * their lines inside their one cell (see .site-footer__intro), so an added
