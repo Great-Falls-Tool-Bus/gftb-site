@@ -146,7 +146,7 @@ for (const { label, width } of widths) {
 			);
 			await expect(actions.getByRole('link', { name: 'Sign in', exact: true })).toHaveAttribute('href', SIGN_IN_URL);
 			await expectInsideViewport(page, '#applications .join-actions .button');
-			await expect(page.locator('#steps ol li')).toHaveCount(6);
+			await expect(page.locator('#steps ol li')).toHaveCount(5);
 			expect(await horizontalOverflow(page)).toBeLessThanOrEqual(0);
 		});
 
@@ -196,7 +196,7 @@ for (const { label, width } of widths) {
 			);
 			// The manifest adds nothing to this page: one Apply and one Sign in.
 			await expect(applications.locator('.join-actions a')).toHaveCount(2);
-			await expect(page.locator('#steps ol li')).toHaveCount(6);
+			await expect(page.locator('#steps ol li')).toHaveCount(5);
 			await expectInsideViewport(page, '#applications .join-actions a');
 			expect(await horizontalOverflow(page)).toBeLessThanOrEqual(0);
 		});

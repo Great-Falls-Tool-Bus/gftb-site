@@ -170,7 +170,7 @@ test.describe('copy de-slop acceptance (restoration PR-5)', () => {
 		// page breaks the strict-mode locator in e2e/home-goals.spec.ts.
 		await expect(page.locator('#status footer')).toHaveCount(0);
 		// Under the 2026-09-19 ruling, the sentence links to contact before the two button links.
-		await expect(page.locator('#contact a')).toHaveCount(3);
+		await expect(page.locator('#contact a')).toHaveCount(2);
 		await expect(page.locator('#contact a').first()).toHaveAttribute('href', '/contact');
 	});
 

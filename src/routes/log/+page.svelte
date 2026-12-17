@@ -26,7 +26,6 @@
 	<div class="log-layout">
 		<div class="log-layout__main">
 			<h1>Public log</h1>
-			<p class="muted">Short, reviewed entries about public project progress.</p>
 
 			<div class="log-layout__inline">
 				<HoursBand id="hours-inline" />

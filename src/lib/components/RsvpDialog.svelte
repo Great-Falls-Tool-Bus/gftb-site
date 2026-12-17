@@ -321,8 +321,8 @@
 							label="Human verification"
 						></altcha-widget>
 						<p class="form-help">
-							A private, puzzle-free proof-of-work check runs in your browser before the RSVP goes. If it cannot run,
-							send your RSVP by email instead.
+							A short check runs in your browser before the RSVP goes. If it cannot run, send your RSVP by email
+							instead.
 						</p>
 
 						<p class="rsvp-dialog__privacy">

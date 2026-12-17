@@ -20,10 +20,9 @@ export const INTEREST_PATH = '/contact';
 
 /** The steps every applicant takes, in order. */
 export const JOIN_STEPS: readonly string[] = [
-	'Apply with your name, an email address, and when you could visit. Members are adults 18 and older.',
+	'Apply with your name, an email address, and when you could visit.',
 	'Confirm your email address.',
-	'A keyholder replies, usually within three business days, to arrange a tour.',
-	'Take an in-person tour of the bus with a keyholder.',
-	'A keyholder approves your application.',
+	'A keyholder replies, usually within three business days, to arrange an in-person tour of the bus.',
+	'After the tour, a keyholder approves your application.',
 	'Sign in to the member app and agree to the Member Agreement to become an active member.',
 ];

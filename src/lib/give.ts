@@ -37,14 +37,7 @@ export function toGivePayload(amount: number, website: string, altcha = ''): Giv
 
 /** Why the card step did not go on to Stripe. */
 export type GiveFailure =
-	| 'amount'
-	| 'verification'
-	| 'rate-limited'
-	| 'address-limit'
-	| 'busy'
-	| 'closed'
-	| 'unreachable'
-	| 'timeout';
+	'amount' | 'verification' | 'rate-limited' | 'address-limit' | 'busy' | 'closed' | 'unreachable' | 'timeout';
 
 /** Read a refusal of the members site's give route, `{ ok: false, error }`. */
 export function giveFailureFor(status: number, body: unknown = null): GiveFailure {

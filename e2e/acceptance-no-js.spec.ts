@@ -101,7 +101,7 @@ test.describe('JavaScript disabled', () => {
 		// otherwise substring-match this heading query.
 		await expect(page.getByRole('heading', { name: 'Public log', exact: true })).toBeVisible();
 		await expect(page.getByRole('heading', { name: 'History', exact: true })).toHaveCount(0);
-		await expect(page.getByRole('heading', { name: 'Contact and discussion' })).toBeVisible();
+		await expect(page.getByRole('heading', { name: 'Contact', exact: true })).toBeVisible();
 	});
 
 	test('the public log row and archive render their real state from the static build', async ({ page }) => {
@@ -121,13 +121,8 @@ test.describe('JavaScript disabled', () => {
 			const titleLink = row.locator('h3 a');
 			await expect(titleLink).toHaveText(entry.metadata.title);
 			await expect(titleLink).toHaveAttribute('href', `/log/${entry.slug}`);
-			// Operator ruling 2026-08-30: each home row is a citation with a
-			// read-more link (scope superseded 2026-09-01: five rows, not one;
-			// the citation form stands).
-			await expect(row.getByRole('link', { name: 'Read the full entry' })).toHaveAttribute(
-				'href',
-				`/log/${entry.slug}`,
-			);
+			// The title is the row's one link to the entry.
+			await expect(row.getByRole('link')).toHaveCount(1);
 			// Each title renders exactly once on the homepage.
 			await expect(page.getByRole('heading', { level: 3, name: entry.metadata.title, exact: true })).toHaveCount(1);
 			// Featured-image home integration (the 2026-09-01 batch's deferred
@@ -270,7 +265,7 @@ test.describe('JavaScript disabled', () => {
 		// The explainer page stays reachable by its own address, with its prose.
 		await page.goto('/join/');
 		await expect(page.getByRole('heading', { level: 1 })).toHaveText('Join the Tool Bus');
-		await expect(page.locator('#steps ol li')).toHaveCount(6);
+		await expect(page.locator('#steps ol li')).toHaveCount(5);
 		await expect(page.locator('#applications')).toContainText('Applications are open.');
 		// Apply is a plain link to the application form, so it needs no script.
 		await expect(page.locator('#applications').getByRole('link', { name: 'Apply', exact: true })).toHaveAttribute(

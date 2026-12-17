@@ -140,17 +140,6 @@ export const publishedGoalEntries: GeneratedGoalEntry[] = [
 		sourcePath: 'src/content/goals/73-help-bank.md',
 	},
 	{
-		slug: '80-benefit-membership',
-		metadata: {
-			kind: 'benefit',
-			order: 10,
-			title: 'Membership in a tool library run by its members.',
-			published: true,
-		},
-		text: '',
-		sourcePath: 'src/content/goals/80-benefit-membership.md',
-	},
-	{
 		slug: '81-benefit-email',
 		metadata: {
 			kind: 'benefit',
@@ -166,7 +155,7 @@ export const publishedGoalEntries: GeneratedGoalEntry[] = [
 		metadata: {
 			kind: 'benefit',
 			order: 60,
-			title: 'A seat on the discuss list, the club brain trust. A keyholder adds you.',
+			title: 'A seat on the discuss list. A keyholder adds you.',
 			published: true,
 		},
 		text: '',
@@ -188,7 +177,7 @@ export const publishedGoalEntries: GeneratedGoalEntry[] = [
 		metadata: {
 			kind: 'benefit',
 			order: 30,
-			title: 'A members area, where you agree to the Member Agreement and see your loans.',
+			title: 'A members area that shows your loans.',
 			published: true,
 		},
 		text: '',

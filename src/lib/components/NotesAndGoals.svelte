@@ -189,7 +189,6 @@
 		<WiperControls {engine} />
 	{/if}
 	<p class="source-link goal-list__source">
-		<span>These notes live in git. Anyone can propose an edit.</span>
 		<a href={collectionUrl} target="_blank" rel="noopener external">Edit these notes on GitHub</a>
 	</p>
 </div>

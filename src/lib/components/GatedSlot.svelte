@@ -41,7 +41,7 @@
 	/** House styling by what the item is and where it sits. */
 	function itemClass(item: SurfaceItem): string {
 		if (slot !== 'faq-actions' && slot !== 'join-sign-in') return '';
-		return item.kind === 'apply' ? 'button' : 'join-actions__sign-in';
+		return item.kind === 'apply' ? 'button' : 'button button--secondary join-actions__sign-in';
 	}
 
 	function current(item: SurfaceItem): 'page' | undefined {
