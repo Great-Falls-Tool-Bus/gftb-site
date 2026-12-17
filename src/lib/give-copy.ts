@@ -5,7 +5,8 @@
 // is FOR-JESS.md in the lane's receipt folder.
 //
 // Rules this copy keeps: no tax deductibility claim, no nonprofit or entity
-// status, no address and no payee name, none of which is in the records.
+// status, no address and no payee name for a check, none of which is in the
+// records. The card recipient is named by first name only.
 // "Contribution" over "donation" for money (ADR 0016 section 2 item 2).
 
 import { GIFT_MAX_DOLLARS, GIFT_MIN_DOLLARS } from './give.js';
@@ -17,6 +18,12 @@ export const GIVE_COPY = Object.freeze({
 
 	cardTitle: 'Card',
 	cardBody: 'Give once by card on a page Stripe hosts. The Tool Bus never sees your card number.',
+	// DRAFT, waits for Jess's read. Decision 0026 section 3 item 3 asks the page
+	// to name the recipient and the merchant before any live card gift. Item 1
+	// names them: a personal Stripe account controlled by Jess, for now. The
+	// merchant name as Stripe shows it is hers to give, so none is written here.
+	cardRecipient:
+		'For now, card gifts go to a personal Stripe account that Jess controls. Jess is the recipient and the merchant.',
 	cardAmountLegend: 'Amount',
 	cardOtherLabel: `Other amount, whole dollars from ${GIFT_MIN_DOLLARS} to ${GIFT_MAX_DOLLARS}`,
 	cardAmountError: `Pick an amount, or type whole dollars from ${GIFT_MIN_DOLLARS} to ${GIFT_MAX_DOLLARS}.`,

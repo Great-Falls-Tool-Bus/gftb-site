@@ -28,6 +28,7 @@ test.describe('a missing path', () => {
 			// The body, not the shell. A fallback shell passes a byte-count check
 			// and fails every one of these.
 			await expect(page.getByRole('heading', { name: 'That page is not here.', level: 1 })).toBeVisible();
+			await expect(page.locator('main .lede')).toHaveText('Check the address, or start from the front page.');
 			await expect(page.getByRole('link', { name: 'Back to the front page' })).toHaveAttribute('href', '/');
 			expect(await page.title(), `title for ${missing}`).toBe('Page not found · Great Falls Tool Bus');
 

@@ -41,6 +41,12 @@ interface FooterNavItem extends NavItemBase {
 
 export type NavItem = HeaderNavItem | FooterNavItem;
 
+// The LA voice translator link stays out of the footer until a visitor can
+// open a room from outside its private network (Jess, December 16, 2026:
+// "Hide until it works"). Set this to true to put the link back. The footer
+// spec reads it, and the leak scan still allows the address.
+export const SHOW_TRANSLATOR_LINK: boolean = false;
+
 export const navItems: NavItem[] = [
 	{ label: 'Log', href: '/log/', match: ['/log'], primary: true },
 	{ label: 'Contact', href: '/contact/', match: ['/contact'], primary: true },
@@ -102,7 +108,7 @@ export const navItems: NavItem[] = [
 	{ label: 'Legal', href: '/legal/', match: ['/legal'], footerGroup: 'Site' },
 	// Same-origin resource, not an outbound destination, so a plain anchor.
 	{ label: 'Sitemap', href: '/sitemap.xml', match: [], footerGroup: 'Site' },
-	// Two public services run by xoxd.ai in Lewiston (Jess, December 16, 2026,
+	// Public services run by xoxd.ai in Lewiston (Jess, December 16, 2026,
 	// TIN-3814 comment 2c94aef3). Each label is the service's own page title.
 	// The address is its bare home page: no query, no tracking parameter and
 	// nothing about the visitor. ExternalLink sends no referrer.
@@ -113,13 +119,17 @@ export const navItems: NavItem[] = [
 		footerGroup: 'xoxd.ai',
 		external: true,
 	},
-	{
-		label: 'LA voice translator',
-		href: 'https://latranslate.xoxd.ai/',
-		match: [],
-		footerGroup: 'xoxd.ai',
-		external: true,
-	},
+	...(SHOW_TRANSLATOR_LINK
+		? [
+				{
+					label: 'LA voice translator',
+					href: 'https://latranslate.xoxd.ai/',
+					match: [],
+					footerGroup: 'xoxd.ai' as const,
+					external: true,
+				},
+			]
+		: []),
 ];
 
 /** Header bar items — derived, never hand-duplicated. */

@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { SHOW_TRANSLATOR_LINK } from '../src/lib/nav-items';
 
 // B4 covers the footer grid across breakpoints. In #103, a line outside its cell became an
 // extra track. Below 48rem the footer must stack.
@@ -137,11 +138,15 @@ test('the xoxd.ai group links search and the translator by their own names', asy
 			rel: 'external noopener noreferrer',
 			target: '_blank',
 		},
-		{
-			text: 'LA voice translator',
-			href: 'https://latranslate.xoxd.ai/',
-			rel: 'external noopener noreferrer',
-			target: '_blank',
-		},
+		...(SHOW_TRANSLATOR_LINK
+			? [
+					{
+						text: 'LA voice translator',
+						href: 'https://latranslate.xoxd.ai/',
+						rel: 'external noopener noreferrer',
+						target: '_blank',
+					},
+				]
+			: []),
 	]);
 });

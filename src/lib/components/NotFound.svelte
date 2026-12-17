@@ -11,8 +11,8 @@
 	const heading = $derived(status === 404 ? 'That page is not here.' : 'Something went wrong.');
 	const detail = $derived(
 		status === 404
-			? 'The Great Falls Tool Bus site is a single public page, so most addresses below it never existed. The front page carries the current status, the public log, and the contact form.'
-			: 'The page could not be shown. The front page carries the current status, the public log, and the contact form.',
+			? 'Check the address, or start from the front page.'
+			: 'The page could not be shown. Try again, or start from the front page.',
 	);
 </script>
 
