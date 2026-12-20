@@ -210,7 +210,17 @@ function expectOneSearch(seen: SearchRequest[], words: string, origin: string) {
 
 test('every page has one site search in the footer, and asks search.xoxd.ai for nothing', async ({ page, baseURL }) => {
 	const seen = await captureSearch(page, baseURL ?? '');
-	for (const path of ['/', '/join/', '/contact/', '/log/', '/legal/', '/privacy/', '/refund-policy/', '/tools/', '/nope']) {
+	for (const path of [
+		'/',
+		'/join/',
+		'/contact/',
+		'/log/',
+		'/legal/',
+		'/privacy/',
+		'/refund-policy/',
+		'/tools/',
+		'/nope',
+	]) {
 		await page.goto(path);
 		await page.waitForLoadState('networkidle');
 		await expect(page.locator('.site-search'), path).toHaveCount(1);

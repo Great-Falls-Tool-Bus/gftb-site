@@ -54,7 +54,10 @@ describe('parseSiteSearch', () => {
 	});
 
 	it('lists a page once and reads ten results at most', () => {
-		const many = Array.from({ length: 14 }, (_, index) => ({ ...HIT, url: `https://greatfallstoolbus.org/log/${index}/` }));
+		const many = Array.from({ length: 14 }, (_, index) => ({
+			...HIT,
+			url: `https://greatfallstoolbus.org/log/${index}/`,
+		}));
 		expect(parseSiteSearch({ ready: true, results: many })).toHaveLength(SITE_SEARCH_MAX);
 		expect(parseSiteSearch({ ready: true, results: [HIT, HIT] })).toHaveLength(1);
 	});

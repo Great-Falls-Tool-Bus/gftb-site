@@ -18,13 +18,7 @@ import { promises as fs } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import {
-	CARDS_URL,
-	diffTools,
-	readToolsFeed,
-	readToolsManifest,
-	renderToolsManifest,
-} from './lib/tools-content.mjs';
+import { CARDS_URL, diffTools, readToolsFeed, readToolsManifest, renderToolsManifest } from './lib/tools-content.mjs';
 
 // `bazel run //:*_write` (tools/bazel/in_workspace.mjs) names the checkout;
 // the read-only drift test and a direct run use this file's own tree.
@@ -56,7 +50,8 @@ async function readLiveFeed() {
 
 function report(read) {
 	if (read.skipped > 0) console.warn(`tools-manifest: skipped ${read.skipped} row(s) with no good slug or name`);
-	if (read.dropped.length > 0) console.log(`tools-manifest: dropped feed field(s) not shown here: ${read.dropped.join(', ')}`);
+	if (read.dropped.length > 0)
+		console.log(`tools-manifest: dropped feed field(s) not shown here: ${read.dropped.join(', ')}`);
 	if (read.private.length > 0)
 		console.warn(`tools-manifest: PRIVATE-LOOKING FIELD IN THE PUBLIC FEED, dropped: ${read.private.join(', ')}`);
 }
@@ -69,7 +64,9 @@ async function main() {
 		const { fetchedAt, tools, extra } = readToolsManifest(committed);
 		if (extra.length > 0) throw new Error(`tools-manifest-check: unexpected key(s): ${extra.join(', ')}`);
 		if (renderToolsManifest(tools, fetchedAt) !== committed)
-			throw new Error('tools-manifest-check: the committed file is not what the generator writes. Run just tools-manifest-build');
+			throw new Error(
+				'tools-manifest-check: the committed file is not what the generator writes. Run just tools-manifest-build',
+			);
 		console.log(`tools-manifest-check: ${tools.length} tool(s), read ${fetchedAt}, generator-shaped`);
 		return;
 	}
@@ -101,7 +98,9 @@ async function main() {
 	}
 	await fs.mkdir(path.dirname(OUT_FILE), { recursive: true });
 	await fs.writeFile(OUT_FILE, renderToolsManifest(read.tools, fetchedAt));
-	console.log(`tools-manifest-build: ${read.tools.length} tool(s) -> src/lib/generated/tools-manifest.json (read ${fetchedAt})`);
+	console.log(
+		`tools-manifest-build: ${read.tools.length} tool(s) -> src/lib/generated/tools-manifest.json (read ${fetchedAt})`,
+	);
 }
 
 main().catch((err) => {

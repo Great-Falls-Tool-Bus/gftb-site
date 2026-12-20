@@ -84,7 +84,15 @@ test.describe('with scripts off', () => {
 test('a tool page shows the status the members site gives today', async ({ page, baseURL }) => {
 	await installExternalGuard(page, baseURL ?? '');
 	await routeToolCards(page, {
-		tools: [{ slug: FIRST.slug, name: FIRST.name, use: 'build', availability: { status: 'on_loan', text: 'On loan' }, photo: null }],
+		tools: [
+			{
+				slug: FIRST.slug,
+				name: FIRST.name,
+				use: 'build',
+				availability: { status: 'on_loan', text: 'On loan' },
+				photo: null,
+			},
+		],
 	});
 	await page.goto(`/tools/${FIRST.slug}/`);
 	await expect(page.locator('.tool-page__status')).toHaveText('On loan');

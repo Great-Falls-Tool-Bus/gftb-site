@@ -33,11 +33,11 @@ export const publicTools: readonly PublicTool[] = manifest.tools.map((tool) => {
 	const nth = (named.get(key) ?? 0) + 1;
 	named.set(key, nth);
 	return {
-	slug: tool.slug,
-	name: nth > 1 ? `${tool.name} (${nth})` : tool.name,
-	use: TOOL_USES.find((known) => known === tool.use) ?? 'more',
-	category: tool.category,
-	photo: tool.photo,
+		slug: tool.slug,
+		name: nth > 1 ? `${tool.name} (${nth})` : tool.name,
+		use: TOOL_USES.find((known) => known === tool.use) ?? 'more',
+		category: tool.category,
+		photo: tool.photo,
 	};
 });
 

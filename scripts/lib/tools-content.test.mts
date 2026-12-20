@@ -62,7 +62,10 @@ describe('readToolsFeed', () => {
 	});
 
 	it('refuses a photo that is not a members tool photo', () => {
-		for (const src of ['https://example.org/a.jpg', `https://members.greatfallstoolbus.org/tools/photo/${HASH}/480.png`]) {
+		for (const src of [
+			'https://example.org/a.jpg',
+			`https://members.greatfallstoolbus.org/tools/photo/${HASH}/480.png`,
+		]) {
 			expect(readToolsFeed({ tools: [row({ photo: { ...PHOTO, src } })] }).tools[0].photo).toBeNull();
 		}
 	});
@@ -103,7 +106,9 @@ describe('readToolsFeed', () => {
 });
 
 describe('the manifest file', () => {
-	const tools = readToolsFeed({ tools: [row(), row({ slug: 'saw', name: 'Saw', category: 'other', photo: null })] }).tools;
+	const tools = readToolsFeed({
+		tools: [row(), row({ slug: 'saw', name: 'Saw', category: 'other', photo: null })],
+	}).tools;
 	const source = renderToolsManifest(tools, '2026-12-20T19:00:00Z');
 
 	it('reads back to the same bytes', () => {
@@ -135,7 +140,9 @@ describe('diffTools', () => {
 	});
 
 	it('names a new tool, a removed tool and a changed one', () => {
-		const live = readToolsFeed({ tools: [row({ name: 'Cordless drill, 18 volt' }), row({ slug: 'tent', name: 'Tent' })] }).tools;
+		const live = readToolsFeed({
+			tools: [row({ name: 'Cordless drill, 18 volt' }), row({ slug: 'tent', name: 'Tent' })],
+		}).tools;
 		expect(diffTools(committed, live)).toEqual([
 			'new tool with no page: tent',
 			'changed in the feed: cordless-drill',
