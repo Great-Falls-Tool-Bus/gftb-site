@@ -1,21 +1,73 @@
 <script lang="ts">
-	// Search of this site's public pages, in the footer of every page. A plain
-	// GET form: no script, and the browser asks search.xoxd.ai for nothing until
-	// a person submits it. `engines=gftb` limits the search to the club's own
-	// pages, so the words reach no outside search engine. `rel="noreferrer"`
-	// asks the browser to send no referrer. A browser that ignores it on a form
-	// sends the site's address alone, by its default policy, and not the page.
+	// Search of this site's public pages, in the footer of every page. In the
+	// served HTML it is a plain GET form: no script, and the browser asks
+	// search.xoxd.ai for nothing until a person submits it. `engines=gftb`
+	// limits the search to the club's own pages, so the words reach no outside
+	// search engine. `rel="noreferrer"` asks the browser to send no referrer. A
+	// browser that ignores it on a form sends the site's address alone, by its
+	// default policy, and not the page.
+	//
+	// With scripts on, a submit lists the results under the box, read as JSON
+	// from the same service by this site's own code (src/lib/site-search.ts).
+	// Focus stays in the field and a status line says how many there are. If
+	// that read fails, the index is not ready or it finds nothing, the form
+	// submits itself the plain way and the results open on search.xoxd.ai.
+	//
 	// It is separate from the Tools window's search, which opens the members
 	// Tools page.
+	import { onMount } from 'svelte';
+	import { afterNavigate } from '$app/navigation';
+	import { fetchSiteSearch, resultCountLine, type SiteSearchResult } from '#lib/site-search.js';
+
+	let form = $state<HTMLFormElement>();
+	let enhanced = $state(false);
+	let busy = $state(false);
+	let results = $state<SiteSearchResult[]>([]);
+	let status = $state('');
+
+	onMount(() => {
+		enhanced = true;
+	});
+
+	// The footer outlives a page change. A result that was followed takes the
+	// old list with it.
+	afterNavigate(({ type }) => {
+		if (type === 'enter') return;
+		results = [];
+		status = '';
+	});
+
+	async function search(event: SubmitEvent) {
+		const field = form?.elements.namedItem('q');
+		if (!(field instanceof HTMLInputElement) || !form) return;
+		event.preventDefault();
+		if (busy) return;
+		const words = field.value.trim();
+		if (words === '') return;
+		busy = true;
+		status = 'Searching';
+		const found = await fetchSiteSearch(words);
+		busy = false;
+		if (found === null) {
+			// The plain form. submit() fires no submit event, so this runs once.
+			status = '';
+			form.submit();
+			return;
+		}
+		results = found;
+		status = resultCountLine(found.length, words);
+	}
 </script>
 
 <form
+	bind:this={form}
 	class="site-search"
 	role="search"
 	aria-label="This site"
 	method="GET"
 	action="https://search.xoxd.ai/search"
 	rel="noreferrer"
+	onsubmit={search}
 >
 	<input type="hidden" name="engines" value="gftb" />
 	<label for="site-search">Search this site</label>
@@ -28,10 +80,23 @@
 			autocomplete="off"
 			spellcheck="false"
 			enterkeyhint="search"
-			aria-describedby="site-search-note"
+			aria-describedby={enhanced ? undefined : 'site-search-note'}
 			required
 		/>
 		<button class="button button--secondary" type="submit">Search</button>
 	</div>
-	<p id="site-search-note">Results open on search.xoxd.ai.</p>
+	{#if !enhanced}
+		<p id="site-search-note">Results open on search.xoxd.ai.</p>
+	{/if}
+	<p class="site-search__status" role="status">{status}</p>
+	{#if results.length > 0}
+		<ol class="site-search__results">
+			{#each results as result (result.path)}
+				<li>
+					<a href={result.path}>{result.title}</a>
+					{#if result.line}<span>{result.line}</span>{/if}
+				</li>
+			{/each}
+		</ol>
+	{/if}
 </form>
