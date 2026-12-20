@@ -9,7 +9,7 @@
 	import ThemeSwitcher from '#lib/components/ThemeSwitcher.svelte';
 	import ContributeMenu from '#lib/components/ContributeMenu.svelte';
 	import { buildShaShort } from '#lib/build-info.js';
-	import { footerNavGroups, isActivePath, primaryNavItems } from '#lib/nav-items.js';
+	import { footerNavGroups, GIVE_PAGE_BUILT, isActivePath, primaryNavItems } from '#lib/nav-items.js';
 	import TailnetPrompt from '#lib/components/TailnetPrompt.svelte';
 	import { gatedSurface } from '#lib/gated/surface.svelte.js';
 	import { pageTitle } from '#lib/page-title.js';
@@ -284,6 +284,14 @@
 					href="/join/"
 					aria-current={isActivePath(currentPath, ['/join']) ? 'page' : undefined}>Join</a
 				>
+				<!-- Give is a plain link at every width, in a build that has the
+				     page (Jess, December 20, 2026). The footer keeps its own Give
+				     link under Get involved. -->
+				{#if GIVE_PAGE_BUILT}
+					<a data-give="header" href="/give/" aria-current={isActivePath(currentPath, ['/give']) ? 'page' : undefined}
+						>Give</a
+					>
+				{/if}
 				<a data-public-member="sign-in" href="https://members.greatfallstoolbus.org/login">Sign in</a>
 				<!-- D01 placement: the mode switch rides the third header column
 				     beside the anchors — the demo's AppBar.Trail position. -->

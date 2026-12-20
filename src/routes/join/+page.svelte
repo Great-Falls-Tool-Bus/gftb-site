@@ -1,6 +1,7 @@
 <script lang="ts">
 	import ToolsWindow from '#lib/components/ToolsWindow.svelte';
 	import { INTEREST_PATH, JOIN_STEPS, MEMBER_INTAKE } from '#lib/membership.js';
+	import { GIVE_PAGE_BUILT } from '#lib/nav-items.js';
 
 	// MEMBER_INTAKE in src/lib/membership.ts selects the intake message. The member app owns
 	// applications. Apply and Sign in are plain links to it in the served HTML (operator
@@ -69,6 +70,9 @@
 					you're not sure if we'd want something,
 					<a href="/contact">send us a message</a>.
 				</p>
+				{#if GIVE_PAGE_BUILT}
+					<p data-give="join">Anyone can give on the <a href="/give/">Give page</a>, member or not.</p>
+				{/if}
 			</section>
 		</div>
 	</article>

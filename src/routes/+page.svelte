@@ -14,6 +14,7 @@
 	import ToolsWindow from '#lib/components/ToolsWindow.svelte';
 	import NoticesBand from '#lib/components/NoticesBand.svelte';
 	import { TOOLS_SHOP } from '#lib/tools-copy.js';
+	import { GIVE_PAGE_BUILT } from '#lib/nav-items.js';
 
 	// Scroll-reveal (D04): each below-hero section arms with a per-item
 	// 70ms stagger. The hidden start state only exists under
@@ -306,6 +307,9 @@
 					screwdrivers, life vests (personal floatation devices), skis and ski poles, snowshoes, sleds, and toboggans.
 					Items should be in good condition and working. If you're not sure if we'd want something,
 					<a href="/contact">send us a message</a>.
+					{#if GIVE_PAGE_BUILT}
+						<span data-give="home">Anyone can give on the <a href="/give/">Give page</a>.</span>
+					{/if}
 				</dd>
 				<dt>Why do you have a purple bus? Is the Tool Bus part of CityLink?</dt>
 				<dd>

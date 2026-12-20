@@ -165,8 +165,10 @@ test.describe('JavaScript disabled', () => {
 		// items in the served HTML (operator rulings 2026-11-14), so they are
 		// there without scripts. Tools (TIN-3814) is a plain link to the members
 		// Tools pages, just before Join, for the same reason.
+		// Give follows Join in a build that has the give page.
+		const giveBuilt = (await page.request.get('/give/')).status() === 200;
 		const headerLinks = page.getByRole('navigation', { name: 'Main navigation' }).getByRole('link');
-		await expect(headerLinks).toHaveCount(primaryNavItems.length + 3);
+		await expect(headerLinks).toHaveCount(primaryNavItems.length + 3 + (giveBuilt ? 1 : 0));
 		await expect(page.locator(`.site-nav a[data-public-member="tools"][href="${TOOLS_URL}"]`)).toHaveCount(1);
 		await expect(page.locator('.site-nav a[data-public-join="header"][href="/join/"]')).toHaveCount(1);
 		await expect(
@@ -180,6 +182,7 @@ test.describe('JavaScript disabled', () => {
 			/^Discussion archive/u,
 			'Tools',
 			'Join',
+			...(giveBuilt ? ['Give'] : []),
 			'Sign in',
 		]);
 

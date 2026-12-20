@@ -46,14 +46,27 @@ describe('the give page flag', () => {
 			"const GIVE_PAGE_BUILT: boolean = typeof __GIVE_PAGE__ === 'undefined' ? false : __GIVE_PAGE__ === true;",
 		);
 		expect(read('src/routes/sitemap.xml/+server.ts')).toContain("if (__GIVE_PAGE__) pages.push('/give/');");
-		// No other page carries a literal link, so a build without the page links to it from nowhere.
-		for (const source of [
-			'src/routes/+layout.svelte',
-			'src/routes/+page.svelte',
-			'src/routes/join/+page.svelte',
-			'src/lib/components/ContributeMenu.svelte',
-		]) {
-			expect(read(source), source).not.toMatch(/["'`/]give\//u);
+		// The header, the home page and the join page each hold one Give link,
+		// inside a block the same constant opens, so a build without the page
+		// links to it from nowhere. The Contribute menu holds none.
+		const guarded = /\{#if GIVE_PAGE_BUILT\}[\s\S]*?\{\/if\}/gu;
+		const literal = /["'`/]give\//u;
+		for (const source of ['src/routes/+layout.svelte', 'src/routes/+page.svelte', 'src/routes/join/+page.svelte']) {
+			const blocks = read(source).match(guarded) ?? [];
+			expect(blocks, source).toHaveLength(1);
+			expect(blocks[0].match(/href="\/give\/"/gu) ?? [], source).toHaveLength(1);
+			expect(read(source).replace(guarded, ''), source).not.toMatch(literal);
+		}
+		expect(read('src/lib/components/ContributeMenu.svelte')).not.toMatch(literal);
+	});
+
+	it('words the Give links without pressure and without the word the copy rule refuses', () => {
+		for (const source of ['src/routes/+layout.svelte', 'src/routes/+page.svelte', 'src/routes/join/+page.svelte']) {
+			for (const block of read(source).match(/\{#if GIVE_PAGE_BUILT\}[\s\S]*?\{\/if\}/gu) ?? []) {
+				const text = visibleSourceText(block);
+				expect(text, source).not.toMatch(/donat/iu);
+				expect(membershipCopyViolations(text), source).toEqual([]);
+			}
 		}
 	});
 });
