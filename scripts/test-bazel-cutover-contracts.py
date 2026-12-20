@@ -757,6 +757,18 @@ class RepositoryContractTests(unittest.TestCase):
                 self.assertTrue(triggers)
                 self.assertLessEqual(triggers, {"schedule", "workflow_dispatch"})
 
+        # The daily tool page check opens a pull request from its own branch.
+        # It runs the two recipes, never pushes with git and never names main
+        # as a branch to write.
+        refresh = self.workflows["tools-manifest-refresh.yml"]
+        self.assertIn("just tools-manifest-check-live", refresh)
+        self.assertIn("just tools-manifest-build", refresh)
+        self.assertIn("BRANCH: bot/tools-manifest", refresh)
+        self.assertIn("runs-on: tinyland-nix", refresh)
+        self.assertIn("persist-credentials: false", refresh)
+        self.assertNotRegex(refresh, r"git push|--force|pull_request_target|gh pr merge")
+        self.assertNotRegex(refresh, r"(?m)^\s*BRANCH:\s*main\s*$")
+
     def test_manifest_conforms_to_the_exact_signed_schema_163_carrier(self) -> None:
         schema_path = ROOT / "docs/schemas/tinyland-repo-manifest.v2.schema.json"
         self.assertEqual(sha256(schema_path), SCAFFOLD_SCHEMA_SHA256)

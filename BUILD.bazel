@@ -640,6 +640,7 @@ py_test(
         ":current_source_secret_scan_srcs",
         ".github/lanes.json",
         ".github/workflows/container-ghcr.yml",
+        ".github/workflows/tools-manifest-refresh.yml",
         "BUILD.bazel",
         "Justfile",
         "MODULE.bazel",

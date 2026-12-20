@@ -181,8 +181,10 @@ hours-manifest-check:
 # Read the members site's public cards feed and write
 # src/lib/generated/tools-manifest.json, the data of the public tool pages and
 # their sitemap rows. Run it, commit the file and release when a tool is added,
-# renamed or removed. It keeps the slug, name, use, category and public photo,
-# and drops every other field of the feed.
+# renamed or removed. It keeps the slug, name, use, category, public photo,
+# description and list of what comes with the tool, and drops every other
+# field of the feed. The daily tools-manifest-refresh workflow runs the live
+# check below and then this recipe.
 tools-manifest-build:
     cd {{ root }} && bazelisk run //:tools_manifest_write
 
