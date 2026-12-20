@@ -59,7 +59,7 @@ describe('publicTools', () => {
 		for (const tool of publicTools) {
 			const description = toolDescription(tool);
 			expect(description.startsWith(`${tool.name}. `)).toBe(true);
-			expect(description).not.toMatch(/—|;|available|on loan/iu);
+			expect(description).not.toMatch(/\u2014|;|available|on loan/iu);
 			expect(description.length).toBeLessThan(260);
 			if (toolKind(tool)) expect(description).toContain('Listed under');
 		}
