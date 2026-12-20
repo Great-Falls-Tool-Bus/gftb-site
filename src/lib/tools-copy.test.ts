@@ -80,8 +80,10 @@ describe('tools copy', () => {
 		const shopWindowSource = read('src/lib/components/ToolsWindow.svelte');
 		const anchor =
 			'<a data-public-member="tools" href="https://members.greatfallstoolbus.org/tools">{TOOLS_LINK_LABEL}</a>';
-		// One in the header nav, one in the footer Members column.
-		expect(layout.split(anchor)).toHaveLength(3);
+		// One, in the footer Members column. The header's Tools link opens this
+		// site's own list of tools.
+		expect(layout.split(anchor)).toHaveLength(2);
+		expect(layout).toMatch(/<a href="\/tools\/" aria-current=\{[^}]*\}\s*>\{TOOLS_LINK_LABEL\}<\/a\s*>/u);
 		expect(layout).not.toContain('members.greatfallstoolbus.org/scan');
 		// The hero's main button opens the members Tools page.
 		expect(home).toMatch(

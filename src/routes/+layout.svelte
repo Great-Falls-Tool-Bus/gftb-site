@@ -281,9 +281,12 @@
 				     gated-member-app-url leak-scan rules let through. Keep each mark
 				     before its href, and the members URLs exact. The manifest's
 				     header-join item is no longer rendered. Tools sits with them, a
-				     plain link to the members Tools pages, which anyone can open
-				     (operator answers on the public Tools pages). -->
-				<a data-public-member="tools" href="https://members.greatfallstoolbus.org/tools">{TOOLS_LINK_LABEL}</a>
+				     plain link to this site's own list of tools (operator answer of
+				     December 20, 2026: "Header link to the list"). The footer's
+				     Members column still opens the members Tools pages. -->
+				<a href="/tools/" aria-current={isActivePath(currentPath, ['/tools']) ? 'page' : undefined}
+					>{TOOLS_LINK_LABEL}</a
+				>
 				<a
 					data-public-join="header"
 					href="/join/"

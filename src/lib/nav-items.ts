@@ -99,8 +99,8 @@ export const navItems: NavItem[] = [
 	{ label: 'FAQ', href: '/#faq', match: [], footerGroup: 'About' },
 	{ label: 'Notes & Goals', href: '/#goals', match: [], footerGroup: 'About' },
 	{ label: 'Log archive', href: '/log/', match: ['/log'], footerGroup: 'About' },
-	// The list of tool pages on this site. The header and Members links named
-	// Tools open the members Tools pages. This one opens /tools/.
+	// The list of tool pages on this site, as the header's Tools link. The
+	// Members column's Tools link opens the members Tools pages.
 	{ label: 'Tool list', href: '/tools/', match: ['/tools'], footerGroup: 'About' },
 	// The footer's Members and Mail and lists columns are static markup in the
 	// layout, not entries here: their member-area links must stay exact literal
