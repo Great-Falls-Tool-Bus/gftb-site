@@ -1,7 +1,9 @@
 <script lang="ts">
 	// One tool's public page. The served HTML holds the tool's name, its use
 	// and category, its public photo and one button to the tool on the members
-	// site. It holds no status: a built page would show a stale one.
+	// site. When the feed carries a description or a list of what comes with
+	// the tool, the page shows them, and nothing in their place when it does
+	// not. It holds no status: a built page would show a stale one.
 	//
 	// In the browser the page reads the members site's public cards once, the
 	// read the Tools window shares. It then shows the tool's status line as the
@@ -49,6 +51,17 @@
 		<div class="tool-page__text">
 			<h1>{tool.name}</h1>
 			{#if kind}<p class="tool-page__kind muted">{kind}</p>{/if}
+			{#each tool.description as paragraph, index (index)}
+				<p>{paragraph}</p>
+			{/each}
+			{#if tool.comesWith.length > 0}
+				<p class="tool-page__label" id="tool-comes-with">{TOOL_PAGES.comesWithLabel}</p>
+				<ul class="tool-page__items" aria-labelledby="tool-comes-with">
+					{#each tool.comesWith as item (item)}
+						<li>{item}</li>
+					{/each}
+				</ul>
+			{/if}
 			<p>{TOOL_PAGES.listLead}</p>
 			<!-- Empty in the served HTML. The browser fills it from the members site. -->
 			<p class="tool-page__status" role="status">{live}</p>

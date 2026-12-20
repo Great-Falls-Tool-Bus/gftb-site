@@ -58,7 +58,7 @@ test.describe('with scripts off', () => {
 			await expect(page, tool.slug).toHaveTitle(`${tool.name} | Great Falls Tool Bus`);
 			const description = page.locator('meta[name="description"]');
 			await expect(description, tool.slug).toHaveCount(1);
-			expect(await description.getAttribute('content'), tool.slug).toContain(`${tool.name}. A tool members can borrow`);
+			expect(await description.getAttribute('content'), tool.slug).toContain(`${tool.name}. `);
 			await expect(page.locator('h1'), tool.slug).toHaveText(tool.name);
 			await expect(page.locator('link[rel="canonical"]'), tool.slug).toHaveAttribute(
 				'href',

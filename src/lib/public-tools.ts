@@ -4,8 +4,9 @@
 //
 // The data is src/lib/generated/tools-manifest.json, which `just
 // tools-manifest-build` writes from the members site's public cards feed. It
-// holds a tool's slug, public name, use, category and public photo. It holds
-// no status, no place and no person. A page shows the status only in the
+// holds a tool's slug, public name, use, category and public photo, and its
+// public description and what comes with it when the feed carries them. It
+// holds no status, no place and no person. A page shows the status only in the
 // browser, read fresh from the same feed (src/lib/tools/cards.ts).
 import manifest from './generated/tools-manifest.json';
 import { TOOL_USES, TOOLS_URL, type ToolCardPhoto, type ToolUse } from './tools/cards';
@@ -19,10 +20,21 @@ export interface PublicTool {
 	/** The members site's category label, or '' when it has none worth showing. */
 	category: string;
 	photo: ToolCardPhoto | null;
+	/** The public description as paragraphs, or none when the feed carries none. */
+	description: readonly string[];
+	/** What comes with the tool, or none when the feed carries none. */
+	comesWith: readonly string[];
 }
 
 /** When the tool list was read from the members site, in UTC. */
 export const TOOLS_READ_AT: string = manifest.fetchedAt;
+
+function paragraphs(text: string): string[] {
+	return text
+		.split('\n\n')
+		.map((paragraph) => paragraph.trim())
+		.filter((paragraph) => paragraph !== '');
+}
 
 // Two tools can share a name: the bus has three circular saws. The second and
 // later ones get a number after the name, so no two pages have the same title.
@@ -38,6 +50,8 @@ export const publicTools: readonly PublicTool[] = manifest.tools.map((tool) => {
 		use: TOOL_USES.find((known) => known === tool.use) ?? 'more',
 		category: tool.category,
 		photo: tool.photo,
+		description: paragraphs(tool.description),
+		comesWith: tool.comesWith,
 	};
 });
 
@@ -72,10 +86,23 @@ export const TOOL_PAGES = {
 	/** Shown in the browser when the members site no longer lists the tool. */
 	goneLine: 'The members site no longer lists this tool.',
 	membersListLabel: 'Open the list on the members site',
+	/** The label over the list of what comes with a tool. */
+	comesWithLabel: 'Comes with',
 } as const;
 
-/** A tool's own meta description: its name, what it is for and where. */
+const DESCRIPTION_MAX = 200;
+
+/**
+ * A tool's own meta description. With a description from the feed: the name
+ * and the start of that description. Without one: the name, what the tool is
+ * for and where.
+ */
 export function toolDescription(tool: PublicTool): string {
+	if (tool.description.length > 0) {
+		const text = tool.description.join(' ');
+		const cut = text.length > DESCRIPTION_MAX ? `${text.slice(0, DESCRIPTION_MAX).replace(/\s+\S*$/u, '')}…` : text;
+		return `${tool.name}. ${cut}`;
+	}
 	const kind = toolKind(tool).replace(' · ', ', ');
 	return `${tool.name}. A tool members can borrow from the Great Falls Tool Bus in Lewiston–Auburn, Maine.${kind ? ` Listed under ${kind}.` : ''}`;
 }

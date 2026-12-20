@@ -24,14 +24,22 @@ function row(extra: Record<string, unknown> = {}) {
 	};
 }
 
-const KEPT_KEYS = ['category', 'name', 'photo', 'slug', 'use'];
+const KEPT_KEYS = ['category', 'comesWith', 'description', 'name', 'photo', 'slug', 'use'];
 
 describe('readToolsFeed', () => {
-	it('keeps the five public fields and nothing else', () => {
+	it('keeps the seven public fields and nothing else', () => {
 		const read = readToolsFeed({ tools: [row()] });
 		expect(read.ok).toBe(true);
 		expect(read.tools).toEqual([
-			{ slug: 'cordless-drill', name: 'Cordless drill', use: 'build', category: 'Power tools', photo: PHOTO },
+			{
+				slug: 'cordless-drill',
+				name: 'Cordless drill',
+				use: 'build',
+				category: 'Power tools',
+				photo: PHOTO,
+				description: '',
+				comesWith: [],
+			},
 		]);
 		expect(Object.keys(read.tools[0]).sort()).toEqual(KEPT_KEYS);
 		expect(read.dropped).toEqual([]);
@@ -54,6 +62,51 @@ describe('readToolsFeed', () => {
 			expect(renderToolsManifest(read.tools, '2026-12-20T00:00:00Z')).not.toContain('blue shed');
 		},
 	);
+
+	it('keeps a description and what comes with the tool when the feed carries them', () => {
+		const read = readToolsFeed({
+			tools: [
+				row({
+					description: '  An 18 volt drill.\nGood for decks. \n\n  Charge it first. ',
+					comesWith: [' Two batteries ', 'Charger', 'Charger', '', 7, 'Case'],
+				}),
+			],
+		});
+		expect(read.tools[0].description).toBe('An 18 volt drill. Good for decks.\n\nCharge it first.');
+		expect(read.tools[0].comesWith).toEqual(['Two batteries', 'Charger', 'Case']);
+		expect(read.dropped).toEqual([]);
+		expect(read.refused).toEqual([]);
+	});
+
+	it('reads a missing or malformed description and list as none', () => {
+		for (const extra of [
+			{},
+			{ description: null, comesWith: null },
+			{ description: 7, comesWith: 'a case' },
+			{ description: '   ', comesWith: [] },
+		]) {
+			const read = readToolsFeed({ tools: [row(extra)] });
+			expect(read.tools[0]).toMatchObject({ description: '', comesWith: [] });
+			expect(read.refused).toEqual([]);
+		}
+	});
+
+	it.each([
+		['a mail address', 'Ask pat@example.org for the key.'],
+		['a telephone number', 'Call 207-555-0100 to pick it up.'],
+		['the place line', 'A good drill. Lives: the blue shed.'],
+	])('drops a description that carries %s, and says so', (_label, description) => {
+		const read = readToolsFeed({ tools: [row({ description, comesWith: ['Case', description] })] });
+		expect(read.tools[0]).toMatchObject({ description: '', comesWith: [] });
+		expect(read.refused).toEqual(['cordless-drill: description', 'cordless-drill: comesWith']);
+		expect(JSON.stringify(read.tools)).not.toMatch(/example\.org|555|blue shed/u);
+	});
+
+	it('drops a description that is too long', () => {
+		const read = readToolsFeed({ tools: [row({ description: 'word '.repeat(400) })] });
+		expect(read.tools[0].description).toBe('');
+		expect(read.refused).toEqual(['cordless-drill: description']);
+	});
 
 	it('drops an unknown field inside the photo', () => {
 		const read = readToolsFeed({ tools: [row({ photo: { ...PHOTO, takenAt: 'the blue shed' } })] });
@@ -107,7 +160,10 @@ describe('readToolsFeed', () => {
 
 describe('the manifest file', () => {
 	const tools = readToolsFeed({
-		tools: [row(), row({ slug: 'saw', name: 'Saw', category: 'other', photo: null })],
+		tools: [
+			row({ description: 'An 18 volt drill.\n\nCharge it first.', comesWith: ['Two batteries', 'Charger'] }),
+			row({ slug: 'saw', name: 'Saw', category: 'other', photo: null }),
+		],
 	}).tools;
 	const source = renderToolsManifest(tools, '2026-12-20T19:00:00Z');
 

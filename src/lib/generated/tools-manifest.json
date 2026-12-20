@@ -8,63 +8,81 @@
 			"name": "1/4\" Trimmer Router",
 			"use": "build",
 			"category": "",
-			"photo": null
+			"photo": null,
+			"description": "",
+			"comesWith": []
 		},
 		{
 			"slug": "4-piece-canning-supply",
 			"name": "4-Piece Canning Supply",
 			"use": "cook",
 			"category": "",
-			"photo": null
+			"photo": null,
+			"description": "",
+			"comesWith": []
 		},
 		{
 			"slug": "baby-carrier-pack",
 			"name": "Baby carrier pack",
 			"use": "camp",
 			"category": "",
-			"photo": null
+			"photo": null,
+			"description": "",
+			"comesWith": []
 		},
 		{
 			"slug": "backpacking-tent",
 			"name": "Backpacking Tent",
 			"use": "camp",
 			"category": "",
-			"photo": null
+			"photo": null,
+			"description": "",
+			"comesWith": []
 		},
 		{
 			"slug": "carpenter-square",
 			"name": "Carpenter square",
 			"use": "build",
 			"category": "",
-			"photo": null
+			"photo": null,
+			"description": "",
+			"comesWith": []
 		},
 		{
 			"slug": "circular-saw",
 			"name": "Circular Saw",
 			"use": "build",
 			"category": "",
-			"photo": null
+			"photo": null,
+			"description": "",
+			"comesWith": []
 		},
 		{
 			"slug": "circular-saw-2",
 			"name": "Circular saw",
 			"use": "build",
 			"category": "",
-			"photo": null
+			"photo": null,
+			"description": "",
+			"comesWith": []
 		},
 		{
 			"slug": "circular-saw-3",
 			"name": "Circular saw",
 			"use": "build",
 			"category": "",
-			"photo": null
+			"photo": null,
+			"description": "",
+			"comesWith": []
 		},
 		{
 			"slug": "crock-pot",
 			"name": "Crock pot",
 			"use": "cook",
 			"category": "",
-			"photo": null
+			"photo": null,
+			"description": "",
+			"comesWith": []
 		},
 		{
 			"slug": "dewalt-cordless-drill-18v",
@@ -77,98 +95,126 @@
 				"width": 480,
 				"height": 320,
 				"alt": "Intake Photo"
-			}
+			},
+			"description": "",
+			"comesWith": []
 		},
 		{
 			"slug": "dry-bag",
 			"name": "Dry bag",
 			"use": "camp",
 			"category": "",
-			"photo": null
+			"photo": null,
+			"description": "",
+			"comesWith": []
 		},
 		{
 			"slug": "external-frame-backpack",
 			"name": "External frame Backpack",
 			"use": "camp",
 			"category": "",
-			"photo": null
+			"photo": null,
+			"description": "",
+			"comesWith": []
 		},
 		{
 			"slug": "hand-saw",
 			"name": "Hand saw",
 			"use": "build",
 			"category": "",
-			"photo": null
+			"photo": null,
+			"description": "",
+			"comesWith": []
 		},
 		{
 			"slug": "jigsaw",
 			"name": "Jigsaw",
 			"use": "build",
 			"category": "",
-			"photo": null
+			"photo": null,
+			"description": "",
+			"comesWith": []
 		},
 		{
 			"slug": "karaoke-machine",
 			"name": "Karaoke machine",
 			"use": "play",
 			"category": "",
-			"photo": null
+			"photo": null,
+			"description": "",
+			"comesWith": []
 		},
 		{
 			"slug": "knee-pads",
 			"name": "Knee Pads",
 			"use": "build",
 			"category": "",
-			"photo": null
+			"photo": null,
+			"description": "",
+			"comesWith": []
 		},
 		{
 			"slug": "laser-level",
 			"name": "Laser Level",
 			"use": "build",
 			"category": "",
-			"photo": null
+			"photo": null,
+			"description": "",
+			"comesWith": []
 		},
 		{
 			"slug": "metal-detector",
 			"name": "Metal Detector",
 			"use": "play",
 			"category": "",
-			"photo": null
+			"photo": null,
+			"description": "",
+			"comesWith": []
 		},
 		{
 			"slug": "pex-expansion-tool",
 			"name": "PEX Expansion Tool",
 			"use": "build",
 			"category": "",
-			"photo": null
+			"photo": null,
+			"description": "",
+			"comesWith": []
 		},
 		{
 			"slug": "palm-sander",
 			"name": "Palm sander",
 			"use": "build",
 			"category": "",
-			"photo": null
+			"photo": null,
+			"description": "",
+			"comesWith": []
 		},
 		{
 			"slug": "power-sander",
 			"name": "Power Sander",
 			"use": "build",
 			"category": "",
-			"photo": null
+			"photo": null,
+			"description": "",
+			"comesWith": []
 		},
 		{
 			"slug": "rotosaw",
 			"name": "Rotosaw",
 			"use": "build",
 			"category": "",
-			"photo": null
+			"photo": null,
+			"description": "",
+			"comesWith": []
 		},
 		{
 			"slug": "sawzall",
 			"name": "Sawzall",
 			"use": "build",
 			"category": "",
-			"photo": null
+			"photo": null,
+			"description": "",
+			"comesWith": []
 		},
 		{
 			"slug": "sewing-machine",
@@ -181,14 +227,18 @@
 				"width": 480,
 				"height": 320,
 				"alt": "A black Singer Heavy Duty Sterling Edition sewing machine on a white table, seen from the front, with its stitch chart and selection buttons on the right."
-			}
+			},
+			"description": "",
+			"comesWith": []
 		},
 		{
 			"slug": "snowshoes",
 			"name": "Snowshoes",
 			"use": "camp",
 			"category": "",
-			"photo": null
+			"photo": null,
+			"description": "",
+			"comesWith": []
 		}
 	]
 }

@@ -3179,6 +3179,17 @@ figcaption {
 	font-size: 0.95rem;
 }
 
+.tool-page__label {
+	margin-bottom: 0.25rem;
+	font-family: var(--font-sans);
+	font-weight: 700;
+}
+
+.tool-page__items {
+	margin-top: 0;
+	padding-left: 1.25rem;
+}
+
 .tool-page__status {
 	margin: 0.5rem 0 0;
 	font-family: var(--font-sans);

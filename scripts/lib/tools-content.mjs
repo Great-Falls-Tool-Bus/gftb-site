@@ -4,8 +4,10 @@
 // The feed is the one the home page's Tools window reads in the browser
 // (src/lib/tools/cards.ts). It holds what the members Tools page shows a
 // signed-out visitor. This module keeps a fixed list of fields and nothing
-// else: the slug, the public name, the use, the category label and the public
-// photo with its alt text. Any other field in the feed is dropped and named in
+// else: the slug, the public name, the use, the category label, the public
+// photo with its alt text, the public description and the list of what comes
+// with the tool. The last two are kept when the feed carries them and are
+// empty when it does not. Any other field in the feed is dropped and named in
 // the report, so a field that says where a tool lives or who holds it can
 // never reach a page or this repository. The status line is dropped too: a
 // built page would show a stale one.
@@ -16,7 +18,17 @@ export const TOOLS_URL = 'https://members.greatfallstoolbus.org/tools';
 export const CARDS_URL = `${TOOLS_URL}/cards.json`;
 
 /** Every field of a feed row this module reads. `availability` is read and never kept. */
-const KNOWN_FIELDS = new Set(['slug', 'name', 'use', 'category', 'categoryLabel', 'availability', 'photo']);
+const KNOWN_FIELDS = new Set([
+	'slug',
+	'name',
+	'use',
+	'category',
+	'categoryLabel',
+	'availability',
+	'photo',
+	'description',
+	'comesWith',
+]);
 const KNOWN_PHOTO_FIELDS = new Set(['src', 'srcset', 'width', 'height', 'alt']);
 /** A field name that would say where a tool is or whose it is. Reported loudly. */
 const PRIVATE_FIELD = /lives|place|location|address|where|shelf|holder|owner|member|person|donor|email|phone|contact/iu;
@@ -27,6 +39,15 @@ const SLUG_MAX = 64;
 const NAME_MAX = 120;
 const LABEL_MAX = 60;
 const ALT_MAX = 300;
+const DESCRIPTION_MAX = 1200;
+const ITEM_MAX = 120;
+const ITEMS_MAX = 30;
+/**
+ * Free text that would say where a tool is or how to reach a person: a mail
+ * address, a telephone number or the members page's "Lives:" line. Text that
+ * matches is dropped whole and named in the report.
+ */
+const PRIVATE_TEXT = /@|\bLives\s*:|\b\d{3}[\s.-]\d{3}[\s.-]\d{4}\b|\(\d{3}\)\s*\d{3}/iu;
 /** The search index reads at most 200 pages, and the site has others. */
 export const TOOLS_MAX = 150;
 const PHOTO = /^https:\/\/members\.greatfallstoolbus\.org\/tools\/photo\/[0-9a-f]{64}\/(?:480|960|1600)\.jpg$/u;
@@ -35,6 +56,41 @@ function text(value, max) {
 	if (typeof value !== 'string') return null;
 	const trimmed = value.replace(/\s+/gu, ' ').trim();
 	return trimmed.length > 0 && trimmed.length <= max ? trimmed : null;
+}
+
+/**
+ * The public description: plain text, with a blank line between paragraphs.
+ * '' when the feed has none, when it is too long or when it looks private.
+ */
+function keepDescription(value, refused, slug) {
+	if (typeof value !== 'string') return '';
+	const paragraphs = value
+		.split(/\n\s*\n|\r\n\s*\r\n/u)
+		.map((paragraph) => paragraph.replace(/\s+/gu, ' ').trim())
+		.filter((paragraph) => paragraph !== '');
+	const joined = paragraphs.join('\n\n');
+	if (joined === '') return '';
+	if (joined.length > DESCRIPTION_MAX || PRIVATE_TEXT.test(joined)) {
+		refused.push(`${slug}: description`);
+		return '';
+	}
+	return joined;
+}
+
+/** What comes with the tool: short lines of plain text. [] when the feed has none. */
+function keepComesWith(value, refused, slug) {
+	if (!Array.isArray(value)) return [];
+	const items = [];
+	for (const raw of value.slice(0, ITEMS_MAX)) {
+		const item = text(raw, ITEM_MAX);
+		if (!item) continue;
+		if (PRIVATE_TEXT.test(item)) {
+			refused.push(`${slug}: comesWith`);
+			return [];
+		}
+		if (!items.includes(item)) items.push(item);
+	}
+	return items;
 }
 
 function keepPhoto(value) {
@@ -68,12 +124,14 @@ function keepPhoto(value) {
 export function readToolsFeed(value) {
 	const tools = [];
 	const dropped = new Set();
+	/** Text that was dropped because it looks private, as "slug: field". */
+	const refused = [];
 	let skipped = 0;
 	const rows =
 		typeof value === 'object' && value !== null && !Array.isArray(value) && Array.isArray(value.tools)
 			? value.tools
 			: null;
-	if (rows === null) return { ok: false, tools, dropped: [], private: [], skipped };
+	if (rows === null) return { ok: false, tools, dropped: [], private: [], refused, skipped };
 	const seen = new Set();
 	for (const raw of rows.slice(0, TOOLS_MAX)) {
 		if (typeof raw !== 'object' || raw === null || Array.isArray(raw)) {
@@ -99,6 +157,8 @@ export function readToolsFeed(value) {
 			// "Other" says nothing about a tool, so a page shows no category for it.
 			category: label && raw.category !== 'other' ? label : '',
 			photo: keepPhoto(raw.photo),
+			description: keepDescription(raw.description, refused, slug),
+			comesWith: keepComesWith(raw.comesWith, refused, slug),
 		});
 	}
 	const names = [...dropped].sort();
@@ -107,6 +167,7 @@ export function readToolsFeed(value) {
 		tools,
 		dropped: names,
 		private: names.filter((key) => PRIVATE_FIELD.test(key)),
+		refused,
 		skipped: skipped + Math.max(0, rows.length - TOOLS_MAX),
 	};
 }
@@ -147,7 +208,8 @@ export function readToolsManifest(source) {
 		? parsed.tools.map((tool) => ({ ...tool, categoryLabel: tool?.category, category: undefined }))
 		: null;
 	const read = readToolsFeed({ tools: rows });
-	if (!read.ok || read.skipped > 0) throw new Error('tools manifest: a row is not a well-formed tool');
+	if (!read.ok || read.skipped > 0 || read.refused.length > 0)
+		throw new Error('tools manifest: a row is not a well-formed tool');
 	return { fetchedAt, tools: read.tools, extra: Object.keys(parsed).filter((key) => !MANIFEST_KEYS.has(key)) };
 }
 

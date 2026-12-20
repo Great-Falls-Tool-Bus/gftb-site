@@ -54,6 +54,8 @@ function report(read) {
 		console.log(`tools-manifest: dropped feed field(s) not shown here: ${read.dropped.join(', ')}`);
 	if (read.private.length > 0)
 		console.warn(`tools-manifest: PRIVATE-LOOKING FIELD IN THE PUBLIC FEED, dropped: ${read.private.join(', ')}`);
+	if (read.refused.length > 0)
+		console.warn(`tools-manifest: TEXT THAT LOOKS PRIVATE IN THE PUBLIC FEED, dropped: ${read.refused.join(', ')}`);
 }
 
 async function main() {

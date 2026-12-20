@@ -13,10 +13,20 @@ describe('the generated tools manifest', () => {
 		expect(Object.keys(manifest).sort()).toEqual(['$generated', 'fetchedAt', 'source', 'tools']);
 	});
 
-	it('holds five public fields for a tool and no other', () => {
+	it('holds seven public fields for a tool and no other', () => {
 		expect(manifest.tools.length).toBeGreaterThan(0);
 		for (const tool of manifest.tools) {
-			expect(Object.keys(tool).sort(), tool.slug).toEqual(['category', 'name', 'photo', 'slug', 'use']);
+			expect(Object.keys(tool).sort(), tool.slug).toEqual([
+				'category',
+				'comesWith',
+				'description',
+				'name',
+				'photo',
+				'slug',
+				'use',
+			]);
+			expect(typeof tool.description, tool.slug).toBe('string');
+			expect(Array.isArray(tool.comesWith), tool.slug).toBe(true);
 			if (tool.photo) {
 				expect(Object.keys(tool.photo).sort(), tool.slug).toEqual(['alt', 'height', 'src', 'srcset', 'width']);
 			}
@@ -61,7 +71,26 @@ describe('publicTools', () => {
 			expect(description.startsWith(`${tool.name}. `)).toBe(true);
 			expect(description).not.toMatch(/\u2014|;|available|on loan/iu);
 			expect(description.length).toBeLessThan(260);
-			if (toolKind(tool)) expect(description).toContain('Listed under');
+			if (tool.description.length === 0 && toolKind(tool)) expect(description).toContain('Listed under');
+		}
+	});
+
+	it('describes a tool by the feed description when it has one, cut at a word', () => {
+		const base = { slug: 'drill', name: 'Drill', use: 'build' as const, category: '', photo: null, comesWith: [] };
+		expect(toolDescription({ ...base, description: ['An 18 volt drill.', 'Charge it first.'] })).toBe(
+			'Drill. An 18 volt drill. Charge it first.',
+		);
+		const long = toolDescription({ ...base, description: ['word '.repeat(80).trim()] });
+		expect(long.length).toBeLessThanOrEqual(208);
+		expect(long.endsWith('word…')).toBe(true);
+		expect(toolDescription({ ...base, description: [] })).toContain('A tool members can borrow');
+	});
+
+	it('gives each tool its description as paragraphs and its list, empty when the feed has none', () => {
+		for (const [index, tool] of publicTools.entries()) {
+			const raw = manifest.tools[index];
+			expect(tool.description.join('\n\n')).toBe(raw.description);
+			expect(tool.comesWith).toEqual(raw.comesWith);
 		}
 	});
 });
@@ -79,6 +108,13 @@ describe('the tool routes', () => {
 		const route = read('src/routes/tools/[slug]/+page.ts');
 		expect(route).toContain('export const prerender = true');
 		expect(route).toContain('publicTools.map((tool) => ({ slug: tool.slug }))');
+	});
+
+	it('show the description and the list only when the tool has them', () => {
+		const page = read('src/routes/tools/[slug]/+page.svelte');
+		expect(page).toContain('{#each tool.description as paragraph, index (index)}');
+		expect(page).toContain('{#if tool.comesWith.length > 0}');
+		expect(page.split('TOOL_PAGES.comesWithLabel')).toHaveLength(2);
 	});
 
 	it('serve no status in the tool page: the browser reads it', () => {
