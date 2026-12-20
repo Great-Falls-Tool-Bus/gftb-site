@@ -64,7 +64,9 @@ describe('tools copy', () => {
 		for (const text of allCopy) expect(text, text).not.toMatch(/\b(?:earlier|more) tools\b|in a row/iu);
 		const markup = window_.slice(window_.indexOf('</script>'));
 		expect(markup).not.toMatch(/tabindex|role="region"|onscroll|onclick/u);
-		expect(markup.split('<button')).toHaveLength(2);
+		// The window's one button is the search box's, in the shared ToolsSearch.
+		expect(markup).not.toContain('<button');
+		expect(read('src/lib/components/ToolsSearch.svelte').split('<button')).toHaveLength(2);
 		expect(window_).not.toMatch(/scrollBy|scrollLeft|scrollWidth|scrollTo|ResizeObserver/u);
 		expect(shop).not.toMatch(/overflow(?:-x)?\s*:|scroll-snap|scrollbar|nowrap/u);
 		// The window sets its tools on a grid whose room is known before they arrive.
@@ -107,11 +109,14 @@ describe('tools copy', () => {
 			/<a class="button" data-public-member="tools" href=\{TOOLS_URL\}\s*>\{total > 1 \? seeAllLabel\(total\) : TOOLS_SECTION\.linkLabel\}<\/a\s*>/u,
 		);
 		expect(shopWindowSource.split('data-public-member="tools" href={TOOLS_URL}')).toHaveLength(2);
-		// The search box is a plain GET form to the members Tools page.
-		expect(shopWindowSource).toContain(
-			'role="search" method="GET" action="https://members.greatfallstoolbus.org/tools"',
-		);
-		expect(shopWindowSource).toContain('name="q"');
+		// The search box is a plain GET form to the members Tools page. The window
+		// and the tool list share the one component.
+		const search = read('src/lib/components/ToolsSearch.svelte');
+		expect(shopWindowSource).toContain('<ToolsSearch id="{id}-search" />');
+		expect(read('src/routes/tools/+page.svelte')).toContain('<ToolsSearch id="tool-list-search" />');
+		expect(search).toContain('role="search" method="GET" action="https://members.greatfallstoolbus.org/tools"');
+		expect(search).toContain('name="q"');
+		expect(search).not.toMatch(/onsubmit|onMount|fetch\(/u);
 		// Links by use are plain links in the served HTML, to the members Tools page at that use.
 		expect(shopWindowSource).toContain(
 			'<li><a data-public-member="tools" href="{TOOLS_URL}?use={use.key}">{use.label}</a></li>',

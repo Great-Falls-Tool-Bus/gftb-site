@@ -233,6 +233,25 @@ After the merge, the attended `web-release-*` run from
 cancelled date, a keyholder writes back by hand to anyone whose RSVP for
 that date is already in keyholders@latoolb.us.
 
+## Tool pages
+
+`/tools/` and one page for each tool, `/tools/<slug>/`, are prerendered from
+`src/lib/generated/tools-manifest.json`. Nobody edits that file.
+`just tools-manifest-build` reads the members site's public cards feed and
+writes it, with the time of the read. It keeps a tool's slug, public name,
+use, category and public photo. It drops the status line and every other
+field of the feed, and prints the name of each field it dropped.
+
+A new, renamed or removed tool reaches this site by a rebuild: run
+`just tools-manifest-build`, commit the file and release. Two checks say when
+that is due. `just tools-manifest-check`, inside `just check`, needs no
+network and fails on a hand edit. `just tools-manifest-check-live` reads the
+feed and fails when a page would differ from it.
+
+A tool page serves no status. The browser reads it from the feed. The sitemap
+lists every tool page, which is how the site search finds a tool. Rows in
+`e2e/tool-pages.spec.ts`.
+
 ## Home Notes & Goals, help asks, and member benefits
 
 The home page's "Notes & Goals" row renders from `src/content/goals/*.md`,

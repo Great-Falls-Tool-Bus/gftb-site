@@ -617,6 +617,17 @@ js_test(
     timeout = "short",
 )
 
+# The committed tools manifest is exactly what its generator writes from its
+# own rows: no hand edit and no field the public tool pages do not show. No
+# network. `just tools-manifest-check-live` compares it with the live feed.
+js_test(
+    name = "tools_manifest_drift_test",
+    args = ["--check"],
+    data = [":app_srcs"],
+    entry_point = "scripts/build-tools-manifest.mjs",
+    timeout = "short",
+)
+
 py_test(
     name = "bazel_output_contract_test",
     srcs = [
@@ -731,7 +742,7 @@ js_test(
     timeout = "long",
 )
 
-# Every e2e spec (R583, TIN-7477): the 28 e2e/*.spec.ts files over the same
+# Every e2e spec (R583, TIN-7477): the 29 e2e/*.spec.ts files over the same
 # declared //:build and loopback harness as //:browser_smoke_test, with the
 # Chromium that //tools/chromium resolves (the Nix store Chromium of a lab
 # host; `just chromium-pin`). It replaces the host `pnpm exec playwright test`
@@ -839,7 +850,7 @@ js_binary(
     tags = ["manual"],
 )
 
-# The four manifest builders, writing into the checkout (R577). Each
+# The five manifest builders, writing into the checkout (R577). Each
 # *_drift_test above runs the same script read-only.
 [
     js_binary(
@@ -865,6 +876,8 @@ js_binary(
         ("log_manifest", "log-manifest"),
         ("goals_manifest", "goals-manifest"),
         ("hours_manifest", "hours-manifest"),
+        # Reads the members site's public cards feed over the network.
+        ("tools_manifest", "tools-manifest"),
     ]
 ]
 
@@ -925,6 +938,7 @@ test_suite(
         ":source_map_drift_test",
         ":svelte_check_canary_test",
         ":svelte_check_test",
+        ":tools_manifest_drift_test",
         ":unit_tests",
         ":workflow_validation_test",
     ],

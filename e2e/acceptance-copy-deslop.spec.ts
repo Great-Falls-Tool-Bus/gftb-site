@@ -128,17 +128,16 @@ test.describe('copy de-slop acceptance (restoration PR-5)', () => {
 		await page.goto('/');
 		const surfaces = await collectUserFacingSurfaces(page);
 
-		// Rendered head: app.html's static meta plus SEOHead's prerendered meta
-		// must agree, and the JSON-LD (fed by the same constant) with them.
-		expect(surfaces.descriptions.length).toBeGreaterThanOrEqual(1);
-		const [first, ...rest] = surfaces.descriptions;
-		for (const other of rest) expect(other).toBe(first);
+		// Rendered head: SEOHead writes the one meta description, and the JSON-LD
+		// (fed by the same constant) agrees with it.
+		expect(surfaces.descriptions).toHaveLength(1);
+		const [first] = surfaces.descriptions;
 		for (const jsonLd of surfaces.jsonLdDescriptions) expect(jsonLd).toBe(first);
 
-		// Source carriers: the strings the rendered head is built from.
-		const appHtml = /<meta name="description" content="([^"]*)"/u.exec(readSource('src/app.html'));
+		// Source carriers: the layout constant is the one copy. src/app.html holds
+		// none, so a page with its own description (a tool page) carries no second.
 		const layout = /const description = '([^']*)'/u.exec(readSource('src/routes/+layout.svelte'));
-		expect(appHtml?.[1], 'src/app.html meta description').toBe(first);
+		expect(readSource('src/app.html'), 'src/app.html meta description').not.toContain('<meta name="description"');
 		expect(layout?.[1], '+layout.svelte description constant').toBe(first);
 
 		// "community-run tool library" must agree across the lede and both description carriers.

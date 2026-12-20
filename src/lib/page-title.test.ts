@@ -1,8 +1,9 @@
 import { readdirSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { SITE_NAME, pageTitle } from './page-title';
+import { SITE_NAME, pageDescription, pageTitle } from './page-title';
 import { logPageCount, publicLogs } from './public-logs';
+import { publicTools, toolDescription } from './public-tools';
 
 describe('pageTitle', () => {
 	it('keeps the bare site name on the home page', () => {
@@ -17,6 +18,7 @@ describe('pageTitle', () => {
 		['/legal/', 'Legal'],
 		['/privacy/', 'Privacy'],
 		['/refund-policy/', 'Contribution refunds'],
+		['/tools/', 'Tools'],
 	])('names %s', (path, name) => {
 		expect(pageTitle(path)).toBe(`${name} | ${SITE_NAME}`);
 		expect(pageTitle(path.slice(0, -1))).toBe(`${name} | ${SITE_NAME}`);
@@ -52,6 +54,8 @@ describe('pageTitle', () => {
 				for (const entry of publicLogs) paths.push(`/log/${entry.slug}/`);
 			} else if (route === '/log/page/[n]') {
 				for (let n = 2; n <= Math.max(2, logPageCount()); n += 1) paths.push(`/log/page/${n}/`);
+			} else if (route === '/tools/[slug]') {
+				for (const tool of publicTools) paths.push(`/tools/${tool.slug}/`);
 			} else {
 				expect(route, 'an unexpected dynamic route needs a title rule').not.toMatch(/\[/u);
 				paths.push(`${route}/`);
@@ -64,5 +68,24 @@ describe('pageTitle', () => {
 			expect(title, paths[index]).toMatch(/ \| Great Falls Tool Bus$/u);
 		}
 		expect(new Set([SITE_NAME, ...titles]).size).toBe(titles.length + 1);
+	});
+
+	it('names each tool page by the tool, and describes it by name', () => {
+		expect(publicTools.length).toBeGreaterThan(0);
+		for (const tool of publicTools) {
+			expect(pageTitle(`/tools/${tool.slug}/`)).toBe(`${tool.name} | ${SITE_NAME}`);
+			expect(pageDescription(`/tools/${tool.slug}/`)).toBe(toolDescription(tool));
+			expect(pageDescription(`/tools/${tool.slug}`)).toContain(tool.name);
+		}
+		expect(pageTitle('/tools/no-such-tool/')).toBe(SITE_NAME);
+	});
+
+	it('gives only the tool pages a description of their own', () => {
+		expect(pageDescription('/tools/')).toContain('Great Falls Tool Bus');
+		for (const path of ['/', '/log/', '/join/', '/tools/no-such-tool/', '/nowhere/']) {
+			expect(pageDescription(path), path).toBeNull();
+		}
+		const descriptions = publicTools.map((tool) => pageDescription(`/tools/${tool.slug}/`));
+		expect(new Set(descriptions).size).toBe(publicTools.length);
 	});
 });

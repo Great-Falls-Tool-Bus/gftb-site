@@ -692,6 +692,7 @@ class RepositoryContractTests(unittest.TestCase):
             ":log_manifest_drift_test",
             ":served_tinyvectors_test",
             ":source_map_drift_test",
+            ":tools_manifest_drift_test",
             ":workflow_validation_test",
         ):
             with self.subTest(gate=gate):
@@ -702,6 +703,7 @@ class RepositoryContractTests(unittest.TestCase):
             ("log_manifest_drift_test", "scripts/build-log-manifest.mjs"),
             ("goals_manifest_drift_test", "scripts/build-goals-manifest.mjs"),
             ("hours_manifest_drift_test", "scripts/build-hours-manifest.mjs"),
+            ("tools_manifest_drift_test", "scripts/build-tools-manifest.mjs"),
         ):
             with self.subTest(name=name):
                 target = bazel_target(self.build, name)
@@ -1040,7 +1042,7 @@ class RepositoryContractTests(unittest.TestCase):
         listed = re.findall(r"^\t'([a-z0-9-]+\.spec\.ts)',$", self.e2e_config.split("export const E2E_SPECS = [", 1)[1].split("];", 1)[0], re.MULTILINE)
         on_disk = sorted(path.name for path in (ROOT / "e2e").glob("*.spec.ts"))
         self.assertEqual(listed, on_disk)
-        self.assertEqual(len(on_disk), 28, "the 28-spec census of R583; update this count with the list")
+        self.assertEqual(len(on_disk), 29, "the 29-spec census of R583; update this count with the list")
         self.assertIn("testMatch: E2E_SPECS.map(", self.e2e_config)
 
     def test_chromium_toolchain_never_reaches_lint(self) -> None:
@@ -1206,6 +1208,8 @@ class RepositoryContractTests(unittest.TestCase):
             ("log-manifest-build", "//:log_manifest_write"),
             ("goals-manifest-build", "//:goals_manifest_write"),
             ("hours-manifest-build", "//:hours_manifest_write"),
+            ("tools-manifest-build", "//:tools_manifest_write"),
+            ("tools-manifest-check-live", "//:tools_manifest_write"),
             ("leak-scan", "//:leak_scan_build_bin"),
         ):
             with self.subTest(recipe=name):

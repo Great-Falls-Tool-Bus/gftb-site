@@ -12,7 +12,7 @@
 	import { footerNavGroups, isActivePath, primaryNavItems } from '#lib/nav-items.js';
 	import TailnetPrompt from '#lib/components/TailnetPrompt.svelte';
 	import { gatedSurface } from '#lib/gated/surface.svelte.js';
-	import { pageTitle } from '#lib/page-title.js';
+	import { pageDescription, pageTitle } from '#lib/page-title.js';
 	import { TOOLS_LINK_LABEL } from '#lib/tools-copy.js';
 	import BusMark from '#lib/components/BusMark.svelte';
 	import ToolBusMark from '#lib/components/ToolBusMark.svelte';
@@ -159,10 +159,11 @@
 	// triad); the interim title is the bare project name. Every other page
 	// adds its own name in front (src/lib/page-title.ts).
 	// TODO(jess): site description. "mobile" was stripped (the bus is
-	// permanently parked; salvaged from restoration PR-5). Must stay
-	// byte-identical with the <meta name="description"> in src/app.html (the
-	// JSON-LD below reuses this constant); e2e/acceptance-copy-deslop.spec.ts
-	// pins the parity.
+	// permanently parked; salvaged from restoration PR-5). SEOHead writes the
+	// one <meta name="description"> of every page from it, and the JSON-LD
+	// below reuses this constant. src/app.html carries no second copy, so a
+	// tool page has its own description and no other.
+	// e2e/acceptance-copy-deslop.spec.ts pins both.
 	const description = 'A community-run tool library taking shape in Lewiston–Auburn, Maine.';
 	const repoUrl = sourceMap.repoUrl;
 	const jsonLd = {
@@ -187,8 +188,12 @@
 	// The "·" separator replaces an em-dash (salvaged from restoration PR-5;
 	// "·" is the separator the site already uses in the footer).
 	const headTitle = $derived(isErrorSurface ? 'Page not found · Great Falls Tool Bus' : pageTitle(page.url.pathname));
+	// A tool page and the tool list describe themselves. Every other page
+	// keeps the site's description.
 	const headDescription = $derived(
-		isErrorSurface ? 'This address is not part of the Great Falls Tool Bus site.' : description,
+		isErrorSurface
+			? 'This address is not part of the Great Falls Tool Bus site.'
+			: (pageDescription(page.url.pathname) ?? description),
 	);
 
 	const currentPath = $derived(page.url.pathname || '/');
