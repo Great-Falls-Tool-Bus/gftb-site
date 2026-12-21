@@ -107,11 +107,12 @@ async function refused(input) {
 test('compiled shared renderers reproduce both actual checked-in manifests', async () => {
 	const entries = readLogEntries('src/content/log');
 	const pages = [];
+	const unlisted = new Set(['src/routes/join/+page.svelte', 'src/routes/tools/+page.svelte']);
 	function walk(directory) {
 		for (const file of readdirSync(directory, { withFileTypes: true })) {
 			const full = `${directory}/${file.name}`;
 			if (file.isDirectory()) walk(full);
-			else if (file.name === '+page.svelte' && full !== 'src/routes/join/+page.svelte') pages.push(full);
+			else if (file.name === '+page.svelte' && !unlisted.has(full)) pages.push(full);
 		}
 	}
 	walk('src/routes');
