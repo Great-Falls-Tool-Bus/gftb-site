@@ -102,6 +102,38 @@ describe('readToolsFeed', () => {
 		expect(JSON.stringify(read.tools)).not.toMatch(/example\.org|555|blue shed/u);
 	});
 
+	it.each([
+		['the place line with no colon', 'Lives at the barn'],
+		['ten digits in a row', 'Call 2075550100'],
+		['a web address', 'See https://example.org/drill'],
+		['markup', 'A <b>good</b> drill'],
+	])('drops a description that carries %s', (_label, description) => {
+		const read = readToolsFeed({ tools: [row({ description })] });
+		expect(read.tools[0].description).toBe('');
+		expect(read.refused).toEqual(['cordless-drill: description']);
+	});
+
+	it('skips a tool whose name looks private, and empties such an alt text or category', () => {
+		const named = readToolsFeed({ tools: [row({ name: 'Saw, ask pat@example.org' }), row({ slug: 'saw' })] });
+		expect(named.tools.map((tool) => tool.slug)).toEqual(['saw']);
+		expect(named.refused).toEqual(['cordless-drill: name']);
+		const other = readToolsFeed({
+			tools: [row({ categoryLabel: 'Lives in the shed', photo: { ...PHOTO, alt: 'Call 207-555-0100' } })],
+		});
+		expect(other.tools[0]).toMatchObject({ category: '', photo: { ...PHOTO, alt: '' } });
+		expect(other.refused).toEqual(['cordless-drill: categoryLabel', 'cordless-drill: photo.alt']);
+	});
+
+	it('cuts a long alt text to bytes that read back the same', () => {
+		const alt = `${'x'.repeat(299)} yz`;
+		const tools = readToolsFeed({ tools: [row({ photo: { ...PHOTO, alt } })] }).tools;
+		expect(tools[0].photo?.alt).toBe('x'.repeat(299));
+		const source = renderToolsManifest(tools, '2026-12-20T19:00:00Z');
+		const back = readToolsManifest(source);
+		expect(renderToolsManifest(back.tools, back.fetchedAt)).toBe(source);
+		expect(diffTools(back.tools, tools)).toEqual([]);
+	});
+
 	it('keeps a description and a label as long as the members feed allows', () => {
 		const description = 'word '.repeat(799).trim();
 		const label = 'x'.repeat(200);

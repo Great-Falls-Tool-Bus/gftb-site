@@ -46,10 +46,12 @@ const ITEM_MAX = 200;
 const ITEMS_MAX = 100;
 /**
  * Free text that would say where a tool is or how to reach a person: a mail
- * address, a telephone number or the members page's "Lives:" line. Text that
- * matches is dropped whole and named in the report.
+ * address, a telephone number, a web address, markup or the members page's
+ * "Lives" line. Text that matches is dropped whole and named in the report.
+ * It is a second check. The members site decides what is public.
  */
-const PRIVATE_TEXT = /@|\bLives\s*:|\b\d{3}[\s.-]\d{3}[\s.-]\d{4}\b|\(\d{3}\)\s*\d{3}/iu;
+const PRIVATE_TEXT =
+	/@|[<>]|https?:|www\.|\bLives\s*(?::|\b(?:at|in|on|with)\b)|\b\d{3}[\s.-]?\d{3}[\s.-]?\d{4}\b|\(\d{3}\)\s*\d{3}/iu;
 /** The search index reads at most 200 pages, and the site has others. */
 export const TOOLS_MAX = 150;
 const PHOTO = /^https:\/\/members\.greatfallstoolbus\.org\/tools\/photo\/[0-9a-f]{64}\/(?:480|960|1600)\.jpg$/u;
@@ -95,7 +97,7 @@ function keepComesWith(value, refused, slug) {
 	return items;
 }
 
-function keepPhoto(value) {
+function keepPhoto(value, refused, slug) {
 	if (typeof value !== 'object' || value === null || Array.isArray(value)) return null;
 	const { src, srcset, width, height, alt } = value;
 	if (typeof src !== 'string' || !PHOTO.test(src) || typeof srcset !== 'string') return null;
@@ -107,13 +109,12 @@ function keepPhoto(value) {
 	}
 	if (!Number.isInteger(width) || !Number.isInteger(height)) return null;
 	if (width < 1 || height < 1 || width > 4000 || height > 4000) return null;
-	return {
-		src,
-		srcset: candidates.join(', '),
-		width,
-		height,
-		alt: typeof alt === 'string' ? alt.replace(/\s+/gu, ' ').trim().slice(0, ALT_MAX) : '',
-	};
+	let altText = typeof alt === 'string' ? alt.replace(/\s+/gu, ' ').trim().slice(0, ALT_MAX).trimEnd() : '';
+	if (PRIVATE_TEXT.test(altText)) {
+		refused.push(`${slug}: photo.alt`);
+		altText = '';
+	}
+	return { src, srcset: candidates.join(', '), width, height, alt: altText };
 }
 
 /**
@@ -150,15 +151,25 @@ export function readToolsFeed(value) {
 			skipped += 1;
 			continue;
 		}
+		// A name that looks private takes its whole row with it: a tool has no page without a name.
+		if (PRIVATE_TEXT.test(name)) {
+			refused.push(`${slug}: name`);
+			skipped += 1;
+			continue;
+		}
 		seen.add(slug);
-		const label = text(raw.categoryLabel, LABEL_MAX);
+		let label = text(raw.categoryLabel, LABEL_MAX);
+		if (label && PRIVATE_TEXT.test(label)) {
+			refused.push(`${slug}: categoryLabel`);
+			label = null;
+		}
 		tools.push({
 			slug,
 			name,
 			use: USES.includes(raw.use) ? raw.use : 'more',
 			// "Other" says nothing about a tool, so a page shows no category for it.
 			category: label && raw.category !== 'other' ? label : '',
-			photo: keepPhoto(raw.photo),
+			photo: keepPhoto(raw.photo, refused, slug),
 			description: keepDescription(raw.description, refused, slug),
 			comesWith: keepComesWith(raw.comesWith, refused, slug),
 		});

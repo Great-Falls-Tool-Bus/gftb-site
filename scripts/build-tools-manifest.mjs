@@ -55,7 +55,7 @@ function report(read) {
 	if (read.private.length > 0)
 		console.warn(`tools-manifest: PRIVATE-LOOKING FIELD IN THE PUBLIC FEED, dropped: ${read.private.join(', ')}`);
 	if (read.refused.length > 0)
-		console.warn(`tools-manifest: TEXT THAT LOOKS PRIVATE IN THE PUBLIC FEED, dropped: ${read.refused.join(', ')}`);
+		console.warn(`tools-manifest: TEXT IN THE PUBLIC FEED THAT IS TOO LONG OR LOOKS PRIVATE, dropped: ${read.refused.join(', ')}`);
 }
 
 async function main() {
