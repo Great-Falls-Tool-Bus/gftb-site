@@ -79,8 +79,13 @@ jobs:
             gh api -X POST "repos/$REPO/git/refs" -f ref="refs/heads/$BRANCH" -f sha="$main_sha" > /dev/null
           elif [ -z "$open_pr" ]; then
             # No open pull request: a branch left from a merged or closed one
-            # starts again from main, so it carries no old commit.
-            gh api -X PATCH "repos/$REPO/git/refs/heads/$BRANCH" -f sha="$main_sha" -F force=true > /dev/null
+            # moves up to main, so it carries no old commit. GitHub moves it
+            # only when main contains its head. A squash merge leaves commits
+            # main does not contain, and the job stops for a person.
+            if ! gh api -X PATCH "repos/$REPO/git/refs/heads/$BRANCH" -f sha="$main_sha" > /dev/null; then
+              echo "$BRANCH holds commits main does not contain. Delete the branch, then run this workflow again." >&2
+              exit 1
+            fi
           fi
           # The branch already holds these bytes: yesterday's run wrote them.
           file_sha="$(gh api "repos/$REPO/contents/$FILE?ref=$BRANCH" --jq .sha)"
