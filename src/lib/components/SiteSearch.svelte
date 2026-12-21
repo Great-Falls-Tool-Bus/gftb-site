@@ -21,7 +21,6 @@
 
 	let form = $state<HTMLFormElement>();
 	let enhanced = $state(false);
-	let busy = $state(false);
 	let results = $state<SiteSearchResult[]>([]);
 	let status = $state('');
 
@@ -39,7 +38,6 @@
 	afterNavigate(({ type }) => {
 		if (type === 'enter') return;
 		asked += 1;
-		busy = false;
 		results = [];
 		status = '';
 	});
@@ -48,7 +46,8 @@
 		const field = form?.elements.namedItem('q');
 		if (!(field instanceof HTMLInputElement) || !form) return;
 		event.preventDefault();
-		if (busy) return;
+		// A new submit while a read runs takes a new number, so the older
+		// answer is dropped and the newer words are searched.
 		const words = field.value.trim();
 		if (words === '') {
 			// Spaces alone: the browser's own "fill this in" message.
@@ -58,11 +57,9 @@
 		}
 		asked += 1;
 		const mine = asked;
-		busy = true;
 		status = 'Searching';
 		const found = await fetchSiteSearch(words);
 		if (mine !== asked) return;
-		busy = false;
 		if (found === null) {
 			// The plain form. submit() fires no submit event, so this runs once.
 			status = '';
