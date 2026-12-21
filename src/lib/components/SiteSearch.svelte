@@ -103,7 +103,10 @@
 	{#if !enhanced}
 		<p id="site-search-note">Results open on search.xoxd.ai.</p>
 	{/if}
-	<p class="site-search__status" role="status">{status}</p>
+	<!-- A live region with no status role: the footer is on every page, and a
+	     page's own status line, such as the contact form's, stays the one
+	     status there. -->
+	<p class="site-search__status" aria-live="polite" aria-atomic="true">{status}</p>
 	{#if results.length > 0}
 		<ol class="site-search__results">
 			{#each results as result (result.path)}

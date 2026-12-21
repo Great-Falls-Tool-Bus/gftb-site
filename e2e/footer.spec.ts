@@ -255,7 +255,8 @@ test('the site search lists the results under the box, keeps focus and says how 
 		`/tools/${TOOL.slug}/`,
 		'/join/',
 	]);
-	await expect(page.locator('.site-search [role="status"]')).toHaveText('2 results for sewing');
+	await expect(page.locator('.site-search__status')).toHaveText('2 results for sewing');
+	await expect(page.locator('.site-search__status')).toHaveAttribute('aria-live', 'polite');
 	await expect(page.locator('#site-search')).toBeFocused();
 	expect(new URL(page.url()).pathname).toBe('/contact/');
 	expectWidgetReads(seen, 'sewing', 1);
