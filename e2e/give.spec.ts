@@ -103,7 +103,7 @@ test.describe('give page, open build', () => {
 	});
 
 	// Give is a header link at every width, and the home and join pages each say so once.
-	for (const width of [390, 768, 1024, 1280]) {
+	for (const width of [390, 600, 768, 1024, 1280]) {
 		test(`the header links Give at ${width} pixels, on screen and without sideways scroll`, async ({
 			page,
 			guardedPage,
@@ -119,11 +119,12 @@ test.describe('give page, open build', () => {
 					const rect = element.getBoundingClientRect();
 					const hit = document.elementFromPoint(rect.left + rect.width / 2, rect.top + rect.height / 2);
 					const brand = document.querySelector('.brand span')!;
+					const lineHeight = parseFloat(getComputedStyle(brand).lineHeight);
 					return {
 						inside: rect.left >= 0 && rect.right <= window.innerWidth,
 						hittable: hit !== null && (element === hit || element.contains(hit)),
 						height: rect.height,
-						brandClipped: brand.scrollHeight > brand.clientHeight + 1,
+						brandLines: Math.round(brand.getBoundingClientRect().height / lineHeight),
 						brandWidth: brand.getBoundingClientRect().width,
 						header: document.querySelector('.site-header')!.getBoundingClientRect().height,
 						scroll: document.documentElement.scrollWidth - document.documentElement.clientWidth,
@@ -132,7 +133,9 @@ test.describe('give page, open build', () => {
 				expect(measured.inside, route).toBe(true);
 				expect(measured.hittable, route).toBe(true);
 				expect(measured.height, route).toBeGreaterThanOrEqual(24);
-				expect(measured.brandClipped, `${route}: the wordmark is cut`).toBe(false);
+				// The four words take one line each on a phone and fewer from there up.
+				const mostLines = width < 448 ? 4 : width < 1024 ? 3 : 2;
+				expect(measured.brandLines, `${route}: wordmark lines`).toBeLessThanOrEqual(mostLines);
 				expect(measured.brandWidth, `${route}: the wordmark column`).toBeGreaterThan(40);
 				expect(measured.header, `${route}: header height`).toBeLessThanOrEqual(92);
 				expect(measured.scroll, route).toBeLessThanOrEqual(0);

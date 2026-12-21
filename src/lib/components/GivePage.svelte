@@ -93,7 +93,7 @@
 					decoding="async"
 				/>
 				<figcaption>
-					{GIVE_COPY.qrCaption}
+					<span>{GIVE_COPY.qrCaption}</span>
 					<a href="/qr/give-saturn.pdf">{GIVE_COPY.qrPrint}</a>
 				</figcaption>
 			</figure>

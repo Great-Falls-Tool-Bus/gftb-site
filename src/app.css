@@ -3007,6 +3007,9 @@ figcaption {
 }
 
 .give-qr figcaption {
+	display: grid;
+	gap: 0.25rem;
+	justify-items: start;
 	font-size: 0.9rem;
 }
 
@@ -3233,6 +3236,34 @@ figcaption {
 	 * keeps the width it had before. */
 	.site-nav {
 		gap: 1rem;
+	}
+}
+
+/* The same closer spacing up to 80rem: at 64rem nine links at the wide gap
+ * left the wordmark three lines. */
+@media (min-width: 64rem) and (max-width: 79.99rem) {
+	.site-nav {
+		gap: 1rem;
+	}
+}
+
+/* Between 28rem and 48rem nine links do not fit one strip, and the wordmark
+ * column fell to nothing. The links wrap to the right here, as they do below
+ * 28rem, in at most 70 percent of the header. */
+@media (min-width: 28.01rem) and (max-width: 47.99rem) {
+	.site-header__inner {
+		grid-template-columns: minmax(0, auto) minmax(0.5rem, 1fr) minmax(min-content, 70%);
+	}
+
+	.site-nav {
+		flex-wrap: wrap;
+		justify-content: flex-end;
+		gap: 0 0.9rem;
+	}
+
+	.site-nav a {
+		padding-block: 0.25rem;
+		white-space: nowrap;
 	}
 }
 
