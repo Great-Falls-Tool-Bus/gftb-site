@@ -39,9 +39,11 @@ const SLUG_MAX = 64;
 const NAME_MAX = 120;
 const LABEL_MAX = 60;
 const ALT_MAX = 300;
-const DESCRIPTION_MAX = 1200;
-const ITEM_MAX = 120;
-const ITEMS_MAX = 30;
+// The members feed's own caps for the two fields. A longer value is dropped,
+// never cut, as the feed does.
+const DESCRIPTION_MAX = 4000;
+const ITEM_MAX = 200;
+const ITEMS_MAX = 100;
 /**
  * Free text that would say where a tool is or how to reach a person: a mail
  * address, a telephone number or the members page's "Lives:" line. Text that

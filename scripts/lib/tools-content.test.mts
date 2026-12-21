@@ -102,8 +102,17 @@ describe('readToolsFeed', () => {
 		expect(JSON.stringify(read.tools)).not.toMatch(/example\.org|555|blue shed/u);
 	});
 
+	it('keeps a description and a label as long as the members feed allows', () => {
+		const description = 'word '.repeat(799).trim();
+		const label = 'x'.repeat(200);
+		const read = readToolsFeed({ tools: [row({ description, comesWith: [label, 'y'.repeat(201)] })] });
+		expect(read.tools[0].description).toBe(description);
+		expect(read.tools[0].comesWith).toEqual([label]);
+		expect(read.refused).toEqual([]);
+	});
+
 	it('drops a description that is too long', () => {
-		const read = readToolsFeed({ tools: [row({ description: 'word '.repeat(400) })] });
+		const read = readToolsFeed({ tools: [row({ description: 'word '.repeat(900) })] });
 		expect(read.tools[0].description).toBe('');
 		expect(read.refused).toEqual(['cordless-drill: description']);
 	});
