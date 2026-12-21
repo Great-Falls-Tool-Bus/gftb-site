@@ -59,9 +59,7 @@
 	<article class="log-entry">
 		<header class="log-entry__header">
 			<h1>Legal</h1>
-			<p>
-				The club's agreements. Each one with a published PDF opens inline and downloads from here.
-			</p>
+			<p>The club's agreements. Each one with a published PDF opens inline and downloads from here.</p>
 		</header>
 
 		<div class="log-entry__body">
