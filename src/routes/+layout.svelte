@@ -199,9 +199,7 @@
 				: pageTitle(page.url.pathname),
 	);
 	const headDescription = $derived(
-		isErrorSurface
-			? 'This address is not part of the Great Falls Tool Bus site.'
-			: ownDescription || description,
+		isErrorSurface ? 'This address is not part of the Great Falls Tool Bus site.' : ownDescription || description,
 	);
 
 	const currentPath = $derived(page.url.pathname || '/');

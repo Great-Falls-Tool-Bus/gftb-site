@@ -2,7 +2,15 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import manifest from './generated/tools-manifest.json';
-import { TOOL_PAGES, publicTool, publicTools, toolDescription, toolKind, toolPath, TOOLS_READ_AT } from './public-tools';
+import {
+	TOOL_PAGES,
+	publicTool,
+	publicTools,
+	toolDescription,
+	toolKind,
+	toolPath,
+	TOOLS_READ_AT,
+} from './public-tools';
 
 const ROOT = path.resolve(import.meta.dirname, '..', '..');
 
@@ -112,7 +120,7 @@ describe('the tool routes', () => {
 		expect(sitemap).toContain('for (const tool of publicTools) pages.push(toolPath(tool.slug))');
 	});
 
-	it('give the layout each page\'s own title and description, from its load', () => {
+	it("give the layout each page's own title and description, from its load", () => {
 		const route = read('src/routes/tools/[slug]/+page.ts');
 		expect(route).toContain('return { slug: tool.slug, title: tool.name, description: toolDescription(tool) };');
 		expect(read('src/routes/tools/+page.ts')).toContain('({ description: TOOL_PAGES.listDescription })');
