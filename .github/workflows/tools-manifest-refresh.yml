@@ -73,9 +73,14 @@ jobs:
           # Commits go through the API, so each is signed by GitHub. Git pushes
           # nothing, and the one branch written is the bot branch.
           test "$BRANCH" = "bot/tools-manifest"
+          main_sha="$(gh api "repos/$REPO/git/ref/heads/main" --jq .object.sha)"
+          open_pr="$(gh pr list --repo "$REPO" --head "$BRANCH" --state open --json number --jq '.[].number')"
           if ! gh api "repos/$REPO/git/ref/heads/$BRANCH" > /dev/null 2>&1; then
-            main_sha="$(gh api "repos/$REPO/git/ref/heads/main" --jq .object.sha)"
             gh api -X POST "repos/$REPO/git/refs" -f ref="refs/heads/$BRANCH" -f sha="$main_sha" > /dev/null
+          elif [ -z "$open_pr" ]; then
+            # No open pull request: a branch left from a merged or closed one
+            # starts again from main, so it carries no old commit.
+            gh api -X PATCH "repos/$REPO/git/refs/heads/$BRANCH" -f sha="$main_sha" -F force=true > /dev/null
           fi
           # The branch already holds these bytes: yesterday's run wrote them.
           file_sha="$(gh api "repos/$REPO/contents/$FILE?ref=$BRANCH" --jq .sha)"
@@ -87,7 +92,7 @@ jobs:
               -f sha="$file_sha" \
               -F content=@"$RUNNER_TEMP/manifest.b64" > /dev/null
           fi
-          if [ -z "$(gh pr list --repo "$REPO" --head "$BRANCH" --state open --json number --jq '.[].number')" ]; then
+          if [ -z "$open_pr" ]; then
             gh pr create --repo "$REPO" --base main --head "$BRANCH" \
               --title "chore(tools): refresh the tool pages from the public cards feed (TIN-8889)" \
               --body "$(printf '%s\n\n%s\n\n%s\n' \
