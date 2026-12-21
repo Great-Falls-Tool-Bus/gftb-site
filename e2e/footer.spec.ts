@@ -228,7 +228,8 @@ test('every page has one site search in the footer, and asks search.xoxd.ai for 
 		await expect(form, path).toHaveCount(1);
 		await expect(form.locator('label'), path).toHaveText('Search this site');
 		// With scripts on the results show here, so the note about search.xoxd.ai is gone.
-		await expect(form.locator('#site-search-note'), path).toHaveCount(0);
+		// The page for a missing address runs no script, so it keeps the note.
+		await expect(form.locator('#site-search-note'), path).toHaveCount(path === '/nope' ? 1 : 0);
 		await expect(form.locator('.site-search__results'), path).toHaveCount(0);
 		// Typing sends nothing either. Only a submit does.
 		await form.locator('#site-search').fill('sewing machine');

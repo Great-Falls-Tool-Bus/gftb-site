@@ -45,12 +45,17 @@ describe('parseSiteSearch', () => {
 			{ ...HIT, url: 'http://greatfallstoolbus.org/log/' },
 			{ ...HIT, url: 'javascript:alert(1)' },
 			{ ...HIT, url: '//example.org/' },
+			{ ...HIT, url: 'https://greatfallstoolbus.org//example.org/x' },
+			{ ...HIT, url: 'https://greatfallstoolbus.org/\\example.org/x' },
+			{ ...HIT, url: 'https://greatfallstoolbus.org/./\\example.org' },
+			{ ...HIT, url: 'https://greatfallstoolbus.org///example.org' },
 			{ ...HIT, url: 7 },
 			{ ...HIT, title: '' },
 			'nope',
 		];
-		expect(parseSiteSearch({ ready: true, results })).toBeNull();
-		expect(parseSiteSearch({ ready: true, results: [...results, HIT] })).toHaveLength(1);
+		// Only the first ten rows of an answer are read, so each bad row is tried alone.
+		for (const bad of results) expect(parseSiteSearch({ ready: true, results: [bad] }), JSON.stringify(bad)).toBeNull();
+		expect(parseSiteSearch({ ready: true, results: [HIT, ...results] })).toHaveLength(1);
 	});
 
 	it('lists a page once and reads ten results at most', () => {

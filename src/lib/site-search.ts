@@ -40,7 +40,12 @@ function ownPath(value: unknown): string | null {
 	try {
 		const url = new URL(value);
 		if (url.origin !== SITE || url.username !== '' || url.password !== '') return null;
-		return `${url.pathname}${url.search}`;
+		const path = `${url.pathname}${url.search}`;
+		// A path that starts with two slashes is another site's address to a
+		// browser. Read the path back as a link on this site before keeping it.
+		if (!path.startsWith('/') || path.startsWith('//') || path.includes('\\')) return null;
+		if (new URL(path, `${SITE}/`).origin !== SITE) return null;
+		return path;
 	} catch {
 		return null;
 	}

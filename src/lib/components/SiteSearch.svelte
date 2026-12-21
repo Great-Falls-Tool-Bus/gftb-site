@@ -9,7 +9,7 @@
 	//
 	// With scripts on, a submit lists the results under the box, read as JSON
 	// from the same service by this site's own code (src/lib/site-search.ts).
-	// Focus stays in the field and a status line says how many there are. If
+	// Focus stays where it was and a status line says how many there are. If
 	// that read fails, the index is not ready or it finds nothing, the form
 	// submits itself the plain way and the results open on search.xoxd.ai.
 	//
@@ -31,8 +31,15 @@
 
 	// The footer outlives a page change. A result that was followed takes the
 	// old list with it.
+	// Each submit and each page change takes a new number. An answer that
+	// comes back under an old number is dropped, so a slow search cannot
+	// change a page the visitor has already gone to, or send them off it.
+	let asked = 0;
+
 	afterNavigate(({ type }) => {
 		if (type === 'enter') return;
+		asked += 1;
+		busy = false;
 		results = [];
 		status = '';
 	});
@@ -43,10 +50,18 @@
 		event.preventDefault();
 		if (busy) return;
 		const words = field.value.trim();
-		if (words === '') return;
+		if (words === '') {
+			// Spaces alone: the browser's own "fill this in" message.
+			field.value = '';
+			field.reportValidity();
+			return;
+		}
+		asked += 1;
+		const mine = asked;
 		busy = true;
 		status = 'Searching';
 		const found = await fetchSiteSearch(words);
+		if (mine !== asked) return;
 		busy = false;
 		if (found === null) {
 			// The plain form. submit() fires no submit event, so this runs once.
