@@ -81,7 +81,8 @@
 			</section>
 
 			<!-- A committed picture, so it shows and prints with scripts off.
-			     src/lib/saturn-qr.test.ts holds its bytes and its address. -->
+			     src/lib/saturn-qr.test.ts holds its bytes and its address. It
+			     loads eagerly, so a page printed before a scroll prints it. -->
 			<figure class="give-qr">
 				<img
 					class="qr"
@@ -89,7 +90,7 @@
 					alt={GIVE_COPY.qrAlt}
 					width="288"
 					height="223"
-					loading="lazy"
+					loading="eager"
 					decoding="async"
 				/>
 				<figcaption>

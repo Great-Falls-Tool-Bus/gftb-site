@@ -103,7 +103,7 @@ test.describe('give page, open build', () => {
 	});
 
 	// Give is a header link at every width, and the home and join pages each say so once.
-	for (const width of [390, 600, 768, 1024, 1280]) {
+	for (const width of [390, 450, 480, 520, 600, 768, 1024, 1280]) {
 		test(`the header links Give at ${width} pixels, on screen and without sideways scroll`, async ({
 			page,
 			guardedPage,
@@ -120,7 +120,14 @@ test.describe('give page, open build', () => {
 					const hit = document.elementFromPoint(rect.left + rect.width / 2, rect.top + rect.height / 2);
 					const brand = document.querySelector('.brand span')!;
 					const lineHeight = parseFloat(getComputedStyle(brand).lineHeight);
+					// A clamped wordmark measures as many lines as the clamp allows,
+					// so compare its height with the clamp lifted.
+					const clampedHeight = brand.getBoundingClientRect().height;
+					(brand as HTMLElement).style.setProperty('-webkit-line-clamp', 'none');
+					const fullHeight = brand.getBoundingClientRect().height;
+					(brand as HTMLElement).style.removeProperty('-webkit-line-clamp');
 					return {
+						brandClipped: fullHeight > clampedHeight + 1,
 						inside: rect.left >= 0 && rect.right <= window.innerWidth,
 						hittable: hit !== null && (element === hit || element.contains(hit)),
 						height: rect.height,
@@ -133,9 +140,10 @@ test.describe('give page, open build', () => {
 				expect(measured.inside, route).toBe(true);
 				expect(measured.hittable, route).toBe(true);
 				expect(measured.height, route).toBeGreaterThanOrEqual(24);
-				// The four words take one line each on a phone and fewer from there up.
-				const mostLines = width < 448 ? 4 : width < 1024 ? 3 : 2;
+				// The four words take one line each below 48rem and fewer from there up.
+				const mostLines = width < 768 ? 4 : width < 1024 ? 3 : 2;
 				expect(measured.brandLines, `${route}: wordmark lines`).toBeLessThanOrEqual(mostLines);
+				expect(measured.brandClipped, `${route}: the whole wordmark shows`).toBe(false);
 				expect(measured.brandWidth, `${route}: the wordmark column`).toBeGreaterThan(40);
 				expect(measured.header, `${route}: header height`).toBeLessThanOrEqual(92);
 				expect(measured.scroll, route).toBeLessThanOrEqual(0);

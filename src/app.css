@@ -3249,10 +3249,17 @@ figcaption {
 
 /* Between 28rem and 48rem nine links do not fit one strip, and the wordmark
  * column fell to nothing. The links wrap to the right here, as they do below
- * 28rem, in at most 70 percent of the header. */
+ * 28rem, in at most 70 percent of the header. The wordmark column is about
+ * 107px at 480px, so it takes four lines at line-height 1 as on a phone:
+ * three clamped lines cut "Tool Bus" to "TOOL…". */
 @media (min-width: 28.01rem) and (max-width: 47.99rem) {
 	.site-header__inner {
 		grid-template-columns: minmax(0, auto) minmax(0.5rem, 1fr) minmax(min-content, 70%);
+	}
+
+	.brand span {
+		-webkit-line-clamp: 4;
+		line-height: 1;
 	}
 
 	.site-nav {

@@ -54,7 +54,7 @@ describe('the give page flag', () => {
 		for (const source of ['src/routes/+layout.svelte', 'src/routes/+page.svelte', 'src/routes/join/+page.svelte']) {
 			const blocks = read(source).match(guarded) ?? [];
 			expect(blocks, source).toHaveLength(1);
-			expect(blocks[0].match(/href="\/give\/"/gu) ?? [], source).toHaveLength(1);
+			expect((blocks[0] ?? '').match(/href="\/give\/"/gu) ?? [], source).toHaveLength(1);
 			expect(read(source).replace(guarded, ''), source).not.toMatch(literal);
 		}
 		expect(read('src/lib/components/ContributeMenu.svelte')).not.toMatch(literal);
