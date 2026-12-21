@@ -2992,6 +2992,24 @@ figcaption {
 	padding: 0.45rem;
 }
 
+/* The give page's QR code: the same white card, wider, because the planet
+ * and its ring take about half the picture and the symbol needs the rest. */
+.give-qr {
+	display: grid;
+	gap: 0.5rem;
+	justify-items: start;
+	margin: 2rem 0 0;
+}
+
+.give-qr .qr {
+	width: min(100%, 16rem);
+	height: auto;
+}
+
+.give-qr figcaption {
+	font-size: 0.9rem;
+}
+
 .site-footer {
 	border-top: 1px solid var(--rule);
 	/* Clearance for .contribute-fab (anchored bottom-left in this reserved
@@ -3210,6 +3228,12 @@ figcaption {
 	.site-nav a[href='https://lists.latoolb.us/hyperkitty/list/discuss@latoolb.us/'] {
 		display: none;
 	}
+
+	/* With Give in the header the links sit closer here, so the wordmark
+	 * keeps the width it had before. */
+	.site-nav {
+		gap: 1rem;
+	}
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -3401,6 +3425,11 @@ figcaption {
 	.qr {
 		print-color-adjust: exact;
 		-webkit-print-color-adjust: exact;
+	}
+
+	/* Three inches on paper, well above the narrowest width its address reads at. */
+	.give-qr .qr {
+		width: 3in;
 	}
 
 	/* The embedded cut sheet is a plugin surface; paper gets the link. */

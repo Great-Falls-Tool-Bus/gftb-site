@@ -28,5 +28,15 @@ VISUALS
     QR symbol generated with qrencode 4.1.1 from the permanent public URL
     https://greatfallstoolbus.org/. The symbol encodes only that URL.
 
+  static/qr/give-saturn.svg, static/qr/give-saturn.pdf,
+  static/qr/greatfallstoolbus-saturn.svg
+    QR symbols drawn as ringed planets by the saturn_qr rule of the xoxd_theme
+    Bazel module (Jess Sullivan, MIT). Each encodes only its own address,
+    https://greatfallstoolbus.org/give/ or https://greatfallstoolbus.org/.
+    The symbols come from segno (Lars Heuer, BSD-3-Clause). The words
+    "scan me!" and the captions are outlines of Fira Code Nerd Font Mono
+    (Nikita Prokopov, patched by Nerd Fonts, SIL Open Font License 1.1). No
+    font file is in the pictures. See docs/attribution.md.
+
 Software is under the zlib License (LICENSE). GFTB written content is under
 CC BY-SA 4.0 (LICENSE-content). Third-party works retain the terms above.

@@ -79,6 +79,24 @@
 				<p>{GIVE_COPY.fineTax}</p>
 				<p><a href="/refund-policy/">{GIVE_COPY.fineRefund}</a></p>
 			</section>
+
+			<!-- A committed picture, so it shows and prints with scripts off.
+			     src/lib/saturn-qr.test.ts holds its bytes and its address. -->
+			<figure class="give-qr">
+				<img
+					class="qr"
+					src="/qr/give-saturn.svg"
+					alt={GIVE_COPY.qrAlt}
+					width="288"
+					height="223"
+					loading="lazy"
+					decoding="async"
+				/>
+				<figcaption>
+					{GIVE_COPY.qrCaption}
+					<a href="/qr/give-saturn.pdf">{GIVE_COPY.qrPrint}</a>
+				</figcaption>
+			</figure>
 		</div>
 	</article>
 

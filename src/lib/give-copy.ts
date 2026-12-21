@@ -47,6 +47,12 @@ export const GIVE_COPY = Object.freeze({
 	fineTax: 'The Tool Bus makes no promise that a gift is tax deductible.',
 	fineRefund: 'Refund policy',
 
+	// The QR code under the page (Jess, December 20, 2026). The caption says
+	// where a scan goes, because the picture itself holds no readable text.
+	qrAlt: 'QR code for greatfallstoolbus.org/give',
+	qrCaption: 'Scan to open this page: greatfallstoolbus.org/give',
+	qrPrint: 'Print size (PDF)',
+
 	// Anyone can open ?gift=thanks, and nothing checks it against a payment,
 	// so the line claims neither a payment nor a receipt.
 	thanks: 'You are back from Stripe. If you finished paying there, thank you.',
