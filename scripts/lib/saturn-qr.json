@@ -5,10 +5,10 @@
 	"ink": "colour",
 	"smallestModuleMillimetres": 0.33,
 	"decode": {
-		"reads": 5,
-		"exact": 5,
-		"decoders": ["zxing-cpp"],
-		"conditions": "each SVG at 96 and 300 dots an inch through resvg, the PDF at 300 through PDFium, clean"
+		"reads": 60,
+		"exact": 60,
+		"decoders": ["zxing-cpp", "zbar"],
+		"conditions": "the module's decode harness on the three files: at 300 dots an inch clean, blur, a 15 degree turn each way, low contrast, a smudge, and blur with turn and low contrast, and at 600 clean, the turn and the combined case"
 	},
 	"codes": [
 		{

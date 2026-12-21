@@ -91,7 +91,7 @@ describe('the Saturn QR codes', () => {
 	});
 
 	it('record a decode run in which every read gave the address', () => {
-		expect(record.decode.decoders).toContain('zxing-cpp');
+		expect(record.decode.decoders).toEqual(['zxing-cpp', 'zbar']);
 		// At least one read of each committed file.
 		expect(record.decode.reads).toBeGreaterThanOrEqual(record.codes.flatMap((code) => code.files).length);
 		expect(record.decode.exact).toBe(record.decode.reads);
