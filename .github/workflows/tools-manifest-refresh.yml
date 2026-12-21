@@ -4,6 +4,7 @@ name: Refresh the tool pages
 # cards feed. When a tool was added, renamed or removed, rewrite the generated
 # manifest and open a pull request from the bot branch. A person reviews and
 # merges it. This workflow writes one branch, never main, and never merges.
+# The repository must allow workflows to open pull requests.
 #
 # Operator ruling 2026-09-28 allows schedule and dispatch triggers only.
 
@@ -69,21 +70,23 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
         run: |
-          # Commits go through the API, so each is signed by GitHub. Git pushes nothing.
+          # Commits go through the API, so each is signed by GitHub. Git pushes
+          # nothing, and the one branch written is the bot branch.
           test "$BRANCH" = "bot/tools-manifest"
-          main_sha="$(gh api "repos/$REPO/git/ref/heads/main" --jq .object.sha)"
-          if gh api "repos/$REPO/git/ref/heads/$BRANCH" > /dev/null 2>&1; then
-            gh api -X PATCH "repos/$REPO/git/refs/heads/$BRANCH" -f sha="$main_sha" -F force=true > /dev/null
-          else
+          if ! gh api "repos/$REPO/git/ref/heads/$BRANCH" > /dev/null 2>&1; then
+            main_sha="$(gh api "repos/$REPO/git/ref/heads/main" --jq .object.sha)"
             gh api -X POST "repos/$REPO/git/refs" -f ref="refs/heads/$BRANCH" -f sha="$main_sha" > /dev/null
           fi
+          # The branch already holds these bytes: yesterday's run wrote them.
           file_sha="$(gh api "repos/$REPO/contents/$FILE?ref=$BRANCH" --jq .sha)"
-          base64 -w0 "$FILE" > "$RUNNER_TEMP/manifest.b64"
-          gh api -X PUT "repos/$REPO/contents/$FILE" \
-            -f message="chore(tools): refresh the tool pages from the public cards feed (TIN-8889)" \
-            -f branch="$BRANCH" \
-            -f sha="$file_sha" \
-            -F content=@"$RUNNER_TEMP/manifest.b64" > /dev/null
+          if [ "$file_sha" != "$(git hash-object "$FILE")" ]; then
+            base64 -w0 "$FILE" > "$RUNNER_TEMP/manifest.b64"
+            gh api -X PUT "repos/$REPO/contents/$FILE" \
+              -f message="chore(tools): refresh the tool pages from the public cards feed (TIN-8889)" \
+              -f branch="$BRANCH" \
+              -f sha="$file_sha" \
+              -F content=@"$RUNNER_TEMP/manifest.b64" > /dev/null
+          fi
           if [ -z "$(gh pr list --repo "$REPO" --head "$BRANCH" --state open --json number --jq '.[].number')" ]; then
             gh pr create --repo "$REPO" --base main --head "$BRANCH" \
               --title "chore(tools): refresh the tool pages from the public cards feed (TIN-8889)" \

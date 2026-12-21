@@ -766,7 +766,7 @@ class RepositoryContractTests(unittest.TestCase):
         self.assertIn("BRANCH: bot/tools-manifest", refresh)
         self.assertIn("runs-on: tinyland-nix", refresh)
         self.assertIn("persist-credentials: false", refresh)
-        self.assertNotRegex(refresh, r"git push|--force|pull_request_target|gh pr merge")
+        self.assertNotRegex(refresh, r"git push|force|pull_request_target|gh pr merge|-X DELETE")
         self.assertNotRegex(refresh, r"(?m)^\s*BRANCH:\s*main\s*$")
 
     def test_manifest_conforms_to_the_exact_signed_schema_163_carrier(self) -> None:
