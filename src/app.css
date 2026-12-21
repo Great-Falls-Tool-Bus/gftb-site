@@ -3069,9 +3069,161 @@ figcaption {
 	margin: 0;
 }
 
+/* The results, listed under the box by the site's own script. The status
+ * line is empty until a search, and an empty line has no height. It stays in
+ * the page so a screen reader hears its first words. */
+
+.site-search__results {
+	display: grid;
+	gap: 0.85rem;
+	margin: 0.6rem 0 0;
+	padding: 0;
+	list-style: none;
+	font-size: 0.9rem;
+}
+
+.site-search__results li {
+	display: grid;
+	gap: 0.15rem;
+	min-width: 0;
+	overflow-wrap: anywhere;
+}
+
+.site-search__results a {
+	justify-self: start;
+	font-size: 1rem;
+	font-weight: 700;
+}
+
 @media (min-width: 48rem) {
 	.site-search {
 		width: min(100% - 4rem, 72rem);
+	}
+}
+
+/* The tool list (src/routes/tools/+page.svelte): the Tools window's head, then
+ * every tool as a plain link with its use beside it. One column on a phone,
+ * more as the pane widens. Nothing scrolls sideways. */
+.tool-list {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr);
+	gap: 1.25rem;
+}
+
+.tool-list .tools-shop__intro h1 {
+	margin-bottom: 0.4rem;
+}
+
+.tool-list__count {
+	margin: 0;
+	font-family: var(--font-sans);
+	font-size: 0.9rem;
+}
+
+.tool-list__items {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(min(100%, 16rem), 1fr));
+	gap: 0 2rem;
+	margin: 0;
+	padding: 0;
+	list-style: none;
+	border-top: 1px solid var(--rule);
+}
+
+.tool-list__items li {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: baseline;
+	justify-content: space-between;
+	gap: 0.1rem 1rem;
+	min-width: 0;
+	min-height: 2.75rem;
+	border-bottom: 1px solid var(--rule);
+	padding-block: 0.6rem;
+	overflow-wrap: anywhere;
+}
+
+.tool-list__items a {
+	font-weight: 700;
+}
+
+.tool-list__items span {
+	font-family: var(--font-sans);
+	font-size: 0.85rem;
+}
+
+.tool-list .section-more {
+	margin: 0;
+}
+
+/* One tool's page (src/routes/tools/[slug]/+page.svelte): the name and the
+ * one button, with the photo under them on a phone and beside them from
+ * 48rem. */
+.tool-page {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr);
+	gap: 1.5rem;
+	align-items: start;
+}
+
+.tool-page h1 {
+	margin-bottom: 0.4rem;
+	overflow-wrap: anywhere;
+}
+
+.tool-page__kind {
+	margin: 0 0 1rem;
+	font-family: var(--font-sans);
+	font-size: 0.95rem;
+}
+
+.tool-page__label {
+	margin: 1rem 0 0.25rem;
+	font-family: var(--font-sans);
+	font-size: 1rem;
+	font-weight: 700;
+}
+
+.tool-page__items {
+	margin-top: 0;
+	padding-left: 1.25rem;
+}
+
+.tool-page__status {
+	margin: 0.5rem 0 0;
+	font-family: var(--font-sans);
+	font-weight: 700;
+}
+
+/* Empty until the browser has read the status. An empty line has no height.
+ * It stays in the page so a screen reader hears its first words. */
+.tool-page__status:empty {
+	margin: 0;
+}
+
+.tool-page__action {
+	margin: 1.5rem 0 0;
+}
+
+.tool-page__photo {
+	display: block;
+	width: 100%;
+	max-width: 30rem;
+	height: auto;
+	background: var(--rule);
+}
+
+@media (min-width: 48rem) {
+	.tool-page:has(.tool-page__photo) {
+		grid-template-columns: minmax(0, 1fr) minmax(0, 30rem);
+		gap: 2rem;
+	}
+}
+
+@media (max-width: 30rem) {
+	.tool-page__action .button,
+	.tool-list .section-more .button {
+		display: flex;
 	}
 }
 

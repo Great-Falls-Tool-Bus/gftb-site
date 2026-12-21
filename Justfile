@@ -97,7 +97,7 @@ test-coverage:
     cd {{ root }} && bazelisk build //:unit_test_coverage
     cd {{ root }} && python3 scripts/bazel_output.py materialize --source bazel-bin/coverage --destination coverage --required-path index.html
 
-# All 28 e2e specs (R583, TIN-7477) against the declared //:build, with the
+# All 29 e2e specs (R583, TIN-7477) against the declared //:build, with the
 # Chromium that tools/chromium resolves from the Nix store
 # (tools/chromium/nix-paths.json, refreshed by `just chromium-pin`). No CDN
 # browser, no patchelf, no preview server.
@@ -177,6 +177,24 @@ hours-manifest-build:
 
 hours-manifest-check:
     cd {{ root }} && bazelisk test //:hours_manifest_drift_test
+
+# Read the members site's public cards feed and write
+# src/lib/generated/tools-manifest.json, the data of the public tool pages and
+# their sitemap rows. Run it, commit the file and release when a tool is added,
+# renamed or removed. It keeps the slug, name, use, category, public photo,
+# description and list of what comes with the tool, and drops every other
+# field of the feed. The daily tools-manifest-refresh workflow runs the live
+# check below and then this recipe.
+tools-manifest-build:
+    cd {{ root }} && bazelisk run //:tools_manifest_write
+
+# No network: the committed file is what the generator writes.
+tools-manifest-check:
+    cd {{ root }} && bazelisk test //:tools_manifest_drift_test
+
+# Network: fail when the committed tool pages differ from the live feed.
+tools-manifest-check-live:
+    cd {{ root }} && bazelisk run //:tools_manifest_write -- --check-live
 
 conformance:
     cd {{ root }} && bazelisk test //:bazel_output_contract_test

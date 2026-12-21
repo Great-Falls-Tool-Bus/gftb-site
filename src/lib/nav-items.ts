@@ -5,8 +5,11 @@
 // microsite ships no icon dependency.
 //
 // Scope note (ADR 0014 §1 / launch-authority-flow): this is the PUBLIC
-// microsite. Platform-owned surfaces (/tools, /cells*, /cell-sheets*,
-// /keyholders, /discuss) live in gftb-platform and are not navigation here.
+// microsite. Platform-owned surfaces (/cells*, /cell-sheets*, /keyholders,
+// /discuss) live in gftb-platform and are not navigation here. Borrowing a
+// tool is the platform's too. This site's /tools/ pages are public pages
+// about each tool, built from the platform's public cards (operator decision
+// of December 19, 2026: public tool pages).
 
 interface NavItemBase {
 	label: string;
@@ -96,6 +99,9 @@ export const navItems: NavItem[] = [
 	{ label: 'FAQ', href: '/#faq', match: [], footerGroup: 'About' },
 	{ label: 'Notes & Goals', href: '/#goals', match: [], footerGroup: 'About' },
 	{ label: 'Log archive', href: '/log/', match: ['/log'], footerGroup: 'About' },
+	// The list of tool pages on this site, as the header's Tools link. The
+	// Members column's Tools link opens the members Tools pages.
+	{ label: 'Tool list', href: '/tools/', match: ['/tools'], footerGroup: 'About' },
 	// The footer's Members and Mail and lists columns are static markup in the
 	// layout, not entries here: their member-area links must stay exact literal
 	// anchors for the gated-member-app-url leak-scan rule (operator ruling

@@ -21,7 +21,9 @@ const OUT_FILE = path.join(ROOT, 'src', 'lib', 'generated', 'source-map.json');
 // Pages left out of the source map, so they carry no "Edit this page" link:
 // /join (operator rulings 2026-10-03). Since the operator ruling of 2026-11-14
 // /join is indexed and in the sitemap, but it still carries no edit link.
-const UNLISTED_PAGES = new Set(['src/routes/join/+page.svelte']);
+// /tools is generated from the members site's public cards, so its text is
+// not edited here.
+const UNLISTED_PAGES = new Set(['src/routes/join/+page.svelte', 'src/routes/tools/+page.svelte']);
 
 const CHECK_ONLY = generatedFileCheckMode(process.argv.slice(2));
 

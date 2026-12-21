@@ -435,10 +435,12 @@ export async function prepareDraftProjection(input: SiteDraftProjectionInput): P
 		const pages = tree.filter((entry) => /^src\/routes\/(?:[^/]+\/)*\+page\.svelte$/.test(entry.path));
 		requireFact(pages.every((entry) => entry.mode === '100644'));
 		// Unlisted pages stay out of the source map (mirrors UNLISTED_PAGES in
-		// scripts/build-source-map.mjs): /join while the membership surface is flagged.
+		// scripts/build-source-map.mjs): /join, and /tools, whose text comes
+		// from the members site's public cards.
+		const unlisted = new Set(['src/routes/join/+page.svelte', 'src/routes/tools/+page.svelte']);
 		const pagePaths = pages
 			.map((entry) => entry.path)
-			.filter((path) => path !== 'src/routes/join/+page.svelte')
+			.filter((path) => !unlisted.has(path))
 			.sort();
 		await checkCandidate(candidate.content, incoming.metadata);
 		// Reject stale generated preimages before constructing an amendment.

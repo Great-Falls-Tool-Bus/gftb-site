@@ -3,13 +3,8 @@
 	<head>
 		<meta charset="utf-8" />
 		<meta name="viewport" content="width=device-width, initial-scale=1" />
-		<!-- TODO(jess): description wording. The vehicle adjective was stripped
-		     because the bus is parked (salvaged from restoration PR-5; full
-		     context in +layout.svelte); this comment ships in the served head,
-		     so the stripped word is not quoted here. Must stay byte-identical
-		     with `description` in src/routes/+layout.svelte;
-		     e2e/acceptance-copy-deslop.spec.ts enforces the parity. -->
-		<meta name="description" content="A community-run tool library taking shape in Lewiston–Auburn, Maine." />
+		<!-- The meta description is written for each page by SEOHead, through
+		     +layout.svelte. None is set here, so no page carries two. -->
 		<!-- Browser chrome uses primary-700 and surface-950 literals. D01 follows the OS
 		     media query for this tint even when a visitor overrides data-mode on the
 		     page. -->
