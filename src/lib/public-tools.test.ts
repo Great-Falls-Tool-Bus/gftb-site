@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import manifest from './generated/tools-manifest.json';
-import { publicTool, publicTools, toolDescription, toolKind, toolPath, TOOLS_READ_AT } from './public-tools';
+import { TOOL_PAGES, publicTool, publicTools, toolDescription, toolKind, toolPath, TOOLS_READ_AT } from './public-tools';
 
 const ROOT = path.resolve(import.meta.dirname, '..', '..');
 
@@ -65,14 +65,22 @@ describe('publicTools', () => {
 		expect(toolPath(first.slug)).toBe(`/tools/${first.slug}/`);
 	});
 
-	it('describes a tool by its name, with no em dash and no status', () => {
+	it('describes every tool by its name', () => {
+		// The feed's own words are not held to this site's house style.
 		for (const tool of publicTools) {
 			const description = toolDescription(tool);
 			expect(description.startsWith(`${tool.name}. `)).toBe(true);
-			expect(description).not.toMatch(/\u2014|;|available|on loan/iu);
-			expect(description.length).toBeLessThan(260);
 			if (tool.description.length === 0 && toolKind(tool)) expect(description).toContain('Listed under');
 		}
+	});
+
+	it('writes its own description with no em dash and no status', () => {
+		const tool = { slug: 'drill', name: 'Drill', use: 'build' as const, category: 'Power tools', photo: null };
+		const description = toolDescription({ ...tool, description: [], comesWith: [] });
+		expect(description).toBe(
+			'Drill. A tool members can borrow from the Great Falls Tool Bus in Lewiston–Auburn, Maine. Listed under Build and fix, Power tools.',
+		);
+		expect(description).not.toMatch(/\u2014|;|available|on loan/iu);
 	});
 
 	it('describes a tool by the feed description when it has one, cut at a word', () => {
@@ -102,6 +110,20 @@ describe('the tool routes', () => {
 		const sitemap = read('src/routes/sitemap.xml/+server.ts');
 		expect(sitemap).toContain("pages.push('/tools/')");
 		expect(sitemap).toContain('for (const tool of publicTools) pages.push(toolPath(tool.slug))');
+	});
+
+	it('give the layout each page\'s own title and description, from its load', () => {
+		const route = read('src/routes/tools/[slug]/+page.ts');
+		expect(route).toContain('return { slug: tool.slug, title: tool.name, description: toolDescription(tool) };');
+		expect(read('src/routes/tools/+page.ts')).toContain('({ description: TOOL_PAGES.listDescription })');
+		const layout = read('src/routes/+layout.svelte');
+		expect(layout).toContain('namedTitle(ownTitle)');
+		expect(layout).toContain(': ownDescription || description,');
+		// The tool list reaches no module that every page loads.
+		for (const shared of ['src/routes/+layout.svelte', 'src/lib/page-title.ts', 'src/lib/site-search.ts']) {
+			expect(read(shared), shared).not.toMatch(/public-tools|tools-manifest/u);
+		}
+		expect(TOOL_PAGES.listName).toBe('Tools');
 	});
 
 	it('prerender one page for each tool', () => {

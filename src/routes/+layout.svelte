@@ -12,7 +12,7 @@
 	import { footerNavGroups, isActivePath, primaryNavItems } from '#lib/nav-items.js';
 	import TailnetPrompt from '#lib/components/TailnetPrompt.svelte';
 	import { gatedSurface } from '#lib/gated/surface.svelte.js';
-	import { pageDescription, pageTitle } from '#lib/page-title.js';
+	import { namedTitle, pageTitle } from '#lib/page-title.js';
 	import { TOOLS_LINK_LABEL } from '#lib/tools-copy.js';
 	import BusMark from '#lib/components/BusMark.svelte';
 	import ToolBusMark from '#lib/components/ToolBusMark.svelte';
@@ -187,13 +187,21 @@
 	const isErrorSurface = $derived(page.url.pathname === '/404' || page.status >= 400);
 	// The "·" separator replaces an em-dash (salvaged from restoration PR-5;
 	// "·" is the separator the site already uses in the footer).
-	const headTitle = $derived(isErrorSurface ? 'Page not found · Great Falls Tool Bus' : pageTitle(page.url.pathname));
-	// A tool page and the tool list describe themselves. Every other page
-	// keeps the site's description.
+	// A tool page and the tool list name and describe themselves, through their
+	// own load. Every other page keeps the site's description.
+	const ownTitle = $derived(typeof page.data.title === 'string' ? page.data.title : '');
+	const ownDescription = $derived(typeof page.data.description === 'string' ? page.data.description : '');
+	const headTitle = $derived(
+		isErrorSurface
+			? 'Page not found · Great Falls Tool Bus'
+			: ownTitle
+				? namedTitle(ownTitle)
+				: pageTitle(page.url.pathname),
+	);
 	const headDescription = $derived(
 		isErrorSurface
 			? 'This address is not part of the Great Falls Tool Bus site.'
-			: (pageDescription(page.url.pathname) ?? description),
+			: ownDescription || description,
 	);
 
 	const currentPath = $derived(page.url.pathname || '/');

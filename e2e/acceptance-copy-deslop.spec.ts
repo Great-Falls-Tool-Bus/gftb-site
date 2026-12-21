@@ -5,8 +5,8 @@ import { expect, test, type Page } from '@playwright/test';
 
 // The bus is permanently parked under the 2026-08-19 ruling. The rendered-copy gate covers /
 // and /404 under meta maturity §1.5(i), provenance row P23. Source comments may quote retired
-// wording for handoff. src/app.html, +layout.svelte and the rendered head must share the
-// description. The hero lede in +page.svelte carries the same naming.
+// wording for handoff. +layout.svelte and the rendered head must share the description, and
+// src/app.html carries none. The hero lede in +page.svelte carries the same naming.
 
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const readSource = (relative: string) => readFileSync(path.join(repoRoot, relative), 'utf8');
@@ -178,7 +178,6 @@ test.describe('copy de-slop acceptance (restoration PR-5)', () => {
 			'src/routes/+page.svelte',
 			'src/routes/+layout.svelte',
 			'src/routes/contact/+page.svelte',
-			'src/app.html',
 			'src/lib/components/ContactForm.svelte',
 		]) {
 			expect(readSource(relative).includes('TODO(jess)'), `${relative} lost its TODO(jess) marker`).toBe(true);

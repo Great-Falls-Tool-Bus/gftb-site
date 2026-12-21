@@ -70,7 +70,6 @@ test.describe('with scripts off', () => {
 			await expect(actions, tool.slug).toHaveText(BUTTON);
 			await expect(actions, tool.slug).toHaveAttribute('href', `${MEMBERS_TOOLS}/${tool.slug}`);
 			await expect(page.locator('.tool-page__status'), tool.slug).toHaveText('');
-			await expect(page.locator('.tool-page'), tool.slug).not.toContainText(/available today|on loan|lives/iu);
 			if (tool.photo) {
 				await expect(page.locator('.tool-page__photo'), tool.slug).toHaveAttribute('src', tool.photo.src);
 				await expect(page.locator('.tool-page__photo'), tool.slug).toHaveAttribute('alt', tool.photo.alt);

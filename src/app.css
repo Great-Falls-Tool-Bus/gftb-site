@@ -3070,10 +3070,8 @@ figcaption {
 }
 
 /* The results, listed under the box by the site's own script. The status
- * line takes no room while it is empty. */
-.site-search__status:empty {
-	display: none;
-}
+ * line is empty until a search, and an empty line has no height. It stays in
+ * the page so a screen reader hears its first words. */
 
 .site-search__results {
 	display: grid;
@@ -3180,8 +3178,9 @@ figcaption {
 }
 
 .tool-page__label {
-	margin-bottom: 0.25rem;
+	margin: 1rem 0 0.25rem;
 	font-family: var(--font-sans);
+	font-size: 1rem;
 	font-weight: 700;
 }
 
@@ -3196,8 +3195,10 @@ figcaption {
 	font-weight: 700;
 }
 
+/* Empty until the browser has read the status. An empty line has no height.
+ * It stays in the page so a screen reader hears its first words. */
 .tool-page__status:empty {
-	display: none;
+	margin: 0;
 }
 
 .tool-page__action {

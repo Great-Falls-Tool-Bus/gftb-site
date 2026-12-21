@@ -38,15 +38,19 @@ function paragraphs(text: string): string[] {
 
 // Two tools can share a name: the bus has three circular saws. The second and
 // later ones get a number after the name, so no two pages have the same title.
-const named = new Map<string, number>();
+const taken = new Set<string>();
+
+function ownName(name: string): string {
+	let own = name;
+	for (let nth = 2; taken.has(own.toLowerCase()); nth += 1) own = `${name} (${nth})`;
+	taken.add(own.toLowerCase());
+	return own;
+}
 
 export const publicTools: readonly PublicTool[] = manifest.tools.map((tool) => {
-	const key = tool.name.toLowerCase();
-	const nth = (named.get(key) ?? 0) + 1;
-	named.set(key, nth);
 	return {
 		slug: tool.slug,
-		name: nth > 1 ? `${tool.name} (${nth})` : tool.name,
+		name: ownName(tool.name),
 		use: TOOL_USES.find((known) => known === tool.use) ?? 'more',
 		category: tool.category,
 		photo: tool.photo,

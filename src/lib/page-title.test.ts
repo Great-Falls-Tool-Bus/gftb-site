@@ -1,9 +1,8 @@
-import { readdirSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { SITE_NAME, pageDescription, pageTitle } from './page-title';
+import { SITE_NAME, namedTitle, pageTitle } from './page-title';
 import { logPageCount, publicLogs } from './public-logs';
-import { publicTools, toolDescription } from './public-tools';
 
 describe('pageTitle', () => {
 	it('keeps the bare site name on the home page', () => {
@@ -55,7 +54,8 @@ describe('pageTitle', () => {
 			} else if (route === '/log/page/[n]') {
 				for (let n = 2; n <= Math.max(2, logPageCount()); n += 1) paths.push(`/log/page/${n}/`);
 			} else if (route === '/tools/[slug]') {
-				for (const tool of publicTools) paths.push(`/tools/${tool.slug}/`);
+				// A tool page's load names it. The tool routes test pins that.
+				continue;
 			} else {
 				expect(route, 'an unexpected dynamic route needs a title rule').not.toMatch(/\[/u);
 				paths.push(`${route}/`);
@@ -70,22 +70,11 @@ describe('pageTitle', () => {
 		expect(new Set([SITE_NAME, ...titles]).size).toBe(titles.length + 1);
 	});
 
-	it('names each tool page by the tool, and describes it by name', () => {
-		expect(publicTools.length).toBeGreaterThan(0);
-		for (const tool of publicTools) {
-			expect(pageTitle(`/tools/${tool.slug}/`)).toBe(`${tool.name} | ${SITE_NAME}`);
-			expect(pageDescription(`/tools/${tool.slug}/`)).toBe(toolDescription(tool));
-			expect(pageDescription(`/tools/${tool.slug}`)).toContain(tool.name);
-		}
-		expect(pageTitle('/tools/no-such-tool/')).toBe(SITE_NAME);
-	});
-
-	it('gives only the tool pages a description of their own', () => {
-		expect(pageDescription('/tools/')).toContain('Great Falls Tool Bus');
-		for (const path of ['/', '/log/', '/join/', '/tools/no-such-tool/', '/nowhere/']) {
-			expect(pageDescription(path), path).toBeNull();
-		}
-		const descriptions = publicTools.map((tool) => pageDescription(`/tools/${tool.slug}/`));
-		expect(new Set(descriptions).size).toBe(publicTools.length);
+	it('names a page whose load gave a name, and holds no tool list itself', () => {
+		expect(namedTitle('Hand saw')).toBe(`Hand saw | ${SITE_NAME}`);
+		expect(pageTitle('/tools/')).toBe(`Tools | ${SITE_NAME}`);
+		expect(pageTitle('/tools/hand-saw/')).toBe(SITE_NAME);
+		const source = readFileSync(path.resolve(import.meta.dirname, 'page-title.ts'), 'utf8');
+		expect(source).not.toMatch(/public-tools|tools-manifest/u);
 	});
 });

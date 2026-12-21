@@ -55,7 +55,7 @@
 				<p>{paragraph}</p>
 			{/each}
 			{#if tool.comesWith.length > 0}
-				<p class="tool-page__label" id="tool-comes-with">{TOOL_PAGES.comesWithLabel}</p>
+				<h2 class="tool-page__label" id="tool-comes-with">{TOOL_PAGES.comesWithLabel}</h2>
 				<ul class="tool-page__items" aria-labelledby="tool-comes-with">
 					{#each tool.comesWith as item (item)}
 						<li>{item}</li>
