@@ -4,8 +4,10 @@
 // route, so it carries its own radius and right-edge rows.
 import { expect, test } from '@playwright/test';
 
+// The published PDFs. Member Agreement Version 2 is current and has no public
+// release yet, so its section carries no PDF; Version 1 is superseded.
 const documents = [
-	{ id: 'member-agreement', file: '/agreements/member-agreement-v1.pdf', title: 'Member Agreement, Version 1' },
+	{ id: 'member-agreement-v1', file: '/agreements/member-agreement-v1.pdf', title: 'Member Agreement, Version 1' },
 	{ id: 'code-of-conduct', file: '/agreements/code-of-conduct.pdf', title: 'Code of Conduct' },
 ] as const;
 
@@ -30,6 +32,15 @@ test('the legal page embeds both documents with link fallbacks and keeps the rai
 		await expect(embed.locator(`a[href="${doc.file}"]`)).toHaveCount(1);
 		await expect(section.locator(`a[download][href="${doc.file}"]`)).toHaveCount(1);
 	}
+	// Version 2 first, as the current version, with no PDF; Version 1 after it, superseded.
+	const current = page.locator('#member-agreement');
+	await expect(current.getByRole('heading', { level: 2 })).toHaveText('Member Agreement, Version 2');
+	await expect(current).toContainText('The current version.');
+	await expect(current.locator('object, a[href$=".pdf"]')).toHaveCount(0);
+	await expect(page.locator('#member-agreement-v1')).toContainText('Superseded by Version 2.');
+	expect(
+		await page.locator('.log-entry__body section').evaluateAll((sections) => sections.map((section) => section.id)),
+	).toEqual(['member-agreement', 'member-agreement-v1', 'code-of-conduct']);
 	// No status line by ruling: nothing on the page calls a document a draft or adopted.
 	await expect(page.locator('.log-entry__body')).not.toContainText(/draft|adopted|ratified|in force/iu);
 	const rounded = await page.evaluate(() =>
