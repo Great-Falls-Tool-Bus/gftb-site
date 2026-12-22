@@ -9,6 +9,7 @@ import errno
 import functools
 import json
 import os
+import re
 import shlex
 import shutil
 import stat
@@ -438,6 +439,22 @@ def _strip_static_base_path(path: str, base_path: str) -> str | None:
     return urlunsplit(("", "", stripped, parsed.query, parsed.fragment))
 
 
+MEMBERS_TOOLS_URL = "https://members.greatfallstoolbus.org/tools"
+_MEMBERS_TOOLS_PATH = re.compile(r"^/tools(/[^/]+(?:/[^/]+)*)?/?$")
+
+
+def members_tools_redirect(path: str) -> str | None:
+    """The members Tools address for /tools, /tools/ and /tools/<slug>/.
+
+    TIN-8889: the `@members_tools` redirect in the Caddyfile in flake.nix
+    answers these paths in the image. The preview answers them the same way.
+    """
+    match = _MEMBERS_TOOLS_PATH.match(path)
+    if match is None:
+        return None
+    return MEMBERS_TOOLS_URL + (match.group(1) or "")
+
+
 class _StaticPreviewHandler(SimpleHTTPRequestHandler):
     def __init__(self, *args: object, base_path: str, **kwargs: object) -> None:
         self.base_path = base_path
@@ -478,6 +495,14 @@ class _StaticPreviewHandler(SimpleHTTPRequestHandler):
         rewritten = _strip_static_base_path(self.path, self.base_path)
         if rewritten is None:
             self.send_error(404)
+            return
+        target = members_tools_redirect(urlsplit(rewritten).path)
+        if target is not None:
+            self.send_response(HTTPStatus.MOVED_PERMANENTLY)
+            self.send_header("Location", target)
+            self.send_header("Cache-Control", "no-cache")
+            self.send_header("Content-Length", "0")
+            self.end_headers()
             return
         original = self.path
         self.path = rewritten

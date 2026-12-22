@@ -134,6 +134,14 @@
             respond /health "ok" 200
             respond /healthz "ok" 200
 
+            # TIN-8889: the members site's public Tools pages are the one tool
+            # list. /tools, /tools/ and /tools/<slug>/ answer with a redirect
+            # to the same page there, with no trailing slash. The rule holds
+            # no list of tools. scripts/bazel_output.py mirrors it for the
+            # preview, and scripts/test-bazel-cutover-contracts.py pins both.
+            @members_tools path_regexp members_tools ^/tools(/[^/]+(?:/[^/]+)*)?/?$
+            redir @members_tools https://members.greatfallstoolbus.org/tools{re.members_tools.1} permanent
+
             # TIN-3959. The ONLY thing missing before this fix was
             # Cache-Control itself, which file_server never sets on its own —
             # with no Cache-Control and an epoch-era Last-Modified, browsers

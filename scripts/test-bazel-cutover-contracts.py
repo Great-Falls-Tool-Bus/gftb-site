@@ -1285,6 +1285,39 @@ class RepositoryContractTests(unittest.TestCase):
         self.assertIn("BUILD_COMMIT_SHA must be 40 lowercase hex characters", self.justfile)
         self.assertFalse((ROOT / "static/health.sha").exists())
 
+    def test_tools_paths_redirect_to_the_members_tools_pages(self) -> None:
+        """TIN-8889: the members site's public Tools pages are the one tool list.
+
+        The image's Caddyfile and the preview answer /tools, /tools/ and
+        /tools/<slug>/ with the same members address, and nothing else.
+        """
+        self.assertIn(
+            "@members_tools path_regexp members_tools ^/tools(/[^/]+(?:/[^/]+)*)?/?$",
+            self.flake,
+        )
+        self.assertIn(
+            "redir @members_tools https://members.greatfallstoolbus.org/tools{re.members_tools.1} permanent",
+            self.flake,
+        )
+        self.assertEqual(
+            bazel_output._MEMBERS_TOOLS_PATH.pattern,
+            r"^/tools(/[^/]+(?:/[^/]+)*)?/?$",
+        )
+        members = "https://members.greatfallstoolbus.org/tools"
+        for path, target in (
+            ("/tools", members),
+            ("/tools/", members),
+            ("/tools/sewing-machine/", f"{members}/sewing-machine"),
+            ("/tools/sewing-machine", f"{members}/sewing-machine"),
+            ("/toolshed/", None),
+            ("/tool/", None),
+            ("/", None),
+            ("/log/tools/", None),
+        ):
+            with self.subTest(path=path):
+                self.assertEqual(bazel_output.members_tools_redirect(path), target)
+        self.assertFalse((ROOT / "src/routes/tools").exists())
+
     def test_first_party_plugin_is_bazel_only(self) -> None:
         declared = {**self.package.get("dependencies", {}), **self.package.get("devDependencies", {})}
         self.assertNotIn("@tummycrypt/vite-plugin-a11y", declared)
