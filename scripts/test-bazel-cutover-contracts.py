@@ -692,7 +692,6 @@ class RepositoryContractTests(unittest.TestCase):
             ":log_manifest_drift_test",
             ":served_tinyvectors_test",
             ":source_map_drift_test",
-            ":tools_manifest_drift_test",
             ":workflow_validation_test",
         ):
             with self.subTest(gate=gate):
@@ -703,7 +702,6 @@ class RepositoryContractTests(unittest.TestCase):
             ("log_manifest_drift_test", "scripts/build-log-manifest.mjs"),
             ("goals_manifest_drift_test", "scripts/build-goals-manifest.mjs"),
             ("hours_manifest_drift_test", "scripts/build-hours-manifest.mjs"),
-            ("tools_manifest_drift_test", "scripts/build-tools-manifest.mjs"),
         ):
             with self.subTest(name=name):
                 target = bazel_target(self.build, name)
@@ -756,18 +754,6 @@ class RepositoryContractTests(unittest.TestCase):
                 triggers = set(re.findall(r"(?m)^  ([A-Za-z_]+)[ \t]*:", block.group(1)))
                 self.assertTrue(triggers)
                 self.assertLessEqual(triggers, {"schedule", "workflow_dispatch"})
-
-        # The daily tool page check opens a pull request from its own branch.
-        # It runs the two recipes, never pushes with git and never names main
-        # as a branch to write.
-        refresh = self.workflows["tools-manifest-refresh.yml"]
-        self.assertIn("just tools-manifest-check-live", refresh)
-        self.assertIn("just tools-manifest-build", refresh)
-        self.assertIn("BRANCH: bot/tools-manifest", refresh)
-        self.assertIn("runs-on: tinyland-nix", refresh)
-        self.assertIn("persist-credentials: false", refresh)
-        self.assertNotRegex(refresh, r"git push|force|pull_request_target|gh pr merge|-X DELETE")
-        self.assertNotRegex(refresh, r"(?m)^\s*BRANCH:\s*main\s*$")
 
     def test_manifest_conforms_to_the_exact_signed_schema_163_carrier(self) -> None:
         schema_path = ROOT / "docs/schemas/tinyland-repo-manifest.v2.schema.json"
@@ -1054,7 +1040,7 @@ class RepositoryContractTests(unittest.TestCase):
         listed = re.findall(r"^\t'([a-z0-9-]+\.spec\.ts)',$", self.e2e_config.split("export const E2E_SPECS = [", 1)[1].split("];", 1)[0], re.MULTILINE)
         on_disk = sorted(path.name for path in (ROOT / "e2e").glob("*.spec.ts"))
         self.assertEqual(listed, on_disk)
-        self.assertEqual(len(on_disk), 29, "the 29-spec census of R583; update this count with the list")
+        self.assertEqual(len(on_disk), 28, "the 28-spec census of R583; update this count with the list")
         self.assertIn("testMatch: E2E_SPECS.map(", self.e2e_config)
 
     def test_chromium_toolchain_never_reaches_lint(self) -> None:
@@ -1220,8 +1206,6 @@ class RepositoryContractTests(unittest.TestCase):
             ("log-manifest-build", "//:log_manifest_write"),
             ("goals-manifest-build", "//:goals_manifest_write"),
             ("hours-manifest-build", "//:hours_manifest_write"),
-            ("tools-manifest-build", "//:tools_manifest_write"),
-            ("tools-manifest-check-live", "//:tools_manifest_write"),
             ("leak-scan", "//:leak_scan_build_bin"),
         ):
             with self.subTest(recipe=name):

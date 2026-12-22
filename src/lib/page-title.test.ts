@@ -1,7 +1,7 @@
-import { readFileSync, readdirSync } from 'node:fs';
+import { readdirSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { SITE_NAME, namedTitle, pageTitle } from './page-title';
+import { SITE_NAME, pageTitle } from './page-title';
 import { logPageCount, publicLogs } from './public-logs';
 
 describe('pageTitle', () => {
@@ -17,7 +17,6 @@ describe('pageTitle', () => {
 		['/legal/', 'Legal'],
 		['/privacy/', 'Privacy'],
 		['/refund-policy/', 'Contribution refunds'],
-		['/tools/', 'Tools'],
 	])('names %s', (path, name) => {
 		expect(pageTitle(path)).toBe(`${name} | ${SITE_NAME}`);
 		expect(pageTitle(path.slice(0, -1))).toBe(`${name} | ${SITE_NAME}`);
@@ -53,9 +52,6 @@ describe('pageTitle', () => {
 				for (const entry of publicLogs) paths.push(`/log/${entry.slug}/`);
 			} else if (route === '/log/page/[n]') {
 				for (let n = 2; n <= Math.max(2, logPageCount()); n += 1) paths.push(`/log/page/${n}/`);
-			} else if (route === '/tools/[slug]') {
-				// A tool page's load names it. The tool routes test pins that.
-				continue;
 			} else {
 				expect(route, 'an unexpected dynamic route needs a title rule').not.toMatch(/\[/u);
 				paths.push(`${route}/`);
@@ -68,13 +64,5 @@ describe('pageTitle', () => {
 			expect(title, paths[index]).toMatch(/ \| Great Falls Tool Bus$/u);
 		}
 		expect(new Set([SITE_NAME, ...titles]).size).toBe(titles.length + 1);
-	});
-
-	it('names a page whose load gave a name, and holds no tool list itself', () => {
-		expect(namedTitle('Hand saw')).toBe(`Hand saw | ${SITE_NAME}`);
-		expect(pageTitle('/tools/')).toBe(`Tools | ${SITE_NAME}`);
-		expect(pageTitle('/tools/hand-saw/')).toBe(SITE_NAME);
-		const source = readFileSync(path.resolve(import.meta.dirname, 'page-title.ts'), 'utf8');
-		expect(source).not.toMatch(/public-tools|tools-manifest/u);
 	});
 });
