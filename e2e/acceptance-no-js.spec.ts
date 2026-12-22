@@ -163,12 +163,11 @@ test.describe('JavaScript disabled', () => {
 		// 2026-09-01); the count derives from the SSOT so it cannot drift. Join
 		// and Sign in are not in the SSOT: they are plain links after the SSOT
 		// items in the served HTML (operator rulings 2026-11-14), so they are
-		// there without scripts. Tools is a plain link to this site's list of
-		// tools, just before Join, for the same reason.
+		// there without scripts. Tools (TIN-3814) is a plain link to the members
+		// Tools pages, just before Join, for the same reason.
 		const headerLinks = page.getByRole('navigation', { name: 'Main navigation' }).getByRole('link');
 		await expect(headerLinks).toHaveCount(primaryNavItems.length + 3);
-		await expect(page.locator('.site-nav a[href="/tools/"]')).toHaveText('Tools');
-		await expect(page.locator('.site-nav a[data-public-member="tools"]')).toHaveCount(0);
+		await expect(page.locator(`.site-nav a[data-public-member="tools"][href="${TOOLS_URL}"]`)).toHaveCount(1);
 		await expect(page.locator('.site-nav a[data-public-join="header"][href="/join/"]')).toHaveCount(1);
 		await expect(
 			page.locator('.site-nav a[data-public-member="sign-in"][href="https://members.greatfallstoolbus.org/login"]'),
@@ -213,7 +212,7 @@ test.describe('JavaScript disabled', () => {
 					/<a\b[^>]*\sdata-public-member="([\w-]+)"[^>]*\shref="https:\/\/members\.greatfallstoolbus\.org(\/[\w-]+)"/gu,
 				),
 			].map((m) => `${m[1]} ${m[2]}`);
-			// Header Sign in. On / the hero's Browse tools button and the
+			// Header Tools and Sign in. On / the hero's Browse tools button and the
 			// window's "See all the tools" link. On /join the plain Apply and Sign in
 			// and the window's link (operator direction of December 12, 2026).
 			// Then the members footer, whose Tools link opens /tools (TIN-3814).
@@ -223,6 +222,7 @@ test.describe('JavaScript disabled', () => {
 				'/contact': [],
 			}[path];
 			expect(memberAnchors, path).toEqual([
+				'tools /tools',
 				'sign-in /login',
 				...(page_ ?? []),
 				'sign-in /login',

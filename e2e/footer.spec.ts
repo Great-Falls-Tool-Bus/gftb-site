@@ -1,4 +1,3 @@
-import { readFileSync } from 'node:fs';
 import { expect, test } from '@playwright/test';
 import type { Page } from '@playwright/test';
 import { SHOW_TRANSLATOR_LINK } from '../src/lib/nav-items';
@@ -127,20 +126,14 @@ interface SearchRequest {
 }
 
 const WIDGET_PATH = '/widget/gftb/search';
-// A tool that has a page in this build: the first of the generated tools manifest.
-const TOOL = (
-	JSON.parse(readFileSync(new URL('../src/lib/generated/tools-manifest.json', import.meta.url), 'utf8')) as {
-		tools: Array<{ slug: string; name: string }>;
-	}
-).tools[0];
 const WIDGET_HITS = {
 	query: 'sewing',
 	ready: true,
 	results: [
 		{
-			url: `https://greatfallstoolbus.org/tools/${TOOL.slug}/`,
-			title: `${TOOL.name} | Great Falls Tool Bus`,
-			content: 'Home Tools  and the\ntext of the page',
+			url: 'https://greatfallstoolbus.org/legal/',
+			title: 'Legal | Great Falls Tool Bus',
+			content: 'Home Legal  and the\ntext of the page',
 		},
 		{ url: 'https://greatfallstoolbus.org/join/', title: 'Join | Great Falls Tool Bus', content: 'How to join.' },
 		{ url: 'https://example.org/elsewhere', title: 'Another site', content: 'Dropped.' },
@@ -210,17 +203,7 @@ function expectOneSearch(seen: SearchRequest[], words: string, origin: string) {
 
 test('every page has one site search in the footer, and asks search.xoxd.ai for nothing', async ({ page, baseURL }) => {
 	const seen = await captureSearch(page, baseURL ?? '');
-	for (const path of [
-		'/',
-		'/join/',
-		'/contact/',
-		'/log/',
-		'/legal/',
-		'/privacy/',
-		'/refund-policy/',
-		'/tools/',
-		'/nope',
-	]) {
+	for (const path of ['/', '/join/', '/contact/', '/log/', '/legal/', '/privacy/', '/refund-policy/', '/nope']) {
 		await page.goto(path);
 		await page.waitForLoadState('networkidle');
 		await expect(page.locator('.site-search'), path).toHaveCount(1);
@@ -249,10 +232,10 @@ test('the site search lists the results under the box, keeps focus and says how 
 	await page.locator('#site-search').press('Enter');
 	const results = page.locator('.site-search__results li');
 	await expect(results).toHaveCount(2);
-	await expect(results.locator('a')).toHaveText([TOOL.name, 'Join']);
-	await expect(results.locator('span').first()).toHaveText('Home Tools and the text of the page');
+	await expect(results.locator('a')).toHaveText(['Legal', 'Join']);
+	await expect(results.locator('span').first()).toHaveText('Home Legal and the text of the page');
 	expect(await results.locator('a').evaluateAll((links) => links.map((a) => a.getAttribute('href')))).toEqual([
-		`/tools/${TOOL.slug}/`,
+		'/legal/',
 		'/join/',
 	]);
 	await expect(page.locator('.site-search__status')).toHaveText('2 results for sewing');
@@ -263,7 +246,7 @@ test('the site search lists the results under the box, keeps focus and says how 
 	expect(seen).toHaveLength(1);
 	// A result is a link on this site. Following it clears the list.
 	await results.locator('a').first().click();
-	await expect(page.locator('h1')).toHaveText(TOOL.name);
+	await expect(page.locator('h1')).toHaveText('Legal');
 	await expect(page.locator('.site-search__results')).toHaveCount(0);
 });
 

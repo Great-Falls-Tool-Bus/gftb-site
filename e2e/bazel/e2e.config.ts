@@ -52,7 +52,6 @@ export const E2E_SPECS = [
 	'mobile-nav.spec.ts',
 	'subscribe-capture.spec.ts',
 	'tailnet-prompt.spec.ts',
-	'tool-pages.spec.ts',
 	'wiper-parity.spec.ts',
 ];
 

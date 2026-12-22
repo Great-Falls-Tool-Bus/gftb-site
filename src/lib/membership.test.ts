@@ -95,8 +95,8 @@ describe('join path', () => {
 			'src/routes/+page.svelte': ['hero'],
 		};
 		const memberLinks: Record<string, Array<[string, string]>> = {
-			// The header's Tools link opens this site's own list, so it is not here.
 			'src/routes/+layout.svelte': [
+				['tools', '/tools'],
 				['sign-in', '/login'],
 				['sign-in', '/login'],
 				['membership', '/membership'],

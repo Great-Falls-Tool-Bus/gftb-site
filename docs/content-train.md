@@ -233,35 +233,6 @@ After the merge, the attended `web-release-*` run from
 cancelled date, a keyholder writes back by hand to anyone whose RSVP for
 that date is already in keyholders@latoolb.us.
 
-## Tool pages
-
-`/tools/` and one page for each tool, `/tools/<slug>/`, are prerendered from
-`src/lib/generated/tools-manifest.json`. Nobody edits that file.
-`just tools-manifest-build` reads the members site's public cards feed and
-writes it, with the time of the read. It keeps a tool's slug, public name,
-use, category, public photo, description and list of what comes with it. It
-drops the status line and every other field of the feed, and prints the name
-of each field it dropped.
-
-A new, renamed or removed tool reaches this site by a rebuild: run
-`just tools-manifest-build`, commit the file and release. Two checks say when
-that is due. `just tools-manifest-check`, inside `just check`, needs no
-network and fails on a hand edit. `just tools-manifest-check-live` reads the
-feed and fails when a page would differ from it.
-
-`.github/workflows/tools-manifest-refresh.yml` runs the live check once a
-day. When it fails, the workflow runs the build recipe and opens a pull
-request from the branch `bot/tools-manifest` with the manifest alone. It never
-writes main and never merges.
-
-When the feed carries a tool's `description` or its `comesWith` list, the
-page shows them. Text with a mail address, a telephone number or a "Lives:"
-line is dropped and named in the output.
-
-A tool page serves no status. The browser reads it from the feed. The sitemap
-lists every tool page, which is how the site search finds a tool. Rows in
-`e2e/tool-pages.spec.ts`.
-
 ## Home Notes & Goals, help asks, and member benefits
 
 The home page's "Notes & Goals" row renders from `src/content/goals/*.md`,

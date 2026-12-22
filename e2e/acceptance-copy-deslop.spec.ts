@@ -135,7 +135,7 @@ test.describe('copy de-slop acceptance (restoration PR-5)', () => {
 		for (const jsonLd of surfaces.jsonLdDescriptions) expect(jsonLd).toBe(first);
 
 		// Source carriers: the layout constant is the one copy. src/app.html holds
-		// none, so a page with its own description (a tool page) carries no second.
+		// none, so no page carries a second.
 		const layout = /const description = '([^']*)'/u.exec(readSource('src/routes/+layout.svelte'));
 		expect(readSource('src/app.html'), 'src/app.html meta description').not.toContain('<meta name="description"');
 		expect(layout?.[1], '+layout.svelte description constant').toBe(first);

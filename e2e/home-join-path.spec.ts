@@ -115,10 +115,11 @@ for (const { label, width } of widths) {
 			await expect(navJoin).toHaveCount(1);
 			await expect(navJoin).toHaveAttribute('href', '/join/');
 			await expect(page.locator('a[data-public-join]')).toHaveCount(3);
-			// The six members links of 2026-11-14, the hero's Browse tools button and the window's "See
+			// The six members links of 2026-11-14 plus the header Tools link
+			// (TIN-3814), the hero's Browse tools button and the window's "See
 			// all the tools" link (operator direction of December 12, 2026), and
 			// the window's links by use (TIN-9181).
-			await expect(page.locator('a[data-public-member]')).toHaveCount(8 + TOOLS_USES.length);
+			await expect(page.locator('a[data-public-member]')).toHaveCount(9 + TOOLS_USES.length);
 			const navSignIn = page
 				.getByRole('navigation', { name: 'Main navigation' })
 				.getByRole('link', { name: 'Sign in' });

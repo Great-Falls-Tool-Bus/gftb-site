@@ -36,7 +36,6 @@
 	} from '#lib/tools/cards.js';
 	import { TOOLS_SECTION, TOOLS_SHOP, TOOLS_USES, seeAllLabel } from '#lib/tools-copy.js';
 	import ToolUseMark from './ToolUseMark.svelte';
-	import ToolsSearch from './ToolsSearch.svelte';
 
 	interface Props {
 		/** The section id. One window to a page, so the default serves every page. */
@@ -83,7 +82,23 @@
 			<h2 id="{id}-title">{TOOLS_SECTION.heading}</h2>
 			<p>{TOOLS_SECTION.paragraphs.join(' ')}</p>
 		</div>
-		<ToolsSearch id="{id}-search" />
+		<!-- A plain GET form: the members Tools page runs the search, so it works
+		     with scripts off. -->
+		<form class="tools-shop__search" role="search" method="GET" action="https://members.greatfallstoolbus.org/tools">
+			<label for="{id}-search">{TOOLS_SHOP.searchLabel}</label>
+			<div class="tools-shop__search-row">
+				<input
+					id="{id}-search"
+					name="q"
+					type="search"
+					maxlength="80"
+					autocomplete="off"
+					spellcheck="false"
+					enterkeyhint="search"
+				/>
+				<button class="button button--secondary" type="submit">{TOOLS_SHOP.searchButton}</button>
+			</div>
+		</form>
 	</div>
 
 	{#if !compact}

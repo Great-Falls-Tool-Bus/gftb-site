@@ -1,6 +1,5 @@
 // The sitemap shares the published log manifest with the archive and permalinks.
 import { logPageCount, publicLogs } from '#lib/public-logs.js';
-import { publicTools, toolPath } from '#lib/public-tools.js';
 import type { RequestHandler } from './$types';
 
 const SITE = 'https://greatfallstoolbus.org';
@@ -17,10 +16,6 @@ export const GET: RequestHandler = () => {
 	if (__GIVE_PAGE__) pages.push('/give/');
 	for (let n = 2; n <= logPageCount(); n += 1) pages.push(`/log/page/${n}/`);
 	for (const entry of publicLogs) pages.push(`/log/${entry.slug}/`);
-	// The tool list and one page for each tool, from the generated tools
-	// manifest, so the site search finds a tool by its name.
-	pages.push('/tools/');
-	for (const tool of publicTools) pages.push(toolPath(tool.slug));
 
 	const xml = `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
