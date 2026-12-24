@@ -1341,10 +1341,16 @@ class RepositoryContractTests(unittest.TestCase):
                 thread = threading.Thread(target=server.serve_forever, daemon=True)
                 thread.start()
                 try:
+                    members = "https://members.greatfallstoolbus.org/tools"
                     for path, location in (
-                        ("/tools?use=build", "https://members.greatfallstoolbus.org/tools?use=build"),
-                        ("/tools/drill/?q=saw", "https://members.greatfallstoolbus.org/tools/drill?q=saw"),
-                        ("/tools", "https://members.greatfallstoolbus.org/tools"),
+                        ("/tools", members),
+                        ("/tools?", members),
+                        ("/tools?use=build", f"{members}?use=build"),
+                        ("/tools/", members),
+                        ("/tools/?q=saw", f"{members}?q=saw"),
+                        ("/tools/drill/", f"{members}/drill"),
+                        ("/tools/drill/?q=saw&use=build", f"{members}/drill?q=saw&use=build"),
+                        ("/tools?next=https://example.com/", f"{members}?next=https://example.com/"),
                     ):
                         with self.subTest(path=path):
                             conn = http.client.HTTPConnection("127.0.0.1", server.server_address[1], timeout=5)
@@ -1354,6 +1360,8 @@ class RepositoryContractTests(unittest.TestCase):
                                 response.read()
                                 self.assertEqual(response.status, 301)
                                 self.assertEqual(response.getheader("Location"), location)
+                                self.assertFalse(response.getheader("Location").endswith("?"))
+                                self.assertTrue(response.getheader("Location").startswith(members))
                             finally:
                                 conn.close()
                 finally:
