@@ -4,6 +4,9 @@
 // //:give_page_browser_test. A plain build without the flag runs the closed
 // row. Every members address is stubbed: no request reaches the members site
 // or Stripe, and no real person's details are used.
+import { readFileSync } from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import type { Page } from '@playwright/test';
 import { GIVE_CHALLENGE_URL, GIVE_CHECKOUT_URL } from '../src/lib/give';
 import { GIVE_COPY, GIVE_FAILURE_COPY } from '../src/lib/give-copy';
@@ -11,6 +14,7 @@ import { expect, test } from './support/fixtures';
 import { installExternalGuard, SOLVABLE_CHALLENGE, stubChallenge, stubContactEndpoint } from './support/network';
 
 const STRIPE_PAGE = 'https://checkout.stripe.com/c/pay/cs_test_e2efixture';
+const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
 async function pageIsBuilt(page: Page): Promise<boolean> {
 	const response = await page.request.get('/give/');
@@ -96,6 +100,119 @@ test.describe('give page, open build', () => {
 		}
 		const sitemap = await request.get('/sitemap.xml');
 		expect(await sitemap.text()).toContain('<loc>https://greatfallstoolbus.org/give/</loc>');
+	});
+
+	// Give is a header link at every width, and the home and join pages each say so once.
+	for (const width of [390, 450, 480, 520, 600, 768, 1024, 1280]) {
+		test(`the header links Give at ${width} pixels, on screen and without sideways scroll`, async ({
+			page,
+			guardedPage,
+		}) => {
+			test.skip(!(await pageIsBuilt(page)), 'the give page is off in this build');
+			await page.setViewportSize({ width, height: 900 });
+			for (const route of ['/', '/join/', '/give/']) {
+				await guardedPage(route);
+				const link = page.getByRole('navigation', { name: 'Main navigation' }).getByRole('link', { name: 'Give' });
+				await expect(link, route).toHaveCount(1);
+				await expect(link, route).toHaveAttribute('href', '/give/');
+				const measured = await link.evaluate((element) => {
+					const rect = element.getBoundingClientRect();
+					const hit = document.elementFromPoint(rect.left + rect.width / 2, rect.top + rect.height / 2);
+					const brand = document.querySelector('.brand span')!;
+					const lineHeight = parseFloat(getComputedStyle(brand).lineHeight);
+					// A clamped wordmark measures as many lines as the clamp allows,
+					// so compare its height with the clamp lifted.
+					const clampedHeight = brand.getBoundingClientRect().height;
+					(brand as HTMLElement).style.setProperty('-webkit-line-clamp', 'none');
+					const fullHeight = brand.getBoundingClientRect().height;
+					(brand as HTMLElement).style.removeProperty('-webkit-line-clamp');
+					return {
+						brandClipped: fullHeight > clampedHeight + 1,
+						inside: rect.left >= 0 && rect.right <= window.innerWidth,
+						hittable: hit !== null && (element === hit || element.contains(hit)),
+						height: rect.height,
+						brandLines: Math.round(brand.getBoundingClientRect().height / lineHeight),
+						brandWidth: brand.getBoundingClientRect().width,
+						header: document.querySelector('.site-header')!.getBoundingClientRect().height,
+						scroll: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+					};
+				});
+				expect(measured.inside, route).toBe(true);
+				expect(measured.hittable, route).toBe(true);
+				expect(measured.height, route).toBeGreaterThanOrEqual(24);
+				// The four words take one line each below 48rem and fewer from there up.
+				const mostLines = width < 768 ? 4 : width < 1024 ? 3 : 2;
+				expect(measured.brandLines, `${route}: wordmark lines`).toBeLessThanOrEqual(mostLines);
+				expect(measured.brandClipped, `${route}: the whole wordmark shows`).toBe(false);
+				expect(measured.brandWidth, `${route}: the wordmark column`).toBeGreaterThan(40);
+				expect(measured.header, `${route}: header height`).toBeLessThanOrEqual(92);
+				expect(measured.scroll, route).toBeLessThanOrEqual(0);
+			}
+			await guardedPage('/give/');
+			await expect(
+				page.getByRole('navigation', { name: 'Main navigation' }).getByRole('link', { name: 'Give' }),
+			).toHaveAttribute('aria-current', 'page');
+		});
+	}
+
+	test('the home and join pages each link the give page once in their text', async ({ page, guardedPage }) => {
+		test.skip(!(await pageIsBuilt(page)), 'the give page is off in this build');
+		await guardedPage('/');
+		await expect(page.locator('main a[href="/give/"]')).toHaveCount(1);
+		await expect(page.locator('#faq [data-give="home"]')).toHaveText('Anyone can give on the Give page.');
+		await guardedPage('/join/');
+		await expect(page.locator('main a[href="/give/"]')).toHaveCount(1);
+		await expect(page.locator('#contributions [data-give="join"]')).toHaveText(
+			'Anyone can give on the Give page, member or not.',
+		);
+		await expect(page.locator('#contributions')).toContainText('$0 is always an option.');
+	});
+
+	test('shows its QR code with a caption and a print size, with scripts off', async ({ browser, baseUrl, page }) => {
+		test.skip(!(await pageIsBuilt(page)), 'the give page is off in this build');
+		const context = await browser.newContext({ javaScriptEnabled: false, viewport: { width: 390, height: 844 } });
+		const noScript = await context.newPage();
+		await installExternalGuard(noScript, baseUrl);
+		await noScript.goto('/give/');
+		const figure = noScript.locator('figure.give-qr');
+		const image = figure.locator('img.qr');
+		await image.scrollIntoViewIfNeeded();
+		await expect(image).toHaveAttribute('src', '/qr/give-saturn.svg');
+		await expect(image).toHaveAttribute('alt', GIVE_COPY.qrAlt);
+		await expect(figure.locator('figcaption')).toContainText(GIVE_COPY.qrCaption);
+		await expect(figure.getByRole('link', { name: GIVE_COPY.qrPrint })).toHaveAttribute('href', '/qr/give-saturn.pdf');
+		const drawn = await image.evaluate(async (element: HTMLImageElement) => {
+			await element.decode();
+			const style = getComputedStyle(element);
+			const rect = element.getBoundingClientRect();
+			return {
+				natural: element.naturalWidth,
+				width: rect.width,
+				right: rect.right,
+				background: style.backgroundColor,
+				viewport: window.innerWidth,
+			};
+		});
+		expect(drawn.natural).toBeGreaterThan(0);
+		expect(drawn.width).toBeGreaterThanOrEqual(200);
+		expect(drawn.right).toBeLessThanOrEqual(drawn.viewport);
+		expect(drawn.background).toBe('rgb(255, 255, 255)');
+		// The served files are the committed ones, byte for byte.
+		for (const [served, type] of [
+			['/qr/give-saturn.svg', 'image/svg+xml'],
+			['/qr/give-saturn.pdf', 'application/pdf'],
+			['/qr/greatfallstoolbus-saturn.svg', 'image/svg+xml'],
+		] as const) {
+			const response = await noScript.request.get(served);
+			expect(response.status(), served).toBe(200);
+			expect(response.headers()['content-type'] ?? '', served).toContain(type);
+			const committed = readFileSync(path.join(repoRoot, 'static', served));
+			expect(Buffer.compare(await response.body(), committed), served).toBe(0);
+		}
+		await noScript.emulateMedia({ media: 'print' });
+		const printed = await image.evaluate((element) => element.getBoundingClientRect().width);
+		expect(Math.round(printed), 'three inches on paper').toBe(288);
+		await context.close();
 	});
 
 	test('shows the four ways to give, with scripts off', async ({ browser, baseUrl, page }) => {

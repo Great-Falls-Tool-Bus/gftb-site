@@ -1,0 +1,55 @@
+{
+	"rule": "saturn_qr",
+	"module": "xoxd_theme",
+	"commit": "00c994be18531343f18f981e80d303ecbbac1ef2",
+	"ink": "colour",
+	"smallestModuleMillimetres": 0.33,
+	"decode": {
+		"reads": 60,
+		"exact": 60,
+		"decoders": ["zxing-cpp", "zbar"],
+		"conditions": "the module's decode harness on the three files: at 300 dots an inch clean, blur, a 15 degree turn each way, low contrast, a smudge, and blur with turn and low contrast, and at 600 clean, the turn and the combined case"
+	},
+	"codes": [
+		{
+			"id": "give",
+			"title": "Give to the Tool Bus",
+			"address": "https://greatfallstoolbus.org/give/",
+			"qrVersion": 5,
+			"files": [
+				{
+					"path": "static/qr/give-saturn.svg",
+					"sha256": "044c70465797385ff72769ec29eeb23de8b0417b9560d6dbd8a408bc7f22d4f7",
+					"widthInches": 2.0,
+					"caption": false,
+					"moduleMillimetres": 0.697,
+					"narrowestWidthInches": 0.95
+				},
+				{
+					"path": "static/qr/give-saturn.pdf",
+					"sha256": "c8fe9d32853fafeec137da403a1a57d78e28f7bc7019b11ee36141b26179d4ad",
+					"widthInches": 3.0,
+					"caption": true,
+					"moduleMillimetres": 1.045,
+					"narrowestWidthInches": 0.95
+				}
+			]
+		},
+		{
+			"id": "greatfallstoolbus",
+			"title": "Great Falls Tool Bus",
+			"address": "https://greatfallstoolbus.org/",
+			"qrVersion": 4,
+			"files": [
+				{
+					"path": "static/qr/greatfallstoolbus-saturn.svg",
+					"sha256": "dafd324ddbb73abd6d640a730a04c13758a3aaa2324bf2932fe7d782a8a732e7",
+					"widthInches": 2.0,
+					"caption": false,
+					"moduleMillimetres": 0.768,
+					"narrowestWidthInches": 0.86
+				}
+			]
+		}
+	]
+}

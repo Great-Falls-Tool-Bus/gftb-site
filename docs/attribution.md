@@ -29,6 +29,36 @@ resvg --use-font-file fraunces.ttf -w 1200 docs/brand/toolbus-og-source.svg stat
 decompressed with `woff2_decompress`; the OG source is kept in `docs/brand/`
 and is not served.
 
+## Saturn QR codes
+
+- Files: `static/qr/give-saturn.svg` and `static/qr/give-saturn.pdf` for
+  `https://greatfallstoolbus.org/give/`, and
+  `static/qr/greatfallstoolbus-saturn.svg` for `https://greatfallstoolbus.org/`
+- Source: the `saturn_qr` rule in `qr/` of the `xoxd_theme` Bazel module, at
+  commit `00c994be18531343f18f981e80d303ecbbac1ef2`. Each picture is a QR
+  symbol, level H, drawn as a ringed planet in that module's palette
+- Author: Jess Sullivan (the rule and the drawing, MIT)
+- Third-party works: the symbol comes from segno 1.6.6 (Lars Heuer,
+  BSD-3-Clause). The words "scan me!" and the caption in the PDF are outlines
+  of Fira Code Nerd Font Mono (Fira Code 6.002 by Nikita Prokopov, patched by
+  Nerd Fonts 3.3.0, SIL Open Font License 1.1), read with fontTools 4.69.1
+  (MIT) and Brotli 1.2.1 (MIT). The pictures hold paths only: no font file,
+  no text element, no link and no script
+- Rights: project-owned
+
+The pictures are committed, not built here. The module is private and the
+public registry holds no release of it with `qr/`, so this repository cannot
+fetch the rule. `scripts/lib/saturn-qr.json` records each file's SHA-256, its
+address, the settings and the decode run, and `src/lib/saturn-qr.test.ts`
+holds the committed bytes to that record.
+
+To draw them again, in a checkout of the module at that commit, pass a targets
+file with the two addresses and the titles in the record to two `saturn_qr`
+targets: `ink = "colour"`, `width = "2"` for the two SVG files, and the same
+with `width = "3"` and `caption = True` for the PDF. The same inputs give the
+same bytes. Then read each picture with the module's decode harness
+(zxing-cpp and zbar, at 300 and 600 dots an inch) and update the record.
+
 ## Great Falls historical image
 
 - Files: `static/photos/great-falls-lewiston-1930s-{640,1280,1920}.jpg` and the

@@ -50,7 +50,9 @@ export const SHOW_TRANSLATOR_LINK: boolean = false;
 // The give page exists only in a build with PUBLIC_GIVE_PAGE=1, which //:build
 // sets (TIN-3818). vite.config.ts defines the constant. A plain build, a unit
 // test and a browser spec that imports this file see no constant and no link.
-const GIVE_PAGE_BUILT: boolean = typeof __GIVE_PAGE__ === 'undefined' ? false : __GIVE_PAGE__ === true;
+// The layout, the home page and the join page read it for their own Give
+// links, so a build without the page links to it from nowhere.
+export const GIVE_PAGE_BUILT: boolean = typeof __GIVE_PAGE__ === 'undefined' ? false : __GIVE_PAGE__ === true;
 
 export const navItems: NavItem[] = [
 	{ label: 'Log', href: '/log/', match: ['/log'], primary: true },
@@ -60,7 +62,8 @@ export const navItems: NavItem[] = [
 	// ruling; the fuller footer sitemap (below) carries FAQ instead.
 	{ label: 'FAQ', href: '/#faq', match: [], primary: true },
 	// Join is not a nav item: the header Join is a plain link in the layout,
-	// marked data-public-join (operator ruling 2026-11-14).
+	// marked data-public-join (operator ruling 2026-11-14). The header Give
+	// sits beside it there, marked data-give, in a build that has the page.
 	// Operator ruling 2026-08-31: GitHub in the header. The org page is the
 	// target: it lists every public repository of the club.
 	{ label: 'GitHub', href: 'https://github.com/Great-Falls-Tool-Bus', match: [], primary: true, external: true },

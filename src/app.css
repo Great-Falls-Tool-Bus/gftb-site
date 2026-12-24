@@ -2992,6 +2992,27 @@ figcaption {
 	padding: 0.45rem;
 }
 
+/* The give page's QR code: the same white card, wider, because the planet
+ * and its ring take about half the picture and the symbol needs the rest. */
+.give-qr {
+	display: grid;
+	gap: 0.5rem;
+	justify-items: start;
+	margin: 2rem 0 0;
+}
+
+.give-qr .qr {
+	width: min(100%, 16rem);
+	height: auto;
+}
+
+.give-qr figcaption {
+	display: grid;
+	gap: 0.25rem;
+	justify-items: start;
+	font-size: 0.9rem;
+}
+
 .site-footer {
 	border-top: 1px solid var(--rule);
 	/* Clearance for .contribute-fab (anchored bottom-left in this reserved
@@ -3236,6 +3257,47 @@ figcaption {
 	.site-nav a[href='https://lists.latoolb.us/hyperkitty/list/discuss@latoolb.us/'] {
 		display: none;
 	}
+
+	/* With Give in the header the links sit closer here, so the wordmark
+	 * keeps the width it had before. */
+	.site-nav {
+		gap: 1rem;
+	}
+}
+
+/* The same closer spacing up to 80rem: at 64rem nine links at the wide gap
+ * left the wordmark three lines. */
+@media (min-width: 64rem) and (max-width: 79.99rem) {
+	.site-nav {
+		gap: 1rem;
+	}
+}
+
+/* Between 28rem and 48rem nine links do not fit one strip, and the wordmark
+ * column fell to nothing. The links wrap to the right here, as they do below
+ * 28rem, in at most 70 percent of the header. The wordmark column is about
+ * 107px at 480px, so it takes four lines at line-height 1 as on a phone:
+ * three clamped lines cut "Tool Bus" to "TOOL…". */
+@media (min-width: 28.01rem) and (max-width: 47.99rem) {
+	.site-header__inner {
+		grid-template-columns: minmax(0, auto) minmax(0.5rem, 1fr) minmax(min-content, 70%);
+	}
+
+	.brand span {
+		-webkit-line-clamp: 4;
+		line-height: 1;
+	}
+
+	.site-nav {
+		flex-wrap: wrap;
+		justify-content: flex-end;
+		gap: 0 0.9rem;
+	}
+
+	.site-nav a {
+		padding-block: 0.25rem;
+		white-space: nowrap;
+	}
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -3427,6 +3489,11 @@ figcaption {
 	.qr {
 		print-color-adjust: exact;
 		-webkit-print-color-adjust: exact;
+	}
+
+	/* Three inches on paper, well above the narrowest width its address reads at. */
+	.give-qr .qr {
+		width: 3in;
 	}
 
 	/* The embedded cut sheet is a plugin surface; paper gets the link. */
