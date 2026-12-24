@@ -443,16 +443,17 @@ MEMBERS_TOOLS_URL = "https://members.greatfallstoolbus.org/tools"
 _MEMBERS_TOOLS_PATH = re.compile(r"^/tools(/[^/]+(?:/[^/]+)*)?/?$")
 
 
-def members_tools_redirect(path: str) -> str | None:
+def members_tools_redirect(path: str, query: str = "") -> str | None:
     """The members Tools address for /tools, /tools/ and /tools/<slug>/.
 
     TIN-8889: the `@members_tools` redirect in the Caddyfile in flake.nix
     answers these paths in the image. The preview answers them the same way.
+    A query rides along unchanged, as Caddy's `{?query}` carries it.
     """
     match = _MEMBERS_TOOLS_PATH.match(path)
     if match is None:
         return None
-    return MEMBERS_TOOLS_URL + (match.group(1) or "")
+    return MEMBERS_TOOLS_URL + (match.group(1) or "") + (f"?{query}" if query else "")
 
 
 class _StaticPreviewHandler(SimpleHTTPRequestHandler):
@@ -496,7 +497,8 @@ class _StaticPreviewHandler(SimpleHTTPRequestHandler):
         if rewritten is None:
             self.send_error(404)
             return
-        target = members_tools_redirect(urlsplit(rewritten).path)
+        parts = urlsplit(rewritten)
+        target = members_tools_redirect(parts.path, parts.query)
         if target is not None:
             self.send_response(HTTPStatus.MOVED_PERMANENTLY)
             self.send_header("Location", target)

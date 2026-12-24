@@ -1289,14 +1289,15 @@ class RepositoryContractTests(unittest.TestCase):
         """TIN-8889: the members site's public Tools pages are the one tool list.
 
         The image's Caddyfile and the preview answer /tools, /tools/ and
-        /tools/<slug>/ with the same members address, and nothing else.
+        /tools/<slug>/ with the same members address, and nothing else. The
+        query rides along, so a link by use or a search keeps its filter.
         """
         self.assertIn(
             "@members_tools path_regexp members_tools ^/tools(/[^/]+(?:/[^/]+)*)?/?$",
             self.flake,
         )
         self.assertIn(
-            "redir @members_tools https://members.greatfallstoolbus.org/tools{re.members_tools.1} permanent",
+            "redir @members_tools https://members.greatfallstoolbus.org/tools{re.members_tools.1}{?query} permanent",
             self.flake,
         )
         self.assertEqual(
@@ -1316,7 +1317,55 @@ class RepositoryContractTests(unittest.TestCase):
         ):
             with self.subTest(path=path):
                 self.assertEqual(bazel_output.members_tools_redirect(path), target)
+        for path, query, target in (
+            ("/tools", "use=build", f"{members}?use=build"),
+            ("/tools/", "q=drill", f"{members}?q=drill"),
+            ("/tools/sewing-machine/", "use=sew&q=a+b", f"{members}/sewing-machine?use=sew&q=a+b"),
+            ("/tools", "", members),
+            ("/log/tools/", "use=build", None),
+        ):
+            with self.subTest(path=path, query=query):
+                self.assertEqual(bazel_output.members_tools_redirect(path, query), target)
         self.assertFalse((ROOT / "src/routes/tools").exists())
+
+    def test_preview_tools_redirect_keeps_the_query(self) -> None:
+        """TIN-8889: the preview server answers /tools?use=build with the same query."""
+        import functools
+        import http.client
+        import threading
+        from http.server import ThreadingHTTPServer
+
+        with tempfile.TemporaryDirectory() as tmp:
+            handler = functools.partial(bazel_output._StaticPreviewHandler, directory=tmp, base_path="")
+            with ThreadingHTTPServer(("127.0.0.1", 0), handler) as server:
+                thread = threading.Thread(target=server.serve_forever, daemon=True)
+                thread.start()
+                try:
+                    members = "https://members.greatfallstoolbus.org/tools"
+                    for path, location in (
+                        ("/tools", members),
+                        ("/tools?", members),
+                        ("/tools?use=build", f"{members}?use=build"),
+                        ("/tools/", members),
+                        ("/tools/?q=saw", f"{members}?q=saw"),
+                        ("/tools/drill/", f"{members}/drill"),
+                        ("/tools/drill/?q=saw&use=build", f"{members}/drill?q=saw&use=build"),
+                        ("/tools?next=https://example.com/", f"{members}?next=https://example.com/"),
+                    ):
+                        with self.subTest(path=path):
+                            conn = http.client.HTTPConnection("127.0.0.1", server.server_address[1], timeout=5)
+                            try:
+                                conn.request("GET", path)
+                                response = conn.getresponse()
+                                response.read()
+                                self.assertEqual(response.status, 301)
+                                self.assertEqual(response.getheader("Location"), location)
+                                self.assertFalse(response.getheader("Location").endswith("?"))
+                                self.assertTrue(response.getheader("Location").startswith(members))
+                            finally:
+                                conn.close()
+                finally:
+                    server.shutdown()
 
     def test_first_party_plugin_is_bazel_only(self) -> None:
         declared = {**self.package.get("dependencies", {}), **self.package.get("devDependencies", {})}
