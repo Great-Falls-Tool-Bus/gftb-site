@@ -11,9 +11,9 @@ import { installExternalGuard } from './support/network';
 
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
-// /log and /contact are public pages under addendum B1. ADR 0014 §1 reserves /tools for the
-// platform.
-const MISSING_PATHS = ['/nope', '/tools', '/cells', '/keyholders', '/a/b/c.html', '/log/not-a-post'];
+// /log and /contact are public pages under addendum B1. /tools and the addresses under it
+// redirect to the members Tools pages (TIN-8889).
+const MISSING_PATHS = ['/nope', '/cells', '/keyholders', '/a/b/c.html', '/log/not-a-post'];
 
 test.describe('a missing path', () => {
 	test('answers 404 with a real body, with scripts disabled', async ({ browser, baseUrl }) => {

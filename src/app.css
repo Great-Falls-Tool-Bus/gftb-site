@@ -3090,6 +3090,32 @@ figcaption {
 	margin: 0;
 }
 
+/* The results, listed under the box by the site's own script. The status
+ * line is empty until a search, and an empty line has no height. It stays in
+ * the page so a screen reader hears its first words. */
+
+.site-search__results {
+	display: grid;
+	gap: 0.85rem;
+	margin: 0.6rem 0 0;
+	padding: 0;
+	list-style: none;
+	font-size: 0.9rem;
+}
+
+.site-search__results li {
+	display: grid;
+	gap: 0.15rem;
+	min-width: 0;
+	overflow-wrap: anywhere;
+}
+
+.site-search__results a {
+	justify-self: start;
+	font-size: 1rem;
+	font-weight: 700;
+}
+
 @media (min-width: 48rem) {
 	.site-search {
 		width: min(100% - 4rem, 72rem);

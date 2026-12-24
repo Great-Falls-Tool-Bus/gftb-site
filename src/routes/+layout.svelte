@@ -159,10 +159,10 @@
 	// triad); the interim title is the bare project name. Every other page
 	// adds its own name in front (src/lib/page-title.ts).
 	// TODO(jess): site description. "mobile" was stripped (the bus is
-	// permanently parked; salvaged from restoration PR-5). Must stay
-	// byte-identical with the <meta name="description"> in src/app.html (the
-	// JSON-LD below reuses this constant); e2e/acceptance-copy-deslop.spec.ts
-	// pins the parity.
+	// permanently parked; salvaged from restoration PR-5). SEOHead writes the
+	// one <meta name="description"> of every page from it, and the JSON-LD
+	// below reuses this constant. src/app.html carries no second copy.
+	// e2e/acceptance-copy-deslop.spec.ts pins both.
 	const description = 'A community-run tool library taking shape in Lewiston–Auburn, Maine.';
 	const repoUrl = sourceMap.repoUrl;
 	const jsonLd = {

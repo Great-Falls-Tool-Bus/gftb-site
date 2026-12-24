@@ -5,8 +5,8 @@ import { expect, test, type Page } from '@playwright/test';
 
 // The bus is permanently parked under the 2026-08-19 ruling. The rendered-copy gate covers /
 // and /404 under meta maturity §1.5(i), provenance row P23. Source comments may quote retired
-// wording for handoff. src/app.html, +layout.svelte and the rendered head must share the
-// description. The hero lede in +page.svelte carries the same naming.
+// wording for handoff. +layout.svelte and the rendered head must share the description, and
+// src/app.html carries none. The hero lede in +page.svelte carries the same naming.
 
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const readSource = (relative: string) => readFileSync(path.join(repoRoot, relative), 'utf8');
@@ -128,17 +128,16 @@ test.describe('copy de-slop acceptance (restoration PR-5)', () => {
 		await page.goto('/');
 		const surfaces = await collectUserFacingSurfaces(page);
 
-		// Rendered head: app.html's static meta plus SEOHead's prerendered meta
-		// must agree, and the JSON-LD (fed by the same constant) with them.
-		expect(surfaces.descriptions.length).toBeGreaterThanOrEqual(1);
-		const [first, ...rest] = surfaces.descriptions;
-		for (const other of rest) expect(other).toBe(first);
+		// Rendered head: SEOHead writes the one meta description, and the JSON-LD
+		// (fed by the same constant) agrees with it.
+		expect(surfaces.descriptions).toHaveLength(1);
+		const [first] = surfaces.descriptions;
 		for (const jsonLd of surfaces.jsonLdDescriptions) expect(jsonLd).toBe(first);
 
-		// Source carriers: the strings the rendered head is built from.
-		const appHtml = /<meta name="description" content="([^"]*)"/u.exec(readSource('src/app.html'));
+		// Source carriers: the layout constant is the one copy. src/app.html holds
+		// none, so no page carries a second.
 		const layout = /const description = '([^']*)'/u.exec(readSource('src/routes/+layout.svelte'));
-		expect(appHtml?.[1], 'src/app.html meta description').toBe(first);
+		expect(readSource('src/app.html'), 'src/app.html meta description').not.toContain('<meta name="description"');
 		expect(layout?.[1], '+layout.svelte description constant').toBe(first);
 
 		// "community-run tool library" must agree across the lede and both description carriers.
@@ -179,7 +178,6 @@ test.describe('copy de-slop acceptance (restoration PR-5)', () => {
 			'src/routes/+page.svelte',
 			'src/routes/+layout.svelte',
 			'src/routes/contact/+page.svelte',
-			'src/app.html',
 			'src/lib/components/ContactForm.svelte',
 		]) {
 			expect(readSource(relative).includes('TODO(jess)'), `${relative} lost its TODO(jess) marker`).toBe(true);

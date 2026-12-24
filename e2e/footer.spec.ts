@@ -116,15 +116,35 @@ test('the location line nests inside the intro cell, never as a grid child', asy
 	expect(await credit.count()).toBe(await intro.locator('.site-footer__credit').count());
 });
 
-// TIN-3814: the site search is a plain GET form to search.xoxd.ai. Every request to that host is
-// answered here, so the suite never reaches the real service.
+// The site search is a plain GET form to search.xoxd.ai. With scripts on, a submit first asks the
+// same service for the results as JSON and lists them under the box. Every request to that host
+// is answered here, so the suite never reaches the real service.
 interface SearchRequest {
 	method: string;
 	url: string;
 	referer: string | undefined;
 }
 
-async function captureSearch(page: Page, baseURL: string): Promise<SearchRequest[]> {
+const WIDGET_PATH = '/widget/gftb/search';
+const WIDGET_HITS = {
+	query: 'sewing',
+	ready: true,
+	results: [
+		{
+			url: 'https://greatfallstoolbus.org/legal/',
+			title: 'Legal | Great Falls Tool Bus',
+			content: 'Home Legal  and the\ntext of the page',
+		},
+		{ url: 'https://greatfallstoolbus.org/join/', title: 'Join | Great Falls Tool Bus', content: 'How to join.' },
+		{ url: 'https://example.org/elsewhere', title: 'Another site', content: 'Dropped.' },
+	],
+};
+
+/**
+ * Answers every request to search.xoxd.ai. The results page is a fixture page. The JSON read gets
+ * `widget`, or an HTML answer when `widget` is null, which the form cannot use.
+ */
+async function captureSearch(page: Page, baseURL: string, widget: unknown = null): Promise<SearchRequest[]> {
 	const seen: SearchRequest[] = [];
 	await skipHomeIntro(page);
 	await installExternalGuard(page, baseURL);
@@ -132,20 +152,44 @@ async function captureSearch(page: Page, baseURL: string): Promise<SearchRequest
 		const request = route.request();
 		const headers = await request.allHeaders();
 		seen.push({ method: request.method(), url: request.url(), referer: headers.referer });
+		if (new URL(request.url()).pathname === WIDGET_PATH && widget !== null) {
+			await route.fulfill({
+				status: 200,
+				contentType: 'application/json',
+				headers: { 'access-control-allow-origin': headers.origin ?? '*' },
+				body: JSON.stringify(widget),
+			});
+			return;
+		}
 		await route.fulfill({
 			status: 200,
 			contentType: 'text/html',
+			headers: { 'access-control-allow-origin': headers.origin ?? '*' },
 			body: '<!doctype html><title>Results fixture</title>',
 		});
 	});
 	return seen;
 }
 
+const pathOf = (request: SearchRequest) => new URL(request.url).pathname;
+
+/** The JSON reads: each a GET with q alone and no referrer. */
+function expectWidgetReads(seen: SearchRequest[], words: string, count: number) {
+	const reads = seen.filter((request) => pathOf(request) === WIDGET_PATH);
+	expect(reads).toHaveLength(count);
+	for (const read of reads) {
+		expect(read.method).toBe('GET');
+		expect([...new URL(read.url).searchParams.entries()]).toEqual([['q', words]]);
+		expect(read.referer).toBeUndefined();
+	}
+}
+
 /** One GET to /search with exactly q and engines. The referrer is absent or the bare site address, never a page. */
 function expectOneSearch(seen: SearchRequest[], words: string, origin: string) {
-	expect(seen).toHaveLength(1);
-	const url = new URL(seen[0].url);
-	expect(seen[0].method).toBe('GET');
+	const plain = seen.filter((request) => pathOf(request) !== WIDGET_PATH);
+	expect(plain).toHaveLength(1);
+	const url = new URL(plain[0].url);
+	expect(plain[0].method).toBe('GET');
 	expect(`${url.origin}${url.pathname}`).toBe('https://search.xoxd.ai/search');
 	expect([...url.searchParams.entries()].sort()).toEqual([
 		['engines', 'gftb'],
@@ -154,7 +198,7 @@ function expectOneSearch(seen: SearchRequest[], words: string, origin: string) {
 	expect(url.hash).toBe('');
 	// Chromium does not apply rel="noreferrer" to a form, so its default policy
 	// sends the site's origin alone. No path, query or fragment may ride along.
-	if (seen[0].referer !== undefined) expect(seen[0].referer).toBe(`${new URL(origin).origin}/`);
+	if (plain[0].referer !== undefined) expect(plain[0].referer).toBe(`${new URL(origin).origin}/`);
 }
 
 test('every page has one site search in the footer, and asks search.xoxd.ai for nothing', async ({ page, baseURL }) => {
@@ -166,7 +210,10 @@ test('every page has one site search in the footer, and asks search.xoxd.ai for 
 		const form = page.locator('.site-footer .site-search');
 		await expect(form, path).toHaveCount(1);
 		await expect(form.locator('label'), path).toHaveText('Search this site');
-		await expect(form, path).toContainText('Results open on search.xoxd.ai.');
+		// With scripts on the results show here, so the note about search.xoxd.ai is gone.
+		// The page for a missing address runs no script, so it keeps the note.
+		await expect(form.locator('#site-search-note'), path).toHaveCount(path === '/nope' ? 1 : 0);
+		await expect(form.locator('.site-search__results'), path).toHaveCount(0);
 		// Typing sends nothing either. Only a submit does.
 		await form.locator('#site-search').fill('sewing machine');
 	}
@@ -177,16 +224,61 @@ test('every page has one site search in the footer, and asks search.xoxd.ai for 
 	expect(seen).toEqual([]);
 });
 
+test('the site search lists the results under the box, keeps focus and says how many', async ({ page, baseURL }) => {
+	const seen = await captureSearch(page, baseURL ?? '', WIDGET_HITS);
+	await page.goto('/contact/');
+	await page.waitForLoadState('networkidle');
+	await page.locator('#site-search').fill('sewing');
+	await page.locator('#site-search').press('Enter');
+	const results = page.locator('.site-search__results li');
+	await expect(results).toHaveCount(2);
+	await expect(results.locator('a')).toHaveText(['Legal', 'Join']);
+	await expect(results.locator('span').first()).toHaveText('Home Legal and the text of the page');
+	expect(await results.locator('a').evaluateAll((links) => links.map((a) => a.getAttribute('href')))).toEqual([
+		'/legal/',
+		'/join/',
+	]);
+	await expect(page.locator('.site-search__status')).toHaveText('2 results for sewing');
+	await expect(page.locator('.site-search__status')).toHaveAttribute('aria-live', 'polite');
+	await expect(page.locator('#site-search')).toBeFocused();
+	expect(new URL(page.url()).pathname).toBe('/contact/');
+	expectWidgetReads(seen, 'sewing', 1);
+	expect(seen).toHaveLength(1);
+	// A result is a link on this site. Following it clears the list.
+	await results.locator('a').first().click();
+	await expect(page.locator('h1')).toHaveText('Legal');
+	await expect(page.locator('.site-search__results')).toHaveCount(0);
+});
+
+for (const [label, widget] of [
+	['an index that is not ready', { query: 'refund', ready: false, results: [] }],
+	['no result', { query: 'refund', ready: true, results: [] }],
+	['an answer that is not JSON', null],
+] as const) {
+	test(`the site search opens the plain results page on ${label}`, async ({ page, baseURL }) => {
+		const seen = await captureSearch(page, baseURL ?? '', widget);
+		await page.goto('/contact/');
+		await page.waitForLoadState('networkidle');
+		await page.locator('#site-search').fill('refund');
+		await page.locator('.site-search').getByRole('button', { name: 'Search' }).click();
+		await expect(page).toHaveTitle('Results fixture');
+		expectWidgetReads(seen, 'refund', 1);
+		expectOneSearch(seen, 'refund', baseURL ?? '');
+	});
+}
+
 test('the site search sends exactly q and engines, in the same tab, and never the page address', async ({
 	page,
 	baseURL,
 }) => {
 	const seen = await captureSearch(page, baseURL ?? '');
 	await page.goto('/');
+	await page.waitForLoadState('networkidle');
 	await page.locator('#site-search').fill('sewing & mending');
 	await page.locator('.site-search').getByRole('button', { name: 'Search' }).click();
 	await expect(page).toHaveTitle('Results fixture');
 	expect(page.context().pages()).toHaveLength(1);
+	expectWidgetReads(seen, 'sewing & mending', 1);
 	expectOneSearch(seen, 'sewing & mending', baseURL ?? '');
 });
 
@@ -226,6 +318,7 @@ test.describe('the site search with scripts off', () => {
 		const seen = await captureSearch(page, baseURL ?? '');
 		await page.goto('/contact/');
 		expect(seen).toEqual([]);
+		await expect(page.locator('.site-search')).toContainText('Results open on search.xoxd.ai.');
 		await page.locator('#site-search').fill('refund');
 		await page.locator('#site-search').press('Enter');
 		await expect(page).toHaveTitle('Results fixture');
